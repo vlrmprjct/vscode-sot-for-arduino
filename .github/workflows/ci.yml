@@ -3,26 +3,43 @@ name: CI
 on:
   push:
     branches:
+      - develop
       - 'feature/**'
       - 'bugfix/**'
       - 'release/**'
   pull_request:
     branches:
       - main
+      - develop
       - 'release/**'
   workflow_dispatch:
 
 jobs:
+  release-source:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull requests to main come from release/*
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" != release/* ]]; then
+            echo "::error::Only release/* branches can be merged into main, not $HEAD_REF"
+            exit 1
+          fi
+
+
   test-and-build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Style and unit tests
         run: node test/run.js style unit
@@ -35,7 +52,7 @@ jobs:
       - name: Build VSIX
         run: node tools/package.js
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vsix
           path: '*.vsix'

@@ -62,7 +62,7 @@ const startViews = async () => {
 const getGroupChildren = (view, groupKey) => {
     const groupItem = view.getChildren().find((item) => item.key === groupKey);
 
-    return view.getChildren(groupItem);
+    return groupItem ? view.getChildren(groupItem) : [];
 };
 
 
