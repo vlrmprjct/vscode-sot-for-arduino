@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src, createMemento, findSotFolder } = require('../support/toolkit');
-const { createTempDir, removeDir } = require('../support/helpers');
+const { createTempDir } = require('../support/helpers');
 
 const SOT_FOLDER = findSotFolder();
 const CLI_DIR = SOT_FOLDER ? path.join(SOT_FOLDER, 'cli') : '';
@@ -66,7 +66,8 @@ const firstStart = async () => {
     check('basic setup offered', isBasicSetupOffered);
     check('views fill themselves', areViewsFilled, `${Date.now() - startTime} ms`);
 
-    removeDir(dir);
+    await cli.waitForBackgroundTask();
+    await cli.waitForQueries();
 };
 
 const skipped = () => { };
