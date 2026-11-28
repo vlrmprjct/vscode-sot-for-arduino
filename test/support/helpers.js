@@ -75,10 +75,13 @@ const createTempDir = (prefix) => {
     return dir;
 };
 
+// Windows keeps an executable locked for a moment after its process ended (EPERM)
 const removeDir = (dir) => {
     fs.rmSync(dir, {
         recursive: true,
         force: true,
+        maxRetries: 10,
+        retryDelay: 200,
     });
 };
 

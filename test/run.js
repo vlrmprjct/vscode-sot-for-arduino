@@ -79,8 +79,16 @@ const runTestFile = async (testFile) => {
             check('runs without an exception', false, error.stack);
         } finally {
             restoreStubs();
-            removeTempDirs();
+            removeTempDirsOfTest();
         }
+    }
+};
+
+const removeTempDirsOfTest = () => {
+    try {
+        removeTempDirs();
+    } catch (error) {
+        check('temp folders removed', false, error.message);
     }
 };
 
