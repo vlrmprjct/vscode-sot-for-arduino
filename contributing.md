@@ -78,7 +78,7 @@ main ─────────────────────────
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | push to `develop`, `feature/**`, `bugfix/**`, `release/**`, pull requests | style and unit tests, VSIX as artifact; for `main` also checks that the version was raised and the branch is a release branch |
+| `ci.yml` | push to `develop`, `feature/**`, `bugfix/**`, `release/**`, pull requests | style and unit tests; for `main` also checks the release branch, the raised version and that the VSIX can be built |
 | `integration.yml` | pull requests to `main`, weekly, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | tag and GitHub release with the VSIX, once per version |
 
