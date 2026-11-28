@@ -1,5 +1,6 @@
 # Builds sot-for-arduino-<version>.vsix without npm and vsce: a VSIX is a zip file with a manifest.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\package.ps1
+# Usage: node tools/package.js (passes the readme with absolute links as -Readme)
+param([string]$Readme)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
@@ -72,7 +73,8 @@ try {
         $w.Close()
     }
     foreach ($f in $files) {
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $root $f), "extension/$f") | Out-Null
+        $source = if ($f -eq 'readme.md' -and $Readme) { $Readme } else { Join-Path $root $f }
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $source, "extension/$f") | Out-Null
     }
 } finally {
     $zip.Dispose()
