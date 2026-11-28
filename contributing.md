@@ -55,6 +55,10 @@ code --install-extension sot-for-arduino-<version>.vsix
 In VS Code the launch configuration **Build: VSIX** does the same. `tools/package.js` starts
 `tools/package.ps1`, which writes the VSIX without npm or vsce.
 
+Links and images in `readme.md` use relative paths (`docs/images/overview.png`), so they work on every branch on
+GitHub. The packaged readme gets absolute links to `main` (`tools/readmeLinks.js`), because VS Code shows it without
+the repository files.
+
 ## Branches and releases
 
 ```
