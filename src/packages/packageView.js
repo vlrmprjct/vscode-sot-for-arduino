@@ -1,0 +1,285 @@
+'use strict';
+
+const vscode = require('vscode');
+const cli = require('../cli/cli');
+const sotSetup = require('../setup/sotSetup');
+const packageItems = require('./packageItems');
+const packageTree = require('./packageTree');
+const { requireAnswer } = require('../common/commandFlow');
+
+const { l10n } = vscode;
+
+const CATALOG_UPDATE_INTERVAL_MILLISECONDS = 24 * 60 * 60 * 1000;
+
+
+class PackageView {
+    constructor(source, globalState, notifyPackagesChanged = () => { }) {
+        this.source = source;
+        this.globalStorage = globalState;
+        this.notifyPackagesChanged = notifyPackagesChanged;
+
+        this.groups = null;
+        this.searchResults = null;
+        this.searchQuery = '';
+        this.busyTextById = new Map();
+        this.hasLoadedOnce = false;
+        this.runningLoad = null;
+        this.runningLoadRoot = '';
+
+        this.treeChanged = new vscode.EventEmitter();
+        this.onDidChangeTreeData = this.treeChanged.event;
+        this.treeView = vscode.window.createTreeView(source.viewId, { treeDataProvider: this });
+
+        this.showCachedGroups();
+        this.loadWhenVisible();
+    }
+
+    get cacheKey() {
+        return `cache.${this.source.key}`;
+    }
+
+    get catalogDateKey() {
+        return `indexed.${this.source.key}`;
+    }
+
+
+    resetView(isCatalogFresh = false) {
+        this.groups = null;
+        this.searchResults = null;
+        this.hasLoadedOnce = false;
+        this.globalStorage.update(this.catalogDateKey, isCatalogFresh ? Date.now() : 0);
+        this.treeView.badge = undefined;
+        this.treeChanged.fire();
+
+        if (this.treeView.visible) {
+            this.loadPackages();
+        }
+    }
+
+    refreshCatalog() {
+        this.globalStorage.update(this.catalogDateKey, 0);
+        this.hasLoadedOnce = false;
+
+        return this.loadPackages();
+    }
+
+    loadPackages() {
+        const isLoadOfOtherFolder = Boolean(this.runningLoad) && this.runningLoadRoot !== cli.getRoot();
+
+        if (isLoadOfOtherFolder) {
+            return this.runningLoad.then(() => this.loadPackages());
+        }
+
+        if (!this.runningLoad) {
+            this.runningLoadRoot = cli.getRoot();
+            this.runningLoad = this.runLoad().finally(() => {
+                this.runningLoad = null;
+            });
+        }
+
+        return this.runningLoad;
+    }
+
+    async readInstalledPackages() {
+        await cli.waitForBackgroundTask();
+
+        const root = cli.getRoot();
+        const groups = await this.source.loadInstalledGroups();
+        const isFolderUnchanged = root === cli.getRoot();
+
+        if (!isFolderUnchanged) {
+            return;
+        }
+
+        this.globalStorage.update(this.cacheKey, {
+            root,
+            groups,
+        });
+
+        this.showGroups(groups);
+    }
+
+    async showSearch() {
+        const query = await vscode.window.showInputBox({
+            prompt: l10n.t('Search {0}', this.source.noun),
+            value: this.searchQuery,
+            placeHolder: this.source.searchHint,
+        });
+
+        this.searchQuery = requireAnswer(query).trim();
+
+        if (!this.searchQuery) {
+            this.clearSearch();
+            return;
+        }
+
+        if (!this.groups) {
+            await this.loadPackages();
+        }
+
+        await this.showProgress(async () => {
+            await cli.waitForBackgroundTask();
+
+            const searchHits = await this.source.searchPackages(this.searchQuery);
+
+            this.searchResults = searchHits.sort(packageItems.compareByRelevance(this.searchQuery));
+        });
+
+        this.treeChanged.fire();
+    }
+
+    clearSearch() {
+        this.searchQuery = '';
+        this.searchResults = null;
+        this.treeChanged.fire();
+    }
+
+    getAllPackages() {
+        const groups = this.groups ?? [];
+
+        return groups.flatMap((group) => group.items);
+    }
+
+    getUpdatablePackages() {
+        return this.getAllPackages().filter((pkg) => pkg.update);
+    }
+
+    findInstalledPackage(id) {
+        return this.getAllPackages().find((pkg) => pkg.id === id);
+    }
+
+    setBusy(pkg, busyText) {
+        this.busyTextById.set(pkg.id, busyText);
+        this.treeChanged.fire();
+    }
+
+    clearBusy(pkg) {
+        this.busyTextById.delete(pkg.id);
+        this.treeChanged.fire();
+    }
+
+    showProgress(task) {
+        return vscode.window.withProgress({ location: { viewId: this.source.viewId } }, task);
+    }
+
+
+    getTreeItem(item) {
+        return item;
+    }
+
+    getChildren(groupItem) {
+        return packageTree.createTreeItems(this, groupItem);
+    }
+
+
+    showCachedGroups() {
+        const cached = this.globalStorage.get(this.cacheKey);
+
+        if (cached?.root === cli.getRoot()) {
+            this.showGroups(cached.groups);
+        }
+    }
+
+    loadWhenVisible() {
+        this.treeView.onDidChangeVisibility((visibility) => {
+            const isFirstShow = visibility.visible && !this.hasLoadedOnce;
+
+            if (isFirstShow) {
+                this.loadPackages();
+            }
+        });
+
+        if (this.treeView.visible) {
+            this.loadPackages();
+        }
+    }
+
+    async runLoad() {
+        if (!cli.getRoot()) {
+            return;
+        }
+
+        const isReady = await sotSetup.trySetup();
+
+        if (!isReady) {
+            return;
+        }
+
+        try {
+            await this.showProgress(() => this.readInstalledPackages());
+        } catch (error) {
+            vscode.window.showErrorMessage(`${this.source.noun}: ${error.message}`);
+        }
+
+        this.hasLoadedOnce = true;
+
+        if (this.isCatalogUpToDate()) {
+            this.notifyPackagesChanged();
+            return;
+        }
+
+        this.updateCatalogInBackground();
+    }
+
+    isCatalogUpToDate() {
+        const lastUpdate = this.globalStorage.get(this.catalogDateKey) ?? 0;
+
+        return Date.now() - lastUpdate < CATALOG_UPDATE_INTERVAL_MILLISECONDS;
+    }
+
+    async updateCatalogInBackground() {
+        try {
+            await this.showProgress(() => this.updateCatalog());
+        } catch (error) {
+            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+        }
+    }
+
+    async reloadInstalledPackages() {
+        try {
+            await this.showProgress(() => this.readInstalledPackages());
+        } catch (error) {
+            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+        }
+
+        this.notifyPackagesChanged();
+    }
+
+    async updateCatalog() {
+        try {
+            await cli.runInBackground(this.source.plural, async () => {
+                await cli.runJson(this.source.updateIndexArgs);
+                await this.globalStorage.update(this.catalogDateKey, Date.now());
+            });
+        } catch (error) {
+            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+        }
+
+        await this.readInstalledPackages();
+        this.notifyPackagesChanged();
+    }
+
+    showGroups(groups) {
+        for (const group of groups) {
+            group.items.sort(packageItems.compareByUpdateThenName);
+        }
+
+        this.groups = groups;
+
+        const updateCount = this.getUpdatablePackages().length;
+        const hasUpdates = updateCount > 0;
+
+        const updateBadge = {
+            value: updateCount,
+            tooltip: packageItems.formatUpdateCount(updateCount),
+        };
+
+        this.treeView.badge = hasUpdates ? updateBadge : undefined;
+        vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasUpdates`, hasUpdates);
+        this.treeChanged.fire();
+    }
+}
+
+module.exports = {
+    PackageView,
+};

@@ -1,0 +1,601 @@
+{
+    "name": "sot-for-arduino",
+    "displayName": "%displayName%",
+    "description": "%description%",
+    "icon": "media/icon.png",
+    "version": "0.1.0",
+    "publisher": "vlrm",
+    "author": {
+        "name": "Thomas",
+        "email": "mail@lokalnetz.com"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/vlrmprjct/vscode-sot-for-arduino.git"
+    },
+    "homepage": "https://github.com/vlrmprjct/vscode-sot-for-arduino#readme",
+    "bugs": {
+        "url": "https://github.com/vlrmprjct/vscode-sot-for-arduino/issues"
+    },
+    "galleryBanner": {
+        "color": "#00878F",
+        "theme": "dark"
+    },
+    "engines": {
+        "vscode": "^1.90.0"
+    },
+    "categories": [
+        "Programming Languages",
+        "Education",
+        "Other"
+    ],
+    "keywords": [
+        "arduino",
+        "arduino-cli",
+        "embedded",
+        "microcontroller",
+        "avr",
+        "esp32",
+        "rp2040",
+        "attiny",
+        "serial monitor",
+        "iot"
+    ],
+    "main": "./src/extension.js",
+    "l10n": "./l10n",
+    "extensionKind": [
+        "workspace"
+    ],
+    "activationEvents": [
+        "workspaceContains:**/.vscode/arduino.json",
+        "workspaceContains:**/*.ino"
+    ],
+    "contributes": {
+        "configuration": {
+            "title": "%config.title%",
+            "properties": {
+                "arduinoSot.root": {
+                    "type": "string",
+                    "default": "",
+                    "scope": "machine",
+                    "markdownDescription": "%config.root%"
+                },
+                "arduinoSot.defaultBaudrate": {
+                    "type": "number",
+                    "default": 115200,
+                    "description": "%config.defaultBaudrate%"
+                },
+                "arduinoSot.statusBar": {
+                    "type": "string",
+                    "enum": [
+                        "full",
+                        "compact"
+                    ],
+                    "default": "full",
+                    "enumDescriptions": [
+                        "%config.statusBar.full%",
+                        "%config.statusBar.compact%"
+                    ],
+                    "markdownDescription": "%config.statusBar%"
+                },
+                "arduinoSot.statusBarAlignment": {
+                    "type": "string",
+                    "enum": [
+                        "left",
+                        "right"
+                    ],
+                    "default": "left",
+                    "description": "%config.statusBarAlignment%"
+                },
+                "arduinoSot.statusBarColor": {
+                    "type": "boolean",
+                    "default": true,
+                    "markdownDescription": "%config.statusBarColor%"
+                },
+                "arduinoSot.newSketchFolder": {
+                    "type": "string",
+                    "default": "",
+                    "markdownDescription": "%config.newSketchFolder%"
+                },
+                "arduinoSot.monitorLineEnding": {
+                    "type": "string",
+                    "enum": [
+                        "lf",
+                        "crlf",
+                        "cr",
+                        "none"
+                    ],
+                    "default": "lf",
+                    "enumDescriptions": [
+                        "%config.monitorLineEnding.lf%",
+                        "%config.monitorLineEnding.crlf%",
+                        "%config.monitorLineEnding.cr%",
+                        "%config.monitorLineEnding.none%"
+                    ],
+                    "description": "%config.monitorLineEnding%"
+                },
+                "arduinoSot.monitorTimestamp": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "%config.monitorTimestamp%"
+                },
+                "arduinoSot.buildOutput": {
+                    "type": "string",
+                    "enum": [
+                        "normal",
+                        "detailed",
+                        "verbose"
+                    ],
+                    "default": "normal",
+                    "enumDescriptions": [
+                        "%config.buildOutput.normal%",
+                        "%config.buildOutput.detailed%",
+                        "%config.buildOutput.verbose%"
+                    ],
+                    "description": "%config.buildOutput%"
+                }
+            }
+        },
+        "commands": [
+            {
+                "command": "arduinoSot.compile",
+                "title": "%cmd.compile%",
+                "category": "%category%",
+                "icon": "$(verified)"
+            },
+            {
+                "command": "arduinoSot.upload",
+                "title": "%cmd.upload%",
+                "category": "%category%",
+                "icon": "$(build)"
+            },
+            {
+                "command": "arduinoSot.uploadProgrammer",
+                "title": "%cmd.uploadProgrammer%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.burnBootloader",
+                "title": "%cmd.burnBootloader%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.monitor",
+                "title": "%cmd.monitor%",
+                "category": "%category%",
+                "icon": "$(terminal)"
+            },
+            {
+                "command": "arduinoSot.baudrate",
+                "title": "%cmd.baudrate%",
+                "category": "%category%",
+                "icon": "$(dashboard)"
+            },
+            {
+                "command": "arduinoSot.selectBoard",
+                "title": "%cmd.selectBoard%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.selectPort",
+                "title": "%cmd.selectPort%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.boardOptions",
+                "title": "%cmd.boardOptions%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.boardOption",
+                "title": "%cmd.boardOption%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.selectProgrammer",
+                "title": "%cmd.selectProgrammer%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.projectMenu",
+                "title": "%cmd.projectMenu%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.newSketch",
+                "title": "%cmd.newSketch%",
+                "category": "%category%",
+                "icon": "$(new-file)"
+            },
+            {
+                "command": "arduinoSot.initProject",
+                "title": "%cmd.initProject%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.boardManager",
+                "title": "%cmd.boardManager%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.libraryManager",
+                "title": "%cmd.libraryManager%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.addBoardUrl",
+                "title": "%cmd.addBoardUrl%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.reloadBoardData",
+                "title": "%cmd.reloadBoardData%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.editConfig",
+                "title": "%cmd.editConfig%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.cleanDownloads",
+                "title": "%cmd.cleanDownloads%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.linkArduinoIde",
+                "title": "%cmd.linkArduinoIde%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.updateCli",
+                "title": "%cmd.updateCli%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.setRoot",
+                "title": "%cmd.setRoot%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.importBoardPackages",
+                "title": "%cmd.importBoardPackages%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.importLibraries",
+                "title": "%cmd.importLibraries%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.terminal",
+                "title": "%cmd.terminal%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.installBasics",
+                "title": "%cmd.installBasics%",
+                "category": "%category%"
+            },
+            {
+                "command": "arduinoSot.core.search",
+                "title": "%cmd.core.search%",
+                "category": "%category%",
+                "icon": "$(search)"
+            },
+            {
+                "command": "arduinoSot.core.refresh",
+                "title": "%cmd.core.refresh%",
+                "category": "%category%",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "arduinoSot.core.updateAll",
+                "title": "%cmd.core.updateAll%",
+                "category": "%category%",
+                "icon": "$(arrow-circle-up)"
+            },
+            {
+                "command": "arduinoSot.lib.search",
+                "title": "%cmd.lib.search%",
+                "category": "%category%",
+                "icon": "$(search)"
+            },
+            {
+                "command": "arduinoSot.lib.refresh",
+                "title": "%cmd.lib.refresh%",
+                "category": "%category%",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "arduinoSot.lib.updateAll",
+                "title": "%cmd.lib.updateAll%",
+                "category": "%category%",
+                "icon": "$(arrow-circle-up)"
+            },
+            {
+                "command": "arduinoSot.pkg.clearSearch",
+                "title": "%cmd.pkg.clearSearch%",
+                "icon": "$(close)"
+            },
+            {
+                "command": "arduinoSot.pkg.install",
+                "title": "%cmd.pkg.install%",
+                "icon": "$(cloud-download)"
+            },
+            {
+                "command": "arduinoSot.pkg.update",
+                "title": "%cmd.pkg.update%",
+                "icon": "$(arrow-up)"
+            },
+            {
+                "command": "arduinoSot.pkg.version",
+                "title": "%cmd.pkg.version%",
+                "icon": "$(versions)"
+            },
+            {
+                "command": "arduinoSot.pkg.remove",
+                "title": "%cmd.pkg.remove%",
+                "icon": "$(trash)"
+            }
+        ],
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "arduinoSot",
+                    "title": "%container.main%",
+                    "icon": "$(chip)"
+                }
+            ]
+        },
+        "views": {
+            "arduinoSot": [
+                {
+                    "id": "arduinoSot.project",
+                    "name": "%view.project%",
+                    "icon": "$(project)"
+                },
+                {
+                    "id": "arduinoSot.boards",
+                    "name": "%view.boards%",
+                    "icon": "$(chip)",
+                    "when": "config.arduinoSot.root && arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "id": "arduinoSot.libraries",
+                    "name": "%view.libraries%",
+                    "icon": "$(library)",
+                    "when": "config.arduinoSot.root && arduinoSot.isArduinoWorkspace"
+                }
+            ]
+        },
+        "viewsWelcome": [
+            {
+                "view": "arduinoSot.project",
+                "when": "!arduinoSot.isArduinoWorkspace",
+                "contents": "%welcome.noArduinoWorkspace%"
+            },
+            {
+                "view": "arduinoSot.project",
+                "when": "arduinoSot.isArduinoWorkspace && !config.arduinoSot.root",
+                "contents": "%welcome.setup%"
+            },
+            {
+                "view": "arduinoSot.project",
+                "when": "arduinoSot.isArduinoWorkspace && config.arduinoSot.root",
+                "contents": "%welcome.project%"
+            },
+            {
+                "view": "arduinoSot.boards",
+                "when": "config.arduinoSot.root",
+                "contents": "%welcome.boards.loading%"
+            },
+            {
+                "view": "arduinoSot.libraries",
+                "when": "config.arduinoSot.root",
+                "contents": "%welcome.libraries.loading%"
+            }
+        ],
+        "colors": [
+            {
+                "id": "arduinoSot.statusBarForeground",
+                "description": "%color.statusBarForeground%",
+                "defaults": {
+                    "dark": "#00B3BA",
+                    "light": "#00878F",
+                    "highContrast": "statusBar.foreground",
+                    "highContrastLight": "statusBar.foreground"
+                }
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "arduinoSot.compile",
+                "key": "ctrl+alt+r",
+                "mac": "cmd+alt+r",
+                "when": "arduinoSot.hasProject"
+            },
+            {
+                "command": "arduinoSot.upload",
+                "key": "ctrl+alt+u",
+                "mac": "cmd+alt+u",
+                "when": "arduinoSot.hasProject"
+            }
+        ],
+        "menus": {
+            "view/title": [
+                {
+                    "command": "arduinoSot.compile",
+                    "when": "view == arduinoSot.project && arduinoSot.hasProject",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "arduinoSot.upload",
+                    "when": "view == arduinoSot.project && arduinoSot.hasProject",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "arduinoSot.monitor",
+                    "when": "view == arduinoSot.project && arduinoSot.hasProject",
+                    "group": "navigation@3"
+                },
+                {
+                    "command": "arduinoSot.core.updateAll",
+                    "when": "view == arduinoSot.boards && arduinoSot.core.hasUpdates",
+                    "group": "navigation@0"
+                },
+                {
+                    "command": "arduinoSot.core.search",
+                    "when": "view == arduinoSot.boards",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "arduinoSot.core.refresh",
+                    "when": "view == arduinoSot.boards",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "arduinoSot.addBoardUrl",
+                    "when": "view == arduinoSot.boards",
+                    "group": "more@1"
+                },
+                {
+                    "command": "arduinoSot.editConfig",
+                    "when": "view == arduinoSot.boards",
+                    "group": "more@2"
+                },
+                {
+                    "command": "arduinoSot.reloadBoardData",
+                    "when": "view == arduinoSot.boards",
+                    "group": "more@4"
+                },
+                {
+                    "command": "arduinoSot.importBoardPackages",
+                    "when": "view == arduinoSot.boards && arduinoSot.canImportFromArduinoIde",
+                    "group": "more@3"
+                },
+                {
+                    "command": "arduinoSot.cleanDownloads",
+                    "when": "view == arduinoSot.boards",
+                    "group": "more@5"
+                },
+                {
+                    "command": "arduinoSot.linkArduinoIde",
+                    "when": "view == arduinoSot.boards && arduinoSot.canLinkArduinoIde",
+                    "group": "more@6"
+                },
+                {
+                    "command": "arduinoSot.importLibraries",
+                    "when": "view == arduinoSot.libraries && arduinoSot.canImportFromArduinoIde",
+                    "group": "more@3"
+                },
+                {
+                    "command": "arduinoSot.installBasics",
+                    "when": "view =~ /^arduinoSot\\.(boards|libraries)$/",
+                    "group": "more@4"
+                },
+                {
+                    "command": "arduinoSot.lib.updateAll",
+                    "when": "view == arduinoSot.libraries && arduinoSot.lib.hasUpdates",
+                    "group": "navigation@0"
+                },
+                {
+                    "command": "arduinoSot.lib.search",
+                    "when": "view == arduinoSot.libraries",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "arduinoSot.lib.refresh",
+                    "when": "view == arduinoSot.libraries",
+                    "group": "navigation@2"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "arduinoSot.baudrate",
+                    "when": "view == arduinoSot.project && viewItem == monitor",
+                    "group": "inline"
+                },
+                {
+                    "command": "arduinoSot.pkg.clearSearch",
+                    "when": "viewItem == search && view =~ /^arduinoSot\\./",
+                    "group": "inline"
+                },
+                {
+                    "command": "arduinoSot.pkg.install",
+                    "when": "viewItem == pkg.available && view =~ /^arduinoSot\\./",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "arduinoSot.pkg.update",
+                    "when": "viewItem =~ /^(pkg|builtin)\\.updatable$/ && view =~ /^arduinoSot\\./",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "arduinoSot.pkg.remove",
+                    "when": "viewItem =~ /^pkg\\.(installed|updatable)$/ && view =~ /^arduinoSot\\./",
+                    "group": "inline@3"
+                },
+                {
+                    "command": "arduinoSot.pkg.install",
+                    "when": "viewItem == pkg.available && view =~ /^arduinoSot\\./",
+                    "group": "1@1"
+                },
+                {
+                    "command": "arduinoSot.pkg.update",
+                    "when": "viewItem =~ /^(pkg|builtin)\\.updatable$/ && view =~ /^arduinoSot\\./",
+                    "group": "1@1"
+                },
+                {
+                    "command": "arduinoSot.pkg.version",
+                    "when": "viewItem =~ /^pkg\\.(available|installed|updatable)$/ && view =~ /^arduinoSot\\./",
+                    "group": "1@2"
+                },
+                {
+                    "command": "arduinoSot.pkg.remove",
+                    "when": "viewItem =~ /^pkg\\.(installed|updatable)$/ && view =~ /^arduinoSot\\./",
+                    "group": "2@1"
+                }
+            ],
+            "commandPalette": [
+                {
+                    "command": "arduinoSot.pkg.clearSearch",
+                    "when": "false"
+                },
+                {
+                    "command": "arduinoSot.pkg.install",
+                    "when": "false"
+                },
+                {
+                    "command": "arduinoSot.pkg.update",
+                    "when": "false"
+                },
+                {
+                    "command": "arduinoSot.pkg.version",
+                    "when": "false"
+                },
+                {
+                    "command": "arduinoSot.pkg.remove",
+                    "when": "false"
+                },
+                {
+                    "command": "arduinoSot.boardOption",
+                    "when": "false"
+                },
+                {
+                    "command": "arduinoSot.importBoardPackages",
+                    "when": "arduinoSot.canImportFromArduinoIde"
+                },
+                {
+                    "command": "arduinoSot.importLibraries",
+                    "when": "arduinoSot.canImportFromArduinoIde"
+                },
+                {
+                    "command": "arduinoSot.linkArduinoIde",
+                    "when": "arduinoSot.canLinkArduinoIde"
+                }
+            ]
+        }
+    }
+}

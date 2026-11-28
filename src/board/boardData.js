@@ -1,0 +1,187 @@
+'use strict';
+
+const vscode = require('vscode');
+const fs = require('fs');
+const cli = require('../cli/cli');
+const { showNotificationProgress } = require('../common/commandFlow');
+
+const { l10n } = vscode;
+
+const NAMES_STORAGE_KEY = 'cache.boardNames';
+const LIST_ALL_ARGS = [
+    'board',
+    'listall',
+];
+
+let boardNames = new Map();
+let globalStorage = null;
+let lastDetectedPorts = [];
+const boardDetailsCache = new Map();
+const boardNamesChanged = new vscode.EventEmitter();
+
+
+const initBoardData = (globalState) => {
+    globalStorage = globalState;
+    loadBoardNames();
+};
+
+const loadBoardNames = async (forceReload = false) => {
+    if (!cli.getRoot()) {
+        return;
+    }
+
+    const savedNames = globalStorage.get(NAMES_STORAGE_KEY);
+    const isSavedForThisRoot = savedNames?.root === cli.getRoot();
+
+    const canUseSavedNames = isSavedForThisRoot && !forceReload;
+
+    if (canUseSavedNames) {
+        boardNames = new Map(savedNames.names);
+        boardNamesChanged.fire();
+        return;
+    }
+
+    const isCliInstalled = fs.existsSync(cli.getDirs().cli);
+
+    if (isCliInstalled) {
+        await readBoardNamesFromCli();
+    }
+};
+
+const readBoardNamesFromCli = async () => {
+    await cli.waitForBackgroundTask();
+
+    try {
+        await loadInstalledBoards();
+    } catch (error) {
+        cli.output.appendLine(l10n.t('Board names: {0}', error.message));
+    }
+};
+
+const loadInstalledBoards = async () => {
+    const root = cli.getRoot();
+    const boardList = await cli.runJson(LIST_ALL_ARGS);
+    const isFolderUnchanged = root === cli.getRoot();
+
+    if (isFolderUnchanged) {
+        updateInstalledBoards(boardList, root);
+    }
+};
+
+const updateInstalledBoards = (boardList, root) => {
+    const boards = boardList.boards ?? [];
+
+    boardNames = new Map(boards.map((board) => [
+        board.fqbn,
+        board.name,
+    ]));
+    boardDetailsCache.clear();
+
+    globalStorage.update(NAMES_STORAGE_KEY, {
+        root,
+        names: [...boardNames],
+    });
+
+    boardNamesChanged.fire();
+};
+
+const getBoardName = (fqbn) => {
+    return boardNames.get(fqbn) ?? fqbn;
+};
+
+const reloadBoardData = () => {
+    return showNotificationProgress(l10n.t('Reading board data'), () => loadBoardNames(true));
+};
+
+const getCachedBoards = () => {
+    return [...boardNames].map(([fqbn, name]) => {
+        return {
+            fqbn,
+            name,
+        };
+    });
+};
+
+const loadAllBoards = async () => {
+    if (boardNames.size === 0) {
+        await loadInstalledBoards();
+    }
+
+    return getCachedBoards();
+};
+
+const getLastDetectedPorts = () => {
+    return lastDetectedPorts;
+};
+
+const detectPorts = async () => {
+    const boardList = await cli.runJson([
+        'board',
+        'list',
+    ]);
+
+    lastDetectedPorts = boardList.detected_ports ?? [];
+
+    return lastDetectedPorts;
+};
+
+const loadBoardDetails = (project) => {
+    const { board: fqbn } = project.config;
+
+    if (!boardDetailsCache.has(fqbn)) {
+        boardDetailsCache.set(fqbn, readBoardDetails(fqbn));
+    }
+
+    return boardDetailsCache.get(fqbn);
+};
+
+const readBoardDetails = async (fqbn) => {
+    const detailsArgs = [
+        'board',
+        'details',
+        '-b',
+        fqbn,
+    ];
+
+    await cli.waitForBackgroundTask();
+
+    return cli.runJson(detailsArgs);
+};
+
+const loadBoardOptions = async (project) => {
+    const details = await loadBoardDetails(project);
+
+    return details.config_options ?? [];
+};
+
+const loadProgrammers = async (project) => {
+    const details = await loadBoardDetails(project);
+
+    return details.programmers ?? [];
+};
+
+const getCurrentOptionValue = (project, boardOption) => {
+    const savedValue = project.boardOptions[boardOption.option];
+    const { values: optionValues } = boardOption;
+    const [firstValue] = optionValues;
+
+    return optionValues.find((optionValue) => optionValue.value === savedValue)
+        ?? optionValues.find((optionValue) => optionValue.selected)
+        ?? firstValue;
+};
+
+module.exports = {
+    initBoardData,
+    reloadBoardData,
+    loadBoardNames,
+    onDidChangeBoardNames: boardNamesChanged.event,
+    getBoardName,
+    getCachedBoards,
+    loadAllBoards,
+    getLastDetectedPorts,
+    detectPorts,
+    loadBoardDetails,
+    loadBoardOptions,
+    loadProgrammers,
+    getCurrentOptionValue,
+};

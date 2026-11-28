@@ -1,0 +1,112 @@
+'use strict';
+
+// The VS Code stand-in has to be loaded before the first module of the extension
+require('./support/vscodeMock');
+
+const fs = require('fs');
+const path = require('path');
+const { check, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
+const { removeTempDirs } = require('./support/helpers');
+
+const UNIT_DIR = path.join(__dirname, 'unit');
+const STYLE_TEST = path.join(UNIT_DIR, 'style.test.js');
+const TEST_TIME_LIMIT_MILLISECONDS = 3 * 60 * 1000;
+
+const SUITES = {
+    style: () => [STYLE_TEST],
+    unit: () => findTestFiles(UNIT_DIR).filter((file) => file !== STYLE_TEST),
+    cli: () => [path.join(__dirname, 'integration', 'cli.test.js')],
+    projects: () => [path.join(__dirname, 'integration', 'projects.test.js')],
+    firststart: () => [path.join(__dirname, 'integration', 'firststart.test.js')],
+};
+
+const DEFAULT_SUITES = [
+    'style',
+    'unit',
+    'cli',
+];
+
+
+const main = async () => {
+    for (const suiteName of getWantedSuites()) {
+        await runSuite(suiteName);
+    }
+
+    const failureCount = getFailureCount();
+
+    console.log(failureCount > 0 ? `\n${failureCount} FAILED` : '\nALL OK');
+    process.exit(failureCount > 0 ? 1 : 0);
+};
+
+const getWantedSuites = () => {
+    const args = process.argv.slice(2);
+
+    if (args[0] === 'all') {
+        return Object.keys(SUITES);
+    }
+
+    return args.length > 0 ? args : DEFAULT_SUITES;
+};
+
+const runSuite = async (suiteName) => {
+    const getSuiteFiles = SUITES[suiteName];
+
+    if (!getSuiteFiles) {
+        throw new Error(`Unknown test suite "${suiteName}". Available: ${Object.keys(SUITES).join(', ')}, all`);
+    }
+
+    console.log(`\n${suiteName}`);
+
+    const startTime = Date.now();
+
+    for (const testFile of getSuiteFiles()) {
+        await runTestFile(testFile);
+    }
+
+    console.log(`  … ${Date.now() - startTime} ms`);
+};
+
+const runTestFile = async (testFile) => {
+    for (const [title, test] of require(testFile)) {
+        console.log(`  ${title}`);
+
+        resetState();
+        restartExtension();
+
+        try {
+            await runWithTimeLimit(test);
+        } catch (error) {
+            check('runs without an exception', false, error.stack);
+        } finally {
+            restoreStubs();
+            removeTempDirs();
+        }
+    }
+};
+
+const runWithTimeLimit = async (test) => {
+    const timeLimit = new Promise((resolve) => {
+        setTimeout(() => resolve(false), TEST_TIME_LIMIT_MILLISECONDS).unref();
+    });
+    const testRun = Promise.resolve().then(test).then(() => true);
+    const isFinished = await Promise.race([
+        testRun,
+        timeLimit,
+    ]);
+
+    if (!isFinished) {
+        check('finished in time, not waiting for an unanswered notification', false);
+    }
+};
+
+const findTestFiles = (dir) => {
+    const fileNames = fs.readdirSync(dir);
+    const testFiles = fileNames.filter((file) => file.endsWith('.test.js')).sort();
+
+    return testFiles.map((file) => path.join(dir, file));
+};
+
+main().catch((error) => {
+    console.error('\nABORTED', error);
+    process.exit(2);
+});

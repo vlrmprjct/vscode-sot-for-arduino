@@ -1,0 +1,6 @@
+*.vsix
+/.vscode/*
+!/.vscode/launch.json
+node_modules/
+test/projects/*/build/
+test/projects/*/.vscode/c_cpp_properties.json

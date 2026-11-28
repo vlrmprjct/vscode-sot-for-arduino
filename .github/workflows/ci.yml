@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+      - 'bugfix/**'
+      - 'release/**'
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Style and unit tests
+        run: node test/run.js style unit
+
+      - name: Version raised for main
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        shell: bash
+        run: node tools/checkVersion.js "$(git show origin/main:package.json)"
+
+      - name: Build VSIX
+        run: node tools/package.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: '*.vsix'
+          retention-days: 14

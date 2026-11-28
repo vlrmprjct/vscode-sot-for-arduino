@@ -1,0 +1,62 @@
+name: Integration
+
+on:
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+env:
+  ARDUINO_SOT: ${{ github.workspace }}\..\sot
+  ATTINYCORE_URL: https://drazzy.com/package_drazzy.com_index.json
+
+jobs:
+  arduino-cli:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tested arduino-cli version
+        id: cli
+        shell: bash
+        run: |
+          version=$(node -p "/TESTED_CLI_VERSION = '(.+?)'/.exec(require('fs').readFileSync('src/setup/cliInstaller.js', 'utf8'))[1]")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ARDUINO_SOT }}\boards
+            ${{ env.ARDUINO_SOT }}\downloads
+          key: sot-${{ steps.cli.outputs.version }}-${{ hashFiles('.github/workflows/integration.yml') }}
+
+      - name: SoT folder like the extension sets it up
+        shell: pwsh
+        env:
+          ARDUINO_DIRECTORIES_DATA: ${{ env.ARDUINO_SOT }}\boards
+          ARDUINO_DIRECTORIES_USER: ${{ env.ARDUINO_SOT }}
+          ARDUINO_DIRECTORIES_DOWNLOADS: ${{ env.ARDUINO_SOT }}\downloads
+          ARDUINO_DIRECTORIES_BUILTIN_LIBRARIES: ${{ env.ARDUINO_SOT }}\boards\libraries
+        run: |
+          $version = '${{ steps.cli.outputs.version }}'
+          $cliDir = Join-Path $env:ARDUINO_SOT 'cli'
+          $archive = Join-Path $env:RUNNER_TEMP 'arduino-cli.zip'
+          New-Item -ItemType Directory -Force $cliDir | Out-Null
+          Invoke-WebRequest "https://downloads.arduino.cc/arduino-cli/arduino-cli_${version}_Windows_64bit.zip" -OutFile $archive
+          Expand-Archive $archive -DestinationPath $cliDir -Force
+          $cli = Join-Path $cliDir 'arduino-cli.exe'
+          $config = Join-Path $env:ARDUINO_SOT 'arduino-cli.yaml'
+          Set-Content $config "board_manager:`n  additional_urls:`n    - $env:ATTINYCORE_URL`n"
+          & $cli core update-index --config-file $config
+          & $cli lib update-index --config-file $config
+          & $cli core install arduino:avr ATTinyCore:avr --config-file $config
+          & $cli lib install Bounce2 --config-file $config
+
+      - name: Integration tests (arduino-cli, compile the test projects, first start)
+        run: node test/run.js cli projects firststart

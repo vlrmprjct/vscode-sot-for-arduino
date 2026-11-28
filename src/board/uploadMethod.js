@@ -1,0 +1,78 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const cli = require('../cli/cli');
+const boardData = require('./boardData');
+
+const answerByBoardDetails = new WeakMap();
+
+
+const needsProgrammerForUpload = async (project) => {
+    const details = await loadDetailsOfInstalledBoard(project);
+
+    if (!answerByBoardDetails.has(details)) {
+        answerByBoardDetails.set(details, readUploadMethod(project, details));
+    }
+
+    return answerByBoardDetails.get(details);
+};
+
+const loadDetailsOfInstalledBoard = async (project) => {
+    try {
+        return await boardData.loadBoardDetails(project);
+    } catch {
+        return {};
+    }
+};
+
+// A board without upload protocol has no bootloader (ATtiny85 "No bootloader"), only a programmer can write it.
+// The Arduino IDE then uploads with the programmer as well.
+// ESP32, RP2040 and others set the protocol with their upload tool in platform.txt instead of the board.
+// A tool of another package ("arduino:avrdude") is defined there, so its protocol stays unknown here.
+const readUploadMethod = (project, details) => {
+    const boardProperties = parseProperties(details.build_properties ?? []);
+    const uploadTool = boardProperties.get('upload.tool');
+    const isToolOfThisPackage = Boolean(uploadTool) && !uploadTool.includes(':');
+
+    const hasBoardProtocol = boardProperties.has('upload.protocol');
+
+    if (!isToolOfThisPackage || hasBoardProtocol) {
+        return false;
+    }
+
+    const platformProperties = readPlatformProperties(project.config.board, details.version);
+
+    return !platformProperties.has(`tools.${uploadTool}.upload.protocol`);
+};
+
+const readPlatformProperties = (fqbn, version) => {
+    const [vendor, architecture] = fqbn.split(':');
+    const platformDir = path.join(cli.getDirs().data, 'packages', vendor, 'hardware', architecture, version ?? '');
+
+    try {
+        const platformText = fs.readFileSync(path.join(platformDir, 'platform.txt'), 'utf8');
+
+        return parseProperties(platformText.split(/\r?\n/));
+    } catch {
+        return new Map();
+    }
+};
+
+const parseProperties = (lines) => {
+    const propertyLines = lines.filter((line) => line.includes('='));
+    const pairs = propertyLines.map((line) => {
+        const separator = line.indexOf('=');
+
+        return [
+            line.slice(0, separator).trim(),
+            line.slice(separator + 1).trim(),
+        ];
+    });
+
+    return new Map(pairs);
+};
+
+module.exports = {
+    needsProgrammerForUpload,
+};

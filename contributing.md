@@ -1,0 +1,156 @@
+# Contributing
+
+Plain JavaScript, no dependencies, no build step. VS Code 1.90 or newer.
+
+## Run and debug
+
+Open this folder in VS Code and press **Ctrl+F5** to start an Extension Development Host. Set
+`arduinoSot.root` to an SoT folder in your user settings, or let the extension set one up on first start.
+
+## Tests
+
+Plain Node, no framework, not part of the package. The tests load the real modules, `test/support/vscodeMock.js`
+stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`). A test that
+throws fails alone, the others still run.
+
+```
+node test/run.js              style + unit + cli
+node test/run.js style        code style only
+node test/run.js unit         without arduino-cli (~4 s)
+node test/run.js cli          with the arduino-cli of the SoT folder, read-only
+node test/run.js projects     compiles the projects in test/projects (~1 min)
+node test/run.js firststart   first start in an empty temp folder, downloads catalogs (~40 s)
+node test/run.js all          everything
+```
+
+Suites can be combined: `node test/run.js unit cli`.
+
+The SoT folder comes from the VS Code setting `arduinoSot.root` or the environment variable `ARDUINO_SOT`.
+Without it, `cli`, `projects` and `firststart` are skipped.
+
+`test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
+serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.
+`attiny85-blink` only blinks the debug LED on PB0, for a first test after burning the bootloader. `projects` needs
+Arduino AVR Boards and ATTinyCore in the SoT folder. Open one of the folders in the Extension Development Host to
+try the extension by hand.
+
+Besides behavior, the tests check:
+
+- **style** (`test/checks/style.js`): max. 120 characters per line, no single-letter names, braces for every block,
+  no nested ternaries, one entry per line in object and array literals (`test/checks/literalFinder.js`),
+  destructuring instead of copying properties, no condition inside a condition and at most two control blocks
+  inside each other (`test/checks/nestingFinder.js`), comments above a function instead of inside its body
+  (`test/checks/commentFinder.js`), no object from a short arrow function, no index on a result
+- **translations**: every text has a German translation, no leftovers, placeholders kept
+- **manifest**: every command, menu and keybinding in `package.json` exists
+- **structure**: every file of `src/` is listed in the table below
+
+## Package
+
+```
+node tools/package.js
+code --install-extension sot-for-arduino-<version>.vsix
+```
+
+In VS Code the launch configuration **Build: VSIX** does the same. `tools/package.js` starts
+`tools/package.ps1`, which writes the VSIX without npm or vsce.
+
+## Branches and releases
+
+```
+main ─────────────────────────────●──────────  released versions only
+  \                              / (version raised)
+   feature/…, bugfix/… ──► release/v0.2.0
+```
+
+1. `feature/<name>` and `bugfix/<name>` start from `main`.
+2. Everything that is ready for the next version is merged into `release/v<version>`.
+3. On the release branch raise `version` in `package.json`.
+4. Pull request `release/v<version>` → `main`. When CI and Integration pass, merge and delete the release branch.
+5. The Release workflow tags `v<version>` on `main` and creates a GitHub release with the VSIX.
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `ci.yml` | push to `feature/**`, `bugfix/**`, `release/**`, pull requests | style and unit tests, VSIX as artifact; for `main` also checks that the version was raised |
+| `integration.yml` | pull requests to `main`, weekly, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
+| `release.yml` | push to `main` | tag and GitHub release with the VSIX, once per version |
+
+Uploading to a real board is not part of CI, test it by hand before the pull request to `main`.
+
+## Icon
+
+`tools/icon.svg` is the source of `media/icon.png`. After a change run
+`powershell -ExecutionPolicy Bypass -File tools/icon.ps1`, it renders the PNG with headless Edge.
+
+## Translations
+
+English is the source language, German comes from language files (VS Code standard):
+
+| Texts in | English | German |
+|---|---|---|
+| code: `vscode.l10n.t('Text {0}', value)` | the text in the code | `l10n/bundle.l10n.de.json` |
+| `package.json`: `%key%` | `package.nls.json` | `package.nls.de.json` |
+
+A translatable text has to be one literal in single quotes. `node test/checks/l10n.js` lists all texts of the code.
+
+## New arduino-cli version
+
+1. Install the new version with **Arduino: Install/Update arduino-cli**.
+2. Run `node test/run.js all`.
+3. If everything passes, raise `TESTED_CLI_VERSION` in `src/setup/cliInstaller.js`.
+
+The cli test fails as long as the installed and the tested version differ.
+
+## Structure
+
+| File | Purpose |
+|---|---|
+| `src/extension.js` | entry point: connects the modules, registers the commands (`withSetup`, `withProject`) |
+| `src/common/settings.js` | read and save the `arduinoSot.*` settings |
+| `src/common/jsonFile.js` | read and write JSON files |
+| `src/common/commandFlow.js` | command flow: cancel with Esc, errors as one message |
+| `src/common/quickPick.js` | quick picks: cancel with Esc, list that updates while loading |
+| `src/common/yamlText.js` | parse single values and lists of `arduino-cli.yaml` |
+| `src/common/versions.js` | version comparison |
+| `src/cli/cli.js` | run arduino-cli: paths, environment, JSON with time limit, progress, shell commands |
+| `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
+| `src/cli/cliLock.js` | lock against parallel arduino-cli tasks, background tasks give way, waiting is shown |
+| `src/cli/outputFilter.js` | filter the output line by line (`buildOutput: detailed`) |
+| `src/cli/progressMessage.js` | progress notification: last output line and elapsed time |
+| `src/project/projects.js` | active project, find and create projects |
+| `src/project/project.js` | one project: `.vscode/arduino.json`, board, options, sketch and build folder |
+| `src/project/newSketch.js` | new sketch: folder, `.ino`, `arduino.json`, board, open |
+| `src/project/arduinoWorkspace.js` | detect whether the workspace contains an Arduino project |
+| `src/monitor/monitor.js` | serial monitor: on/off, pause for uploads, baud rate |
+| `src/monitor/monitorSession.js` | one monitor run: pseudoterminal and arduino-cli process |
+| `src/monitor/monitorConsole.js` | monitor console: fixed input row, output scrolls above, line endings |
+| `src/monitor/terminalText.js` | terminal text: line breaks, dim, red |
+| `src/setup/sotSetup.js` | setup: first start, SoT folder, catalogs, basic setup |
+| `src/setup/cliInstaller.js` | install or update arduino-cli, tested version |
+| `src/setup/cliDownload.js` | download arduino-cli and check it against the published checksum |
+| `src/setup/cliConfig.js` | default `arduino-cli.yaml`, board sources from older installations |
+| `src/setup/sotTools.js` | add board source, edit configuration, CLI terminal, clean download cache |
+| `src/ide/arduinoIde.js` | find the installed Arduino IDEs (2, 1.8, 1.8 Store) and their folders, menu visibility |
+| `src/ide/arduinoIdeLink.js` | point the Arduino IDE 2 at the SoT folder |
+| `src/ide/arduinoImport.js` | import board packages or libraries of an Arduino IDE, copy without overwriting |
+| `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
+| `src/board/boardSelection.js` | select board, port, options and programmer |
+| `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
+| `src/build/build.js` | compile, upload, pre-/postbuild, burn bootloader |
+| `src/build/buildOutput.js` | `buildOutput` setting: arguments and line filter |
+| `src/build/memoryUsage.js` | flash and RAM usage from the compiler output, per project |
+| `src/build/problems.js` | compiler errors and warnings in the Problems view, per project |
+| `src/build/intellisense.js` | `c_cpp_properties.json` from `compile_commands.json` |
+| `src/build/compileCommand.js` | parse one `compile_commands.json` entry: compiler, include paths, defines |
+| `src/views/projectChanges.js` | one "active project changed" event for status bar and project view |
+| `src/views/statusBar.js` | status bar (`full`/`compact`, left/right, color) |
+| `src/views/projectMenu.js` | project menu: all project actions in one list |
+| `src/views/keyHint.js` | shortcut hint (Ctrl+Alt or ⌥⌘) for tooltips and menu |
+| `src/views/projectView.js` | sidebar view "Project" |
+| `src/packages/packageViews.js` | register the two package views and their commands |
+| `src/packages/packageView.js` | one package view: cache, loading, search |
+| `src/packages/packageTree.js` | tree of a package view: search hits, groups, packages |
+| `src/packages/packageActions.js` | install, update, remove, pick version, update all |
+| `src/packages/boardSource.js` | data source board packages |
+| `src/packages/librarySource.js` | data source libraries |
+| `src/packages/packageItems.js` | look of the entries (icon, text, tooltip), search ranking |

@@ -1,0 +1,7 @@
+.vscode/**
+test/**
+tools/**
+*.vsix
+.editorconfig
+.gitignore
+contributing.md

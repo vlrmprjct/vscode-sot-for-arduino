@@ -1,0 +1,159 @@
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const EXTENSION_DIR = path.resolve(__dirname, '..', '..');
+const SOURCE_DIR = path.join(EXTENSION_DIR, 'src');
+
+const state = {};
+const stubs = [];
+let failureCount = 0;
+
+
+const resetState = () => {
+    Object.assign(state, {
+        root: '',
+        buildOutput: 'normal',
+        monitorTimestamp: false,
+        newSketchFolder: '',
+        oldExtensionUrls: undefined,
+        monitorLineEnding: 'lf',
+        statusBar: 'full',
+        statusBarAlignment: 'left',
+        statusBarColor: true,
+        configurationListeners: [],
+        activeFile: '',
+        answers: [],
+        said: [],
+        registered: new Map(),
+        contextKeys: {},
+        statusItems: [],
+        treeViews: {},
+        quickPicks: [],
+        problems: new Map(),
+        diagnosticCollections: [],
+        executedCommands: [],
+        terminals: [],
+        openedFiles: [],
+        workspaceFolders: [],
+        workspaceFile: undefined,
+        arduinoFiles: [],
+    });
+};
+
+const stub = (target, key, replacement) => {
+    stubs.push([
+        target,
+        key,
+        target[key],
+    ]);
+    target[key] = replacement;
+};
+
+const restoreStubs = () => {
+    while (stubs.length > 0) {
+        const [target, key, original] = stubs.pop();
+
+        target[key] = original;
+    }
+};
+
+const check = (name, isOk, detail = '') => {
+    if (!isOk) {
+        failureCount += 1;
+    }
+
+    const status = isOk ? 'ok  ' : 'FAIL';
+    const detailText = detail ? `  (${detail})` : '';
+
+    console.log(`    ${status} ${name}${detailText}`);
+};
+
+const changeSettings = (changedSettings) => {
+    Object.assign(state, changedSettings);
+
+    const change = {
+        affectsConfiguration: (section) => {
+            return Object.keys(changedSettings).some((key) => section === `arduinoSot.${key}`);
+        },
+    };
+
+    for (const listener of state.configurationListeners) {
+        listener(change);
+    }
+};
+
+const getFailureCount = () => {
+    return failureCount;
+};
+
+const src = (file) => {
+    return require(path.join(SOURCE_DIR, file));
+};
+
+const restartExtension = () => {
+    const loadedModules = Object.keys(require.cache).filter((file) => file.startsWith(SOURCE_DIR));
+
+    for (const file of loadedModules) {
+        delete require.cache[file];
+    }
+};
+
+const createMemento = () => {
+    const values = new Map();
+
+    return {
+        get: (key) => {
+            return values.get(key);
+        },
+        update: async (key, value) => {
+            values.set(key, JSON.parse(JSON.stringify(value)));
+        },
+    };
+};
+
+const createContext = () => {
+    return {
+        subscriptions: [],
+        workspaceState: createMemento(),
+        globalState: createMemento(),
+    };
+};
+
+const findSotFolder = () => {
+    if (process.env.ARDUINO_SOT) {
+        return process.env.ARDUINO_SOT;
+    }
+
+    const userDataDir = process.env.APPDATA || path.join(os.homedir(), '.config');
+    const settingsFile = path.join(userDataDir, 'Code', 'User', 'settings.json');
+
+    if (!fs.existsSync(settingsFile)) {
+        return '';
+    }
+
+    const settings = fs.readFileSync(settingsFile, 'utf8');
+    const rootMatch = settings.match(/"arduinoSot\.root"\s*:\s*"(?<root>(?:\\.|[^"\\])*)"/);
+
+    return rootMatch ? JSON.parse(`"${rootMatch.groups.root}"`) : '';
+};
+
+resetState();
+
+module.exports = {
+    EXTENSION_DIR,
+    state,
+    resetState,
+    stub,
+    restoreStubs,
+    check,
+    changeSettings,
+    getFailureCount,
+    src,
+    restartExtension,
+    createMemento,
+    createContext,
+    findSotFolder,
+};
