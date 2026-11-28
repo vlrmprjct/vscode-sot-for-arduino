@@ -1,10 +1,32 @@
 # SoT for Arduino
 
+[![Release](https://img.shields.io/github/v/release/vlrmprjct/vscode-sot-for-arduino?label=release&color=00878F)](https://github.com/vlrmprjct/vscode-sot-for-arduino/releases/latest)
+[![CI](https://github.com/vlrmprjct/vscode-sot-for-arduino/actions/workflows/ci.yml/badge.svg)](https://github.com/vlrmprjct/vscode-sot-for-arduino/actions/workflows/ci.yml)
+[![Last commit](https://img.shields.io/github/last-commit/vlrmprjct/vscode-sot-for-arduino)](https://github.com/vlrmprjct/vscode-sot-for-arduino/commits/main)
+[![Issues](https://img.shields.io/github/issues/vlrmprjct/vscode-sot-for-arduino)](https://github.com/vlrmprjct/vscode-sot-for-arduino/issues)
+[![License](https://img.shields.io/github/license/vlrmprjct/vscode-sot-for-arduino)](https://github.com/vlrmprjct/vscode-sot-for-arduino/blob/main/license.txt)
+
 **Arduino in VS Code without the Arduino IDE.** Compile, upload, read the serial port and manage boards and
 libraries, built on the official [arduino-cli](https://arduino.github.io/arduino-cli/).
 
 Everything the toolchain needs (arduino-cli, board packages, libraries, configuration) lives in **one folder of your
 choice**, the *single source of truth*. Put it in a synced folder and every computer uses the same setup.
+
+![Project view, board packages and libraries in the sidebar, board, port and memory usage in the status bar](docs/images/overview.png)
+
+- [Highlights](#highlights)
+- [Quick start](#quick-start)
+- [How it compares](#how-it-compares)
+- [Features](#features)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Settings](#settings)
+- [Project file](#project-file)
+- [The SoT folder](#the-sot-folder)
+- [arduino-cli version](#arduino-cli-version)
+- [Requirements](#requirements)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Highlights
 
@@ -24,6 +46,14 @@ choice**, the *single source of truth*. Put it in a synced folder and every comp
 
 > If the Arduino Community extension (vscode-arduino) is installed, disable it. Both use the same shortcuts and
 > the same project file.
+
+## How it compares
+
+In short: SoT for Arduino is strong at many projects in one workspace, per-project settings and a portable
+toolchain. The Arduino IDE 2 and VS Arduino are ahead with a serial plotter, an examples browser and debugging.
+
+The full side-by-side with the Arduino IDE, PlatformIO and other VS Code extensions is in
+[docs/comparison.md](docs/comparison.md).
 
 ## Features
 
@@ -144,7 +174,7 @@ marked as untested.
 
 ## Contributing
 
-Building, tests and the code structure are described in [contributing.md](https://github.com/vlrmprjct/vscode-sot-for-arduino/blob/main/contributing.md).
+Building, tests and the code structure are described in [contributing.md](contributing.md).
 Bugs and ideas: [issues](https://github.com/vlrmprjct/vscode-sot-for-arduino/issues).
 
 ## License
