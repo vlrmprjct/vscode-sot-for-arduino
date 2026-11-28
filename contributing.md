@@ -62,20 +62,27 @@ the repository files.
 ## Branches and releases
 
 ```
-main ─────────────────────────────●──────────  released versions only
-  \                              / (version raised)
-   feature/…, bugfix/… ──► release/v0.2.0
+main ──────────────────────────────────●───────►  released versions only
+  │                                    ↑ pull request, CI + Integration green
+  ├─ feature/… ──┬──► develop          │
+  ├─ bugfix/…  ──┤    (collect, test)  │
+  │              └──► release/v0.2.0 ──┘  (version raised)
+  │
+  └──► develop after every release
 ```
 
-1. `feature/<name>` and `bugfix/<name>` start from `main`.
-2. Everything that is ready for the next version is merged into `release/v<version>`.
-3. On the release branch raise `version` in `package.json`.
-4. Pull request `release/v<version>` → `main`. When CI and Integration pass, merge and delete the release branch.
-5. The Release workflow tags `v<version>` on `main` and creates a GitHub release with the VSIX.
+1. `feature/<name>` and `bugfix/<name>` start from `main`, so they carry nothing untested from `develop`.
+2. Every branch goes into `develop` first (pull request with green CI) and is tested there by hand.
+3. Branches that proved themselves are merged into `release/v<version>`, the same branches, not `develop` itself.
+4. On the release branch raise `version` in `package.json`.
+5. Pull request `release/v<version>` → `main`. Only release branches are accepted. When CI and Integration pass,
+   merge.
+6. The Release workflow tags `v<version>` on `main` and creates a GitHub release with the VSIX.
+7. Merge `main` into `develop` and delete the release branch and the released feature and bugfix branches.
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | push to `feature/**`, `bugfix/**`, `release/**`, pull requests | style and unit tests, VSIX as artifact; for `main` also checks that the version was raised |
+| `ci.yml` | push to `develop`, `feature/**`, `bugfix/**`, `release/**`, pull requests | style and unit tests, VSIX as artifact; for `main` also checks that the version was raised and the branch is a release branch |
 | `integration.yml` | pull requests to `main`, weekly, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | tag and GitHub release with the VSIX, once per version |
 
