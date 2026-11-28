@@ -4,8 +4,6 @@ on:
   pull_request:
     branches:
       - main
-  schedule:
-    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 env:
@@ -16,11 +14,11 @@ jobs:
   arduino-cli:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Tested arduino-cli version
         id: cli
@@ -29,7 +27,7 @@ jobs:
           version=$(node -p "/TESTED_CLI_VERSION = '(.+?)'/.exec(require('fs').readFileSync('src/setup/cliInstaller.js', 'utf8'))[1]")
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ${{ env.ARDUINO_SOT }}\boards

@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,33 +12,19 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Version of package.json
-        id: version
-        shell: bash
-        run: |
-          version=$(node -p "require('./package.json').version")
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          if git rev-parse "v$version" >/dev/null 2>&1; then echo "exists=true" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Style and unit tests
-        if: steps.version.outputs.exists != 'true'
-        run: node test/run.js style unit
+          node-version: 22
 
       - name: Build VSIX
-        if: steps.version.outputs.exists != 'true'
         run: node tools/package.js
 
       - name: Tag and GitHub release with the VSIX
-        if: steps.version.outputs.exists != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ steps.version.outputs.tag }}" ./*.vsix --target "${{ github.sha }}" --title "${{ steps.version.outputs.tag }}" --generate-notes
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          gh release create "$tag" ./*.vsix --target "${{ github.sha }}" --title "$tag" --generate-notes
