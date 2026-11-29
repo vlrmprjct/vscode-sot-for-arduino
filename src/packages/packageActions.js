@@ -2,6 +2,7 @@
 
 const vscode = require('vscode');
 const cli = require('../cli/cli');
+const cliLock = require('../cli/cliLock');
 const { confirmOrCancel, requireSuccess } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 
@@ -96,7 +97,7 @@ const runPackageAction = async (view, pkg, { args, title, busyText }) => {
             return view.showProgress(() => cli.runWithProgress(args, { title }));
         };
 
-        const isSuccessful = await cli.runExclusively(title, runPackageCli);
+        const isSuccessful = await cliLock.runExclusively(title, runPackageCli);
 
         requireSuccess(isSuccessful, title);
     } finally {

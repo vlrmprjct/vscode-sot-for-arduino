@@ -13,6 +13,7 @@ const newSketch = require('./project/newSketch');
 const arduinoWorkspace = require('./project/arduinoWorkspace');
 const boardData = require('./board/boardData');
 const boardSelection = require('./board/boardSelection');
+const portSelection = require('./board/portSelection');
 const monitor = require('./monitor/monitor');
 const statusBar = require('./views/statusBar');
 const projectView = require('./views/projectView');
@@ -73,7 +74,7 @@ const getCommands = () => {
         monitor: withProject(monitor.toggleMonitor),
         baudrate: withProject(monitor.selectBaudrate, CHANGES_PROJECT),
         selectBoard: withProject(boardSelection.selectBoard, CHANGES_PROJECT),
-        selectPort: withProject(boardSelection.selectPort, CHANGES_PROJECT),
+        selectPort: withProject(portSelection.selectPort, CHANGES_PROJECT),
         boardOptions: withProject(boardSelection.selectBoardOptions, CHANGES_BOARD_SETTINGS),
         boardOption: withProject(boardSelection.selectBoardOption, CHANGES_BOARD_SETTINGS),
         selectProgrammer: withProject(boardSelection.selectProgrammer, CHANGES_BOARD_SETTINGS),
@@ -96,10 +97,10 @@ const getCommands = () => {
     };
 };
 
-// The monitor process ends with the extension, otherwise the port stays busy after a reload
 const registerListeners = (context) => {
     context.subscriptions.push(
         cli.output,
+        // The monitor process ends with the extension, otherwise the port stays busy after a reload
         { dispose: monitor.closeMonitor },
         { dispose: problems.disposeProblems },
         vscode.window.onDidCloseTerminal(monitor.forgetClosedTerminal),
@@ -178,7 +179,7 @@ const applyConfigurationChange = (change) => {
 };
 
 const reloadBoardNames = () => {
-    return boardData.loadBoardNames(true);
+    return boardData.loadBoardNames({ forceReload: true });
 };
 
 module.exports = {

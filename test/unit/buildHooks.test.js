@@ -93,7 +93,7 @@ const cancelHangingHook = async () => {
     stub(vscode.window, 'withProgress', (options, task) => task({ report: () => { } }, cancelWhenStarted));
     await runAsCommand(() => src('build/build.js').build(openProject(dir)));
 
-    const nextTask = await src('cli/cli.js').runExclusively('Next', async () => 'runs');
+    const nextTask = await src('cli/cliLock.js').runExclusively('Next', async () => 'runs');
 
     check('hanging hook: cancel stops it, no compiler', readSteps(dir) === 'hang,', readSteps(dir));
     check('hanging hook: cancel is silent', state.said.length === 0, state.said.join(' | '));

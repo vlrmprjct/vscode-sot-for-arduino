@@ -6,7 +6,6 @@ const packageItems = require('./packageItems');
 
 const { l10n } = vscode;
 
-const SEARCH_GROUP_KEY = 'search';
 
 
 const createTreeItems = (view, groupItem) => {
@@ -32,7 +31,7 @@ const createGroupItems = (view) => {
 
     if (view.searchResults) {
         groupItems.push(packageItems.createGroupItem(
-            SEARCH_GROUP_KEY,
+            packageItems.SEARCH_GROUP_KEY,
             l10n.t('Search "{0}"', view.searchQuery),
             l10n.t('{0} results', view.searchResults.length),
         ));
@@ -61,7 +60,7 @@ const createPackageItems = (view, groupKey) => {
 };
 
 const getPackagesOfGroup = (view, groupKey) => {
-    if (groupKey === SEARCH_GROUP_KEY) {
+    if (groupKey === packageItems.SEARCH_GROUP_KEY) {
         return view.searchResults.map((searchHit) => {
             const installedPackage = view.findInstalledPackage(searchHit.id);
 

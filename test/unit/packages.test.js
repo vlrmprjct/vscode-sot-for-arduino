@@ -110,7 +110,7 @@ const updateAllStopsOnFailure = async () => {
         return !isSecondCall;
     });
 
-    await boardView.readInstalledPackages();
+    await boardView.loadInstalledPackages();
     await runAsCommand(() => src('packages/packageActions.js').updateAllPackages(boardView));
 
     const isFailureShown = state.said.some((message) => message.startsWith('ERROR Arduino: Update b failed'));
@@ -130,18 +130,35 @@ const catalogDateAfterUpdate = async () => {
     await boardView.globalStorage.update(boardView.catalogDateKey, 0);
 
     stub(boardView.source, 'loadInstalledGroups', async () => []);
-    stub(cli, 'runJson', async () => {
-        return {};
-    });
-    stub(cli, 'runInBackground', async () => { });
+    stub(cli, 'runCommand', async () => '');
+    stub(src('cli/cliLock.js'), 'runInBackground', async () => { });
     await boardView.updateCatalog();
 
     check('skipped catalog update: tried again next time', getCatalogDate() === 0);
 
-    stub(cli, 'runInBackground', (taskName, task) => task());
+    stub(src('cli/cliLock.js'), 'runInBackground', (taskName, task) => task());
     await boardView.updateCatalog();
 
     check('finished catalog update: date saved', getCatalogDate() > 0);
+};
+
+const catalogUpdateDoesNotWaitForItself = async () => {
+    const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const { core: boardView } = views;
+    const cli = src('cli/cli.js');
+
+    await Promise.all(Object.values(views).map((view) => view.runningLoad));
+
+    stub(boardView.source, 'loadInstalledGroups', async () => []);
+    stub(cli, 'runCommand', async () => '');
+
+    const timeLimit = new Promise((resolve) => setTimeout(() => resolve('timeout'), 1000));
+    const result = await Promise.race([
+        boardView.updateCatalog().then(() => 'done'),
+        timeLimit,
+    ]);
+
+    check('catalog update in the background ends', result === 'done', result);
 };
 
 const boardNamesFollowPackages = async () => {
@@ -160,7 +177,7 @@ const boardNamesFollowPackages = async () => {
 
     check('board names reloaded after reading the installed packages (import)', boardsChanged.count === 1);
 
-    stub(src('cli/cli.js'), 'runInBackground', async () => { });
+    stub(src('cli/cliLock.js'), 'runInBackground', async () => { });
     await boardView.updateCatalog();
 
     check('board names reloaded after the catalog update (refresh)', boardsChanged.count === 2, boardsChanged.count);
@@ -236,7 +253,7 @@ const searchPackages = async () => {
 
     stub(src('cli/cli.js'), 'runJson', async () => ESP32_SEARCH_RESULT);
 
-    await boardView.readInstalledPackages();
+    await boardView.loadInstalledPackages();
     state.answers.push('esp32');
     await boardView.showSearch();
 
@@ -289,6 +306,7 @@ module.exports = [
     ['failed version search is shown', failedVersionSearchIsShown],
     ['search board packages', searchPackages],
     ['catalog date after the update', catalogDateAfterUpdate],
+    ['catalog update does not wait for itself', catalogUpdateDoesNotWaitForItself],
     ['board names follow package changes', boardNamesFollowPackages],
     ['version comparison', versionComparison],
 ];

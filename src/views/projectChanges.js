@@ -2,6 +2,7 @@
 
 const vscode = require('vscode');
 const projects = require('../project/projects');
+const { CONFIG_GLOB } = require('../project/project');
 const boardData = require('../board/boardData');
 const monitor = require('../monitor/monitor');
 
@@ -9,8 +10,7 @@ const projectChanged = new vscode.EventEmitter();
 
 
 const watchForChanges = (context) => {
-    const configGlob = `**/${projects.CONFIG_FILE.replace(/\\/g, '/')}`;
-    const configWatcher = vscode.workspace.createFileSystemWatcher(configGlob);
+    const configWatcher = vscode.workspace.createFileSystemWatcher(CONFIG_GLOB);
 
     context.subscriptions.push(
         projectChanged,

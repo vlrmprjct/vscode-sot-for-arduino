@@ -45,11 +45,11 @@ const requireSuccess = (isSuccessful, action) => {
     }
 };
 
-const showNotificationProgress = (title, task, cancellable = false) => {
+const showNotificationProgress = (title, task, { isCancellable = false } = {}) => {
     const progressOptions = {
         location: vscode.ProgressLocation.Notification,
         title,
-        cancellable,
+        cancellable: isCancellable,
     };
 
     return vscode.window.withProgress(progressOptions, task);

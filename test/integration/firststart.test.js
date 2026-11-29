@@ -66,7 +66,7 @@ const firstStart = async () => {
     check('basic setup offered', isBasicSetupOffered);
     check('views fill themselves', areViewsFilled, `${Date.now() - startTime} ms`);
 
-    await cli.waitForBackgroundTask();
+    await src('cli/cliLock.js').waitForBackgroundTask();
     await cli.waitForQueries();
 };
 

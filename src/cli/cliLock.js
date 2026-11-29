@@ -16,11 +16,11 @@ const runExclusively = async (taskName, task) => {
         throw new Error(l10n.t('arduino-cli is still busy with "{0}". Please wait until it is done.', runningTask.name));
     }
 
-    return startTask(taskName, task, false);
+    return startTask(taskName, task, { isBackground: false });
 };
 
 const showBackgroundWait = async () => {
-    if (!runningTask?.isBackground) {
+    if (!isBackgroundTaskRunning()) {
         return;
     }
 
@@ -31,9 +31,13 @@ const showBackgroundWait = async () => {
 
 // arduino-cli fails to read a catalog while the background task rewrites it
 const waitForBackgroundTask = async () => {
-    while (runningTask?.isBackground) {
+    while (isBackgroundTaskRunning()) {
         await Promise.allSettled([runningTask.finished]);
     }
+};
+
+const isBackgroundTaskRunning = () => {
+    return Boolean(runningTask?.isBackground);
 };
 
 const runInBackground = (taskName, task) => {
@@ -41,10 +45,10 @@ const runInBackground = (taskName, task) => {
         return Promise.resolve();
     }
 
-    return startTask(taskName, task, true);
+    return startTask(taskName, task, { isBackground: true });
 };
 
-const startTask = (taskName, task, isBackground) => {
+const startTask = (taskName, task, { isBackground }) => {
     const finished = runAndRelease(task);
 
     runningTask = {
@@ -68,4 +72,5 @@ module.exports = {
     runExclusively,
     runInBackground,
     waitForBackgroundTask,
+    isBackgroundTaskRunning,
 };

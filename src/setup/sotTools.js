@@ -4,6 +4,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
+const cliLock = require('../cli/cliLock');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -27,7 +28,7 @@ const addBoardUrl = async () => {
     });
 
     const url = requireAnswer(answer).trim();
-    const errorMessage = await cli.runExclusively(l10n.t('Add board source'), () => addAndLoadBoardUrl(url));
+    const errorMessage = await cliLock.runExclusively(l10n.t('Add board source'), () => addAndLoadBoardUrl(url));
 
     if (errorMessage) {
         throw new Error(l10n.t('The board source could not be loaded and was not added. {0}', errorMessage));
@@ -127,7 +128,7 @@ const cleanDownloadCache = async () => {
         l10n.t('Archives of installed packages. arduino-cli downloads them again when it needs them.'),
         l10n.t('Delete'),
     );
-    await cli.runExclusively(l10n.t('Clean download cache'), () => cli.runCommand([
+    await cliLock.runExclusively(l10n.t('Clean download cache'), () => cli.runCommand([
         'cache',
         'clean',
     ]));

@@ -25,7 +25,7 @@ const initBoardData = (globalState) => {
     loadBoardNames();
 };
 
-const loadBoardNames = async (forceReload = false) => {
+const loadBoardNames = async ({ forceReload = false } = {}) => {
     if (!cli.getRoot()) {
         return;
     }
@@ -49,8 +49,6 @@ const loadBoardNames = async (forceReload = false) => {
 };
 
 const readBoardNamesFromCli = async () => {
-    await cli.waitForBackgroundTask();
-
     try {
         await loadInstalledBoards();
     } catch (error) {
@@ -90,7 +88,7 @@ const getBoardName = (fqbn) => {
 };
 
 const reloadBoardData = () => {
-    return showNotificationProgress(l10n.t('Reading board data'), () => loadBoardNames(true));
+    return showNotificationProgress(l10n.t('Reading board data'), () => loadBoardNames({ forceReload: true }));
 };
 
 const getCachedBoards = () => {
@@ -129,10 +127,24 @@ const loadBoardDetails = (project) => {
     const { board: fqbn } = project.config;
 
     if (!boardDetailsCache.has(fqbn)) {
-        boardDetailsCache.set(fqbn, readBoardDetails(fqbn));
+        const details = readBoardDetails(fqbn);
+
+        boardDetailsCache.set(fqbn, details);
+        details.catch(() => forgetFailedDetails(fqbn, details));
     }
 
     return boardDetailsCache.get(fqbn);
+};
+
+// Only an installed board fails for a while (arduino-cli busy). A missing one stays missing
+// until an installation reloads the board names, which empties this cache.
+const forgetFailedDetails = (fqbn, details) => {
+    const isStillCached = boardDetailsCache.get(fqbn) === details;
+    const isInstalledBoard = boardNames.has(fqbn);
+
+    if (isStillCached && isInstalledBoard) {
+        boardDetailsCache.delete(fqbn);
+    }
 };
 
 const readBoardDetails = async (fqbn) => {
@@ -142,8 +154,6 @@ const readBoardDetails = async (fqbn) => {
         '-b',
         fqbn,
     ];
-
-    await cli.waitForBackgroundTask();
 
     return cli.runJson(detailsArgs);
 };

@@ -2,6 +2,7 @@
 
 const vscode = require('vscode');
 const cli = require('../cli/cli');
+const cliLock = require('../cli/cliLock');
 const sotSetup = require('../setup/sotSetup');
 const packageItems = require('./packageItems');
 const packageTree = require('./packageTree');
@@ -43,7 +44,7 @@ class PackageView {
     }
 
 
-    resetView(isCatalogFresh = false) {
+    resetView({ isCatalogFresh = false } = {}) {
         this.groups = null;
         this.searchResults = null;
         this.hasLoadedOnce = false;
@@ -80,9 +81,7 @@ class PackageView {
         return this.runningLoad;
     }
 
-    async readInstalledPackages() {
-        await cli.waitForBackgroundTask();
-
+    async loadInstalledPackages() {
         const root = cli.getRoot();
         const groups = await this.source.loadInstalledGroups();
         const isFolderUnchanged = root === cli.getRoot();
@@ -118,8 +117,6 @@ class PackageView {
         }
 
         await this.showProgress(async () => {
-            await cli.waitForBackgroundTask();
-
             const searchHits = await this.source.searchPackages(this.searchQuery);
 
             this.searchResults = searchHits.sort(packageItems.compareByRelevance(this.searchQuery));
@@ -206,7 +203,7 @@ class PackageView {
         }
 
         try {
-            await this.showProgress(() => this.readInstalledPackages());
+            await this.showProgress(() => this.loadInstalledPackages());
         } catch (error) {
             vscode.window.showErrorMessage(`${this.source.noun}: ${error.message}`);
         }
@@ -218,7 +215,7 @@ class PackageView {
             return;
         }
 
-        this.updateCatalogInBackground();
+        this.showProgress(() => this.updateCatalog());
     }
 
     isCatalogUpToDate() {
@@ -227,19 +224,11 @@ class PackageView {
         return Date.now() - lastUpdate < CATALOG_UPDATE_INTERVAL_MILLISECONDS;
     }
 
-    async updateCatalogInBackground() {
-        try {
-            await this.showProgress(() => this.updateCatalog());
-        } catch (error) {
-            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
-        }
-    }
-
     async reloadInstalledPackages() {
         try {
-            await this.showProgress(() => this.readInstalledPackages());
+            await this.showProgress(() => this.loadInstalledPackages());
         } catch (error) {
-            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+            this.logError(error);
         }
 
         this.notifyPackagesChanged();
@@ -247,16 +236,19 @@ class PackageView {
 
     async updateCatalog() {
         try {
-            await cli.runInBackground(this.source.plural, async () => {
-                await cli.runJson(this.source.updateIndexArgs);
+            await cliLock.runInBackground(this.source.plural, async () => {
+                await cli.runCommand(this.source.updateIndexArgs);
                 await this.globalStorage.update(this.catalogDateKey, Date.now());
             });
         } catch (error) {
-            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+            this.logError(error);
         }
 
-        await this.readInstalledPackages();
-        this.notifyPackagesChanged();
+        await this.reloadInstalledPackages();
+    }
+
+    logError(error) {
+        cli.output.appendLine(`${this.source.plural}: ${error.message}`);
     }
 
     showGroups(groups) {

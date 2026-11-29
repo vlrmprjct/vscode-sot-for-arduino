@@ -147,6 +147,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/ide/arduinoImport.js` | import board packages or libraries of an Arduino IDE, copy without overwriting |
 | `src/ide/importFilter.js` | what an import copies: no work folders, skip installed board packages and libraries |
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
+| `src/board/portSelection.js` | select the port, with port type and USB id |
 | `src/board/serialPorts.js` | serial ports straight from the `serial-discovery` tool, without the arduino-cli start-up |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
@@ -159,7 +160,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/views/projectChanges.js` | one "active project changed" event for status bar and project view |
 | `src/views/statusBar.js` | status bar (`full`/`compact`, left/right, color) |
 | `src/views/projectMenu.js` | project menu: all project actions in one list |
-| `src/views/keyHint.js` | shortcut hint (Ctrl+Alt or ⌥⌘) for tooltips and menu |
+| `src/views/buildActions.js` | icon and shortcut of Compile and Upload, shared by status bar and project menu |
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |

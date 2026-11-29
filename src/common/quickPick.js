@@ -3,8 +3,6 @@
 const vscode = require('vscode');
 const { requireAnswer } = require('./commandFlow');
 
-const { l10n } = vscode;
-
 
 const showQuickPickOrCancel = async (items, title) => {
     const choice = await vscode.window.showQuickPick(items, { title });
@@ -12,7 +10,7 @@ const showQuickPickOrCancel = async (items, title) => {
     return requireAnswer(choice);
 };
 
-const showLiveQuickPick = ({ items, loadItems, emptyText, isCurrent = () => false, ...options }) => {
+const showLiveQuickPick = ({ items, loadItems, loadingText, emptyText, isCurrent = () => false, ...options }) => {
     return new Promise((resolve, reject) => {
         const quickPick = vscode.window.createQuickPick();
 
@@ -20,7 +18,7 @@ const showLiveQuickPick = ({ items, loadItems, emptyText, isCurrent = () => fals
         quickPick.items = items;
         highlightItem(quickPick, items.find(isCurrent));
         quickPick.busy = true;
-        quickPick.placeholder = l10n.t('Searching for connected boards…');
+        quickPick.placeholder = loadingText;
 
         quickPick.onDidAccept(() => {
             const [selectedItem] = quickPick.selectedItems;
