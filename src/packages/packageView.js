@@ -81,8 +81,6 @@ class PackageView {
     }
 
     async readInstalledPackages() {
-        await cli.waitForBackgroundTask();
-
         const root = cli.getRoot();
         const groups = await this.source.loadInstalledGroups();
         const isFolderUnchanged = root === cli.getRoot();
@@ -118,8 +116,6 @@ class PackageView {
         }
 
         await this.showProgress(async () => {
-            await cli.waitForBackgroundTask();
-
             const searchHits = await this.source.searchPackages(this.searchQuery);
 
             this.searchResults = searchHits.sort(packageItems.compareByRelevance(this.searchQuery));
@@ -248,7 +244,7 @@ class PackageView {
     async updateCatalog() {
         try {
             await cli.runInBackground(this.source.plural, async () => {
-                await cli.runJson(this.source.updateIndexArgs);
+                await cli.runCommand(this.source.updateIndexArgs);
                 await this.globalStorage.update(this.catalogDateKey, Date.now());
             });
         } catch (error) {

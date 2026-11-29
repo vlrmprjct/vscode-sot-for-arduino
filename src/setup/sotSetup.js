@@ -165,11 +165,14 @@ const installBasicPackages = async () => {
         '--install-in-builtin-dir',
     ];
 
-    await runCliOrFail(installBoards, l10n.t('Installing Arduino AVR Boards'));
-    await runCliOrFail(installLibraries, l10n.t('Installing standard libraries'));
+    try {
+        await runCliOrFail(installBoards, l10n.t('Installing Arduino AVR Boards'));
+        await runCliOrFail(installLibraries, l10n.t('Installing standard libraries'));
 
-    vscode.window.showInformationMessage(l10n.t('Basic setup installed.'));
-    setupDone.fire();
+        vscode.window.showInformationMessage(l10n.t('Basic setup installed.'));
+    } finally {
+        setupDone.fire();
+    }
 };
 
 const runCliOrFail = async (args, title) => {

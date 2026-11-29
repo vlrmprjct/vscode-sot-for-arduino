@@ -248,6 +248,19 @@ const cliTerminal = () => {
     check('CLI terminal: shows the SoT configuration', firstCommand?.includes('config dump'), firstCommand);
 };
 
+const failedBasicSetupResetsViews = async () => {
+    const sotSetup = src('setup/sotSetup.js');
+    const setupEvents = [];
+
+    stub(src('cli/cli.js'), 'runWithProgress', async () => false);
+    sotSetup.onDidSetup(() => setupEvents.push('setup done'));
+
+    const message = await sotSetup.installBasicPackages().catch((error) => error.message);
+
+    check('failed basic setup: error shown', Boolean(message), String(message));
+    check('failed basic setup: views are reset anyway', setupEvents.length === 1, setupEvents.join());
+};
+
 module.exports = [
     ['add board source', addBoardUrl],
     ['CLI terminal', cliTerminal],
@@ -255,4 +268,5 @@ module.exports = [
     ['arduino-cli download names', cliArchiveNames],
     ['arduino-cli download is checked', cliDownloadChecksum],
     ['board sources from old installations', legacyBoardUrls],
+    ['failed basic setup resets the views', failedBasicSetupResetsViews],
 ];

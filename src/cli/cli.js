@@ -56,12 +56,20 @@ const getCliEnv = () => {
     };
 };
 
+// arduino-cli fails to read a catalog while the background task rewrites it.
+// The background task itself has to use runCommand, waiting for itself would never end.
+// Without a background task the query starts at once, so waitForQueries sees it immediately.
 const runJson = async (args, cwd) => {
     const jsonArgs = [
         ...args,
         '--format',
         'json',
     ];
+
+    if (cliLock.isBackgroundTaskRunning()) {
+        await cliLock.waitForBackgroundTask();
+    }
+
     const stdout = await runCommand(jsonArgs, cwd);
 
     return JSON.parse(stdout);

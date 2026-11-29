@@ -25,6 +25,7 @@ const selectBoard = async (project) => {
         matchOnDescription: true,
         items: createBoardItems(boardData.getCachedBoards(), boardData.getLastDetectedPorts()),
         loadItems: loadBoardItems,
+        loadingText: l10n.t('Searching for connected boards…'),
         isCurrent: (item) => isCurrentBoard(item, project.config),
     });
 
@@ -104,6 +105,7 @@ const selectPort = async (project) => {
 
             return createPortItems(ports, project);
         },
+        loadingText: l10n.t('Searching for ports…'),
         emptyText: l10n.t('No port found. Is the board connected?'),
         isCurrent: (item) => item.label === project.config.port,
     });

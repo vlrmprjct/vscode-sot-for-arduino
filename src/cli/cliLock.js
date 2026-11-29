@@ -20,7 +20,7 @@ const runExclusively = async (taskName, task) => {
 };
 
 const showBackgroundWait = async () => {
-    if (!runningTask?.isBackground) {
+    if (!isBackgroundTaskRunning()) {
         return;
     }
 
@@ -31,9 +31,13 @@ const showBackgroundWait = async () => {
 
 // arduino-cli fails to read a catalog while the background task rewrites it
 const waitForBackgroundTask = async () => {
-    while (runningTask?.isBackground) {
+    while (isBackgroundTaskRunning()) {
         await Promise.allSettled([runningTask.finished]);
     }
+};
+
+const isBackgroundTaskRunning = () => {
+    return Boolean(runningTask?.isBackground);
 };
 
 const runInBackground = (taskName, task) => {
@@ -68,4 +72,5 @@ module.exports = {
     runExclusively,
     runInBackground,
     waitForBackgroundTask,
+    isBackgroundTaskRunning,
 };

@@ -130,9 +130,7 @@ const catalogDateAfterUpdate = async () => {
     await boardView.globalStorage.update(boardView.catalogDateKey, 0);
 
     stub(boardView.source, 'loadInstalledGroups', async () => []);
-    stub(cli, 'runJson', async () => {
-        return {};
-    });
+    stub(cli, 'runCommand', async () => '');
     stub(cli, 'runInBackground', async () => { });
     await boardView.updateCatalog();
 
@@ -142,6 +140,25 @@ const catalogDateAfterUpdate = async () => {
     await boardView.updateCatalog();
 
     check('finished catalog update: date saved', getCatalogDate() > 0);
+};
+
+const catalogUpdateDoesNotWaitForItself = async () => {
+    const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const { core: boardView } = views;
+    const cli = src('cli/cli.js');
+
+    await Promise.all(Object.values(views).map((view) => view.runningLoad));
+
+    stub(boardView.source, 'loadInstalledGroups', async () => []);
+    stub(cli, 'runCommand', async () => '');
+
+    const timeLimit = new Promise((resolve) => setTimeout(() => resolve('timeout'), 1000));
+    const result = await Promise.race([
+        boardView.updateCatalog().then(() => 'done'),
+        timeLimit,
+    ]);
+
+    check('catalog update in the background ends', result === 'done', result);
 };
 
 const boardNamesFollowPackages = async () => {
@@ -289,6 +306,7 @@ module.exports = [
     ['failed version search is shown', failedVersionSearchIsShown],
     ['search board packages', searchPackages],
     ['catalog date after the update', catalogDateAfterUpdate],
+    ['catalog update does not wait for itself', catalogUpdateDoesNotWaitForItself],
     ['board names follow package changes', boardNamesFollowPackages],
     ['version comparison', versionComparison],
 ];
