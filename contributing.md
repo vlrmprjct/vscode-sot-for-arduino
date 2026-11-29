@@ -142,8 +142,9 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/setup/cliConfig.js` | default `arduino-cli.yaml`, board sources from older installations |
 | `src/setup/sotTools.js` | add board source, edit configuration, CLI terminal, clean download cache |
 | `src/ide/arduinoIde.js` | find the installed Arduino IDEs (2, 1.8, 1.8 Store) and their folders, menu visibility |
-| `src/ide/arduinoIdeLink.js` | point the Arduino IDE 2 at the SoT folder |
+| `src/ide/arduinoIdeLink.js` | point the Arduino IDE 2 at the SoT folder, import its packages first if wanted |
 | `src/ide/arduinoImport.js` | import board packages or libraries of an Arduino IDE, copy without overwriting |
+| `src/ide/importFilter.js` | what an import copies: no work folders, skip installed board packages and libraries |
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |

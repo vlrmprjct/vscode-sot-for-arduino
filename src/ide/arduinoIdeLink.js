@@ -7,7 +7,8 @@ const path = require('path');
 const util = require('util');
 const cli = require('../cli/cli');
 const arduinoIde = require('./arduinoIde');
-const { confirmOrCancel } = require('../common/commandFlow');
+const arduinoImport = require('./arduinoImport');
+const { confirmOrCancel, requireAnswer } = require('../common/commandFlow');
 const { parseYamlList } = require('../common/yamlText');
 
 const { l10n } = vscode;
@@ -31,6 +32,7 @@ const linkArduinoIde = async () => {
         l10n.t('Close the Arduino IDE first. Its settings are kept as {0}. Do not install packages in the IDE and here at the same time.', backupFile),
         l10n.t('Use SoT Folder'),
     );
+    await offerImportFirst(ide2);
 
     saveFirstBackup(settingsFile, backupFile);
 
@@ -42,6 +44,29 @@ const linkArduinoIde = async () => {
     vscode.window.showInformationMessage(
         l10n.t('The Arduino IDE now uses the SoT folder. Its old folder of board packages can be deleted once the IDE works.'),
     );
+};
+
+// After the switch the IDE no longer names its old folders, so they could not be imported any more
+const offerImportFirst = async (ide2) => {
+    if (arduinoImport.findImportsOfIde(ide2).length === 0) {
+        return;
+    }
+
+    const importButton = l10n.t('Import First');
+    const dialogOptions = {
+        modal: true,
+        detail: l10n.t('Packages that are already in the SoT folder are skipped. Without the import, packages that only the IDE has have to be installed again.'),
+    };
+    const answer = await vscode.window.showWarningMessage(
+        l10n.t('Import the board packages and libraries of the Arduino IDE first?'),
+        dialogOptions,
+        importButton,
+        l10n.t('Skip Import'),
+    );
+
+    if (requireAnswer(answer) === importButton) {
+        await arduinoImport.importEverythingFromIde(ide2);
+    }
 };
 
 const saveFirstBackup = (settingsFile, backupFile) => {
