@@ -60,15 +60,21 @@ const START_ERROR_OUTPUT = `{
 `;
 
 
+// A new .exe stays locked by the virus scan of the GitHub runner, its temp folder could not be removed.
+// So only the version folders are real, the tool file is reported as present.
 const createSotWithTools = (versions) => {
     const root = createTempDir('sot-root-');
+    const { existsSync } = fs;
 
     for (const version of versions) {
         const versionDir = path.join(root, 'boards', 'packages', 'builtin', 'tools', 'serial-discovery', version);
 
         fs.mkdirSync(versionDir, { recursive: true });
-        fs.writeFileSync(path.join(versionDir, TOOL_NAME), '');
     }
+
+    stub(fs, 'existsSync', (file) => {
+        return String(file).endsWith(TOOL_NAME) || existsSync(file);
+    });
 
     return root;
 };
