@@ -75,7 +75,7 @@ const cancelIsSilent = async () => {
         return { detected_ports: [unknownBoardOnCom7] };
     });
 
-    await runAsCommand(() => src('board/boardSelection.js').selectPort(project), () => {
+    await runAsCommand(() => src('board/portSelection.js').selectPort(project), () => {
         afterwardsRuns.push('runAfterwards');
     });
 

@@ -7,6 +7,7 @@ const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
 const boardData = require('../board/boardData');
 const boardSelection = require('../board/boardSelection');
+const portSelection = require('../board/portSelection');
 const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const intellisense = require('./intellisense');
@@ -141,7 +142,7 @@ const selectPortIfMissing = async (project) => {
         return savedPort;
     }
 
-    return boardSelection.selectPort(project);
+    return portSelection.selectPort(project);
 };
 
 const runHook = async (project, hookCommand) => {

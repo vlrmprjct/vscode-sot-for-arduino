@@ -147,6 +147,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/ide/arduinoImport.js` | import board packages or libraries of an Arduino IDE, copy without overwriting |
 | `src/ide/importFilter.js` | what an import copies: no work folders, skip installed board packages and libraries |
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
+| `src/board/portSelection.js` | select the port, with port type and USB id |
 | `src/board/serialPorts.js` | serial ports straight from the `serial-discovery` tool, without the arduino-cli start-up |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |

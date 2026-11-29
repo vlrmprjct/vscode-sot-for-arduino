@@ -106,7 +106,7 @@ const boardSelection = async () => {
     );
 
     connected.ports = [];
-    await runAsCommand(() => src('board/boardSelection.js').selectPort(openProject(dir)));
+    await runAsCommand(() => src('board/portSelection.js').selectPort(openProject(dir)));
 
     const [, portPick] = state.quickPicks;
     const openedPorts = portPick.opened.items.map((item) => item.label).join();

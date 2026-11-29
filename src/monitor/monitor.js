@@ -1,7 +1,7 @@
 'use strict';
 
 const vscode = require('vscode');
-const boardSelection = require('../board/boardSelection');
+const portSelection = require('../board/portSelection');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 const { getSetting } = require('../common/settings');
 const { MonitorSession } = require('./monitorSession');
@@ -64,7 +64,7 @@ const toggleMonitor = async (project) => {
     requireFreePort();
 
     if (!project.config.port) {
-        await boardSelection.selectPort(project);
+        await portSelection.selectPort(project);
     }
 
     await currentSession?.waitForEnd();
