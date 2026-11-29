@@ -163,5 +163,7 @@
     "The Arduino IDE now uses the SoT folder. Its old folder of board packages can be deleted once the IDE works.": "Die Arduino IDE nutzt jetzt den SoT-Ordner. Ihr alter Ordner mit Board-Paketen kann gelöscht werden, sobald die IDE damit läuft.",
     "arduino-cli did not answer within {0} minutes: {1}": "arduino-cli hat nicht innerhalb von {0} Minuten geantwortet: {1}",
     "Waiting for the catalog update of {0} …": "Warte auf die Katalog-Aktualisierung von {0} …",
-    "The monitor stays off while the board is written to or arduino-cli is updated.": "Der Monitor bleibt aus, solange das Board beschrieben oder arduino-cli aktualisiert wird."
+    "The monitor stays off while the board is written to or arduino-cli is updated.": "Der Monitor bleibt aus, solange das Board beschrieben oder arduino-cli aktualisiert wird.",
+    "Uninstall": "Deinstallieren",
+    "The Arduino Community extension is enabled as well. It writes board and port of every project into the first workspace folder. Uninstall it?": "Die Extension Arduino Community ist ebenfalls aktiviert. Sie schreibt Board und Port jedes Projekts in den ersten Workspace-Ordner. Deinstallieren?"
 }

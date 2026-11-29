@@ -260,6 +260,9 @@ const vscode = {
         registerCommand,
         executeCommand,
     },
+    extensions: {
+        getExtension: (id) => state.enabledExtensions.find((enabledId) => enabledId === id),
+    },
 };
 
 
