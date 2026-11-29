@@ -1,8 +1,9 @@
 'use strict';
 
 const vscode = require('vscode');
+const { CONFIG_GLOB } = require('./project');
 
-const ARDUINO_FILES = '{**/.vscode/arduino.json,**/*.ino}';
+const ARDUINO_FILES = `{${CONFIG_GLOB},**/*.ino}`;
 const IGNORED_FOLDERS = '**/node_modules/**';
 const CONTEXT_KEY = 'arduinoSot.isArduinoWorkspace';
 

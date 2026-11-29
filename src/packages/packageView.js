@@ -2,6 +2,7 @@
 
 const vscode = require('vscode');
 const cli = require('../cli/cli');
+const cliLock = require('../cli/cliLock');
 const sotSetup = require('../setup/sotSetup');
 const packageItems = require('./packageItems');
 const packageTree = require('./packageTree');
@@ -243,7 +244,7 @@ class PackageView {
 
     async updateCatalog() {
         try {
-            await cli.runInBackground(this.source.plural, async () => {
+            await cliLock.runInBackground(this.source.plural, async () => {
                 await cli.runCommand(this.source.updateIndexArgs);
                 await this.globalStorage.update(this.catalogDateKey, Date.now());
             });

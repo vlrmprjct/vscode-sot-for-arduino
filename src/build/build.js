@@ -4,6 +4,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
+const cliLock = require('../cli/cliLock');
 const boardData = require('../board/boardData');
 const boardSelection = require('../board/boardSelection');
 const uploadMethod = require('../board/uploadMethod');
@@ -33,7 +34,7 @@ const build = async (project, { upload = false, programmer = false } = {}) => {
     });
     const action = upload ? l10n.t('Upload') : l10n.t('Compile');
 
-    await cli.runExclusively(action, async () => {
+    await cliLock.runExclusively(action, async () => {
         cli.output.clear();
         await runHook(project, project.config.prebuild);
         await runCompiler(project, args, action, upload);
@@ -67,7 +68,7 @@ const burnBootloader = async (project) => {
         '--verbose',
     ];
 
-    await cli.runExclusively(action, async () => {
+    await cliLock.runExclusively(action, async () => {
         cli.output.clear();
         await runCli(project, args, action, { usesPort: true });
     });

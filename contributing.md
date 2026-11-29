@@ -159,7 +159,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/views/projectChanges.js` | one "active project changed" event for status bar and project view |
 | `src/views/statusBar.js` | status bar (`full`/`compact`, left/right, color) |
 | `src/views/projectMenu.js` | project menu: all project actions in one list |
-| `src/views/keyHint.js` | shortcut hint (Ctrl+Alt or ⌥⌘) for tooltips and menu |
+| `src/views/buildActions.js` | icon and shortcut of Compile and Upload, shared by status bar and project menu |
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |

@@ -63,7 +63,7 @@ const secondBuildIsRefused = async () => {
 };
 
 const backgroundTasksGiveWay = async () => {
-    const cli = src('cli/cli.js');
+    const cliLock = src('cli/cliLock.js');
     const events = [];
     const catalog = { finish: () => { } };
     const progressTitles = [];
@@ -73,7 +73,7 @@ const backgroundTasksGiveWay = async () => {
         return task({ report: () => { } });
     });
 
-    const catalogUpdate = cli.runInBackground('libraries', () => {
+    const catalogUpdate = cliLock.runInBackground('libraries', () => {
         events.push('catalog started');
 
         return new Promise((resolve) => {
@@ -86,7 +86,7 @@ const backgroundTasksGiveWay = async () => {
 
     await Promise.resolve();
 
-    const libraryUpdate = cli.runExclusively('Update Adafruit GFX', async () => {
+    const libraryUpdate = cliLock.runExclusively('Update Adafruit GFX', async () => {
         events.push('update started');
     });
 
@@ -110,8 +110,8 @@ const backgroundTasksGiveWay = async () => {
     );
 
     const skippedEvents = [];
-    const skipCheck = cli.runExclusively('Compile', async () => {
-        await cli.runInBackground('board packages', async () => {
+    const skipCheck = cliLock.runExclusively('Compile', async () => {
+        await cliLock.runInBackground('board packages', async () => {
             skippedEvents.push('catalog started');
         });
     });
@@ -120,13 +120,13 @@ const backgroundTasksGiveWay = async () => {
 
     check('catalog update is skipped while a task of the user runs', skippedEvents.length === 0, skippedEvents.join());
 
-    const failingTask = cli.runExclusively('Broken', () => {
+    const failingTask = cliLock.runExclusively('Broken', () => {
         throw new Error('fails at once');
     });
 
     await failingTask.catch(() => { });
 
-    const afterFailure = await cli.runExclusively('Next', async () => 'runs');
+    const afterFailure = await cliLock.runExclusively('Next', async () => 'runs');
 
     check('a task that fails at once releases the lock', afterFailure === 'runs');
 };

@@ -131,12 +131,12 @@ const catalogDateAfterUpdate = async () => {
 
     stub(boardView.source, 'loadInstalledGroups', async () => []);
     stub(cli, 'runCommand', async () => '');
-    stub(cli, 'runInBackground', async () => { });
+    stub(src('cli/cliLock.js'), 'runInBackground', async () => { });
     await boardView.updateCatalog();
 
     check('skipped catalog update: tried again next time', getCatalogDate() === 0);
 
-    stub(cli, 'runInBackground', (taskName, task) => task());
+    stub(src('cli/cliLock.js'), 'runInBackground', (taskName, task) => task());
     await boardView.updateCatalog();
 
     check('finished catalog update: date saved', getCatalogDate() > 0);
@@ -177,7 +177,7 @@ const boardNamesFollowPackages = async () => {
 
     check('board names reloaded after reading the installed packages (import)', boardsChanged.count === 1);
 
-    stub(src('cli/cli.js'), 'runInBackground', async () => { });
+    stub(src('cli/cliLock.js'), 'runInBackground', async () => { });
     await boardView.updateCatalog();
 
     check('board names reloaded after the catalog update (refresh)', boardsChanged.count === 2, boardsChanged.count);

@@ -5,6 +5,7 @@ const { isNewer } = require('../common/versions');
 
 const { l10n } = vscode;
 
+const SEARCH_GROUP_KEY = 'search';
 const RANK_EXACT_NAME = 0;
 const RANK_NAME_START = 1;
 const RANK_NAME_PART = 2;
@@ -21,7 +22,7 @@ const createGroupItem = (key, label, description, isCollapsed = false) => {
     item.id = key;
     item.key = key;
     item.description = description;
-    item.contextValue = key === 'search' ? 'search' : 'group';
+    item.contextValue = key === SEARCH_GROUP_KEY ? 'search' : 'group';
 
     return item;
 };
@@ -188,6 +189,7 @@ const createTooltip = (pkg) => {
 };
 
 module.exports = {
+    SEARCH_GROUP_KEY,
     createGroupItem,
     createPackageItem,
     formatGroupDescription,

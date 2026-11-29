@@ -4,7 +4,10 @@ const path = require('path');
 const { readJsonFile, writeJsonFile } = require('../common/jsonFile');
 
 // Same file and format as the previous Arduino extension, so existing projects keep working
-const CONFIG_FILE = path.join('.vscode', 'arduino.json');
+const CONFIG_DIR = '.vscode';
+const CONFIG_NAME = 'arduino.json';
+const CONFIG_FILE = path.join(CONFIG_DIR, CONFIG_NAME);
+const CONFIG_GLOB = `**/${CONFIG_DIR}/${CONFIG_NAME}`;
 
 
 // Windows also reads "/", Linux and macOS read only "/", so a project folder works on every system
@@ -113,6 +116,7 @@ class Project {
 
 module.exports = {
     CONFIG_FILE,
+    CONFIG_GLOB,
     Project,
     toPortablePath,
 };

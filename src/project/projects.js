@@ -7,12 +7,11 @@ const { cancelCommand, requireAnswer } = require('../common/commandFlow');
 const { readJsonFileOrDefault, writeJsonFile } = require('../common/jsonFile');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 const { IGNORED_FOLDERS } = require('./arduinoWorkspace');
-const { CONFIG_FILE, Project, toPortablePath } = require('./project');
+const { CONFIG_FILE, CONFIG_GLOB, Project, toPortablePath } = require('./project');
 
 const { l10n } = vscode;
 
 const LAST_PROJECT_KEY = 'lastActiveProjectDir';
-const CONFIG_FILE_PATTERN = `**/${toPortablePath(CONFIG_FILE)}`;
 
 let lastActiveProjectDir = null;
 let workspaceStorage = null;
@@ -101,7 +100,7 @@ const selectProjectToChange = async (lastDir) => {
 };
 
 const loadProjectDirsLastFirst = async (lastDir) => {
-    const configFiles = await vscode.workspace.findFiles(CONFIG_FILE_PATTERN, IGNORED_FOLDERS);
+    const configFiles = await vscode.workspace.findFiles(CONFIG_GLOB, IGNORED_FOLDERS);
     const projectDirs = [lastDir];
 
     for (const configFile of configFiles) {
@@ -277,7 +276,6 @@ const showErrorOnce = (message) => {
 };
 
 module.exports = {
-    CONFIG_FILE,
     initProjects,
     loadActiveProject,
     loadEditorProject,

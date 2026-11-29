@@ -43,7 +43,7 @@ const queriesWaitForCatalogUpdate = async () => {
 
     state.root = createTempDir('sot-root-');
 
-    const catalogUpdate = cli.runInBackground('libraries', () => {
+    const catalogUpdate = src('cli/cliLock.js').runInBackground('libraries', () => {
         return new Promise((resolve) => {
             catalogSignals.push(resolve);
         });

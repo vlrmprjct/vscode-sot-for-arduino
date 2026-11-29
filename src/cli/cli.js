@@ -239,7 +239,6 @@ module.exports = {
     getRoot,
     getDirs,
     getCliEnv,
-    ...cliLock,
     runJson,
     runCommand,
     waitForQueries,
