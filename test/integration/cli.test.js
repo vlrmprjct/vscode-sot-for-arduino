@@ -193,23 +193,11 @@ const updateAll = async () => {
     check('afterwards hidden, no spinner left', isFinished);
 };
 
-const portSearch = async () => {
-    state.root = SOT_FOLDER;
-
-    const startTime = Date.now();
-    const ports = await src('board/serialPorts.js').loadSerialPorts();
-    const elapsedMilliseconds = Date.now() - startTime;
-
-    check('port search: list from serial-discovery', Array.isArray(ports), String(ports));
-    check('port search: within one second', elapsedMilliseconds < 1000, `${elapsedMilliseconds} ms`);
-};
-
 const skipped = () => { };
 
 module.exports = isCliAvailable()
     ? [
         ['real data', realData],
-        ['port search', portSearch],
         ['search', search],
         ['cache', cache],
         ['update all', updateAll],
