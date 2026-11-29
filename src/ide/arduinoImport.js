@@ -7,16 +7,9 @@ const cli = require('../cli/cli');
 const arduinoIde = require('./arduinoIde');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
+const { createBoardsFilter, createLibrariesFilter, listSubfolders } = require('./importFilter');
 
 const { l10n } = vscode;
-
-const IDE_WORK_FOLDERS = [
-    'staging',
-    'tmp',
-    'cache',
-    'logs',
-];
-const IDE_CLI_CONFIG = 'arduino-cli.yaml';
 
 const packagesImported = new vscode.EventEmitter();
 
@@ -36,10 +29,32 @@ const importFromArduinoIde = async (importKind) => {
     const detail = [
         `${sourceDir} → ${targetDir}`,
         '',
-        l10n.t('Existing files in the SoT folder are not overwritten, the original stays in place.'),
+        l10n.t('Packages that are already in the SoT folder are skipped, the original stays in place.'),
     ];
 
     await confirmOrCancel(importKind.question, detail.join('\n'), l10n.t('Import'));
+    await copyAndReload(importKind, sourceDir);
+};
+
+const findImportsOfIde = (ide) => {
+    if (arduinoIde.isUsingSotFolder(ide)) {
+        return [];
+    }
+
+    const hasSourceFolder = (importKind) => importKind.isValidFolder(importKind.getSourceDir(ide));
+
+    return Object.values(getImportKinds()).filter(hasSourceFolder);
+};
+
+const importEverythingFromIde = async (ide) => {
+    for (const importKind of findImportsOfIde(ide)) {
+        await copyAndReload(importKind, importKind.getSourceDir(ide));
+    }
+};
+
+const copyAndReload = async (importKind, sourceDir) => {
+    const targetDir = importKind.getTargetDir();
+
     await cli.runExclusively(importKind.title, () => copyWithProgress(importKind, sourceDir, targetDir));
     packagesImported.fire(importKind.viewKey);
 };
@@ -53,7 +68,7 @@ const getImportKinds = () => {
             notFoundMessage: l10n.t('No board packages of an Arduino IDE found.'),
             hint: l10n.t('Expected: the data folder of the IDE with the subfolder "packages", e.g. Arduino15.'),
             isValidFolder: hasPackagesFolder,
-            isCopied: isBoardsContent,
+            createFilter: createBoardsFilter,
             getTargetDir: () => cli.getDirs().data,
             viewKey: 'core',
         },
@@ -64,7 +79,7 @@ const getImportKinds = () => {
             notFoundMessage: l10n.t('No libraries of an Arduino IDE found.'),
             hint: l10n.t('Expected: the folder "libraries" in your sketchbook.'),
             isValidFolder: hasSubfolders,
-            isCopied: isLibraryContent,
+            createFilter: createLibrariesFilter,
             getTargetDir: () => cli.getDirs().libraries,
             viewKey: 'lib',
         },
@@ -101,11 +116,7 @@ const hasPackagesFolder = (dir) => {
 };
 
 const hasSubfolders = (dir) => {
-    if (!fs.existsSync(dir)) {
-        return false;
-    }
-
-    return fs.readdirSync(dir, { withFileTypes: true }).some((dirEntry) => dirEntry.isDirectory());
+    return listSubfolders(dir).length > 0;
 };
 
 const selectMissingFolder = async (importKind) => {
@@ -127,7 +138,7 @@ const selectMissingFolder = async (importKind) => {
 
 const copyWithProgress = (importKind, sourceDir, targetDir) => {
     return showNotificationProgress(importKind.title, () => {
-        return copyFolder(sourceDir, targetDir, importKind.isCopied);
+        return copyFolder(sourceDir, targetDir, importKind.createFilter(targetDir));
     });
 };
 
@@ -150,22 +161,11 @@ const getRelativePath = (sourceDir, sourcePath) => {
     return path.relative(path.toNamespacedPath(sourceDir), path.toNamespacedPath(sourcePath));
 };
 
-const isBoardsContent = (relativePath) => {
-    const [topLevelName] = relativePath.split(path.sep);
-    const isIdeWorkFolder = IDE_WORK_FOLDERS.includes(topLevelName);
-    const isIdeCliConfig = relativePath === IDE_CLI_CONFIG;
-
-    return !isIdeWorkFolder && !isIdeCliConfig;
-};
-
-const isLibraryContent = () => {
-    return true;
-};
-
 module.exports = {
     onDidImport: packagesImported.event,
     importBoardPackages,
     importLibraries,
+    findImportsOfIde,
+    importEverythingFromIde,
     copyFolder,
-    isBoardsContent,
 };

@@ -91,9 +91,9 @@ The full side-by-side with the Arduino IDE, PlatformIO and other VS Code extensi
 - Board sources (additional URLs) of an installed Arduino IDE are taken over automatically.
 - **Import Board Packages / Libraries from Arduino IDE** copies them instead of downloading them again.
   IDE 2, IDE 1.8 and the Microsoft Store version are found, including custom sketchbook folders.
-  Nothing in the SoT folder is overwritten.
-- **Let Arduino IDE Use the SoT Folder** points IDE 2 at the SoT folder. Afterwards the old data folder of the IDE
-  (often several GB) can be deleted.
+  Board packages and libraries that are already in the SoT folder are skipped.
+- **Let Arduino IDE Use the SoT Folder** points IDE 2 at the SoT folder. It offers to import the board packages and
+  libraries of the IDE first. Afterwards the old data folder of the IDE (often several GB) can be deleted.
 - These commands only appear when a matching Arduino IDE is installed.
 
 ## Keyboard shortcuts

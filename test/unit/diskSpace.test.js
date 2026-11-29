@@ -53,6 +53,7 @@ const linkArduinoIde = async () => {
     HOME_VARIABLES.forEach((name) => {
         process.env[name] = homeDir;
     });
+    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
     fs.mkdirSync(path.dirname(ideConfigFile), { recursive: true });
     fs.mkdirSync(state.root, { recursive: true });
     fs.writeFileSync(ideConfigFile, 'locale: en\n');
