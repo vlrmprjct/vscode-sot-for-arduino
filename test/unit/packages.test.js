@@ -110,7 +110,7 @@ const updateAllStopsOnFailure = async () => {
         return !isSecondCall;
     });
 
-    await boardView.readInstalledPackages();
+    await boardView.loadInstalledPackages();
     await runAsCommand(() => src('packages/packageActions.js').updateAllPackages(boardView));
 
     const isFailureShown = state.said.some((message) => message.startsWith('ERROR Arduino: Update b failed'));
@@ -253,7 +253,7 @@ const searchPackages = async () => {
 
     stub(src('cli/cli.js'), 'runJson', async () => ESP32_SEARCH_RESULT);
 
-    await boardView.readInstalledPackages();
+    await boardView.loadInstalledPackages();
     state.answers.push('esp32');
     await boardView.showSearch();
 

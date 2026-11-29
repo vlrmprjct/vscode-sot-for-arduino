@@ -15,7 +15,7 @@ const LAST_PROJECT_KEY = 'lastActiveProjectDir';
 
 let lastActiveProjectDir = null;
 let workspaceStorage = null;
-let confirmedProjectDir = null;
+let answeredProjectDir = null;
 const reportedErrors = new Set();
 
 
@@ -31,13 +31,31 @@ const loadActiveProject = () => {
         return null;
     }
 
-    return loadProject(projectDir);
+    return readProjectOrShowError(projectDir);
 };
 
 const loadEditorProject = () => {
     const projectDir = loadEditorProjectDir();
 
-    return projectDir ? loadProject(projectDir) : null;
+    return projectDir ? readProjectOrShowError(projectDir) : null;
+};
+
+const loadActiveProjectDir = () => {
+    const editorProjectDir = loadEditorProjectDir();
+
+    if (editorProjectDir) {
+        return editorProjectDir;
+    }
+
+    const isSketchWithoutProject = getActiveEditorFile().endsWith('.ino');
+
+    return isSketchWithoutProject ? null : lastActiveProjectDir;
+};
+
+const loadEditorProjectDir = () => {
+    const editorFile = getActiveEditorFile();
+
+    return editorFile ? loadProjectDirForFile(editorFile) : null;
 };
 
 const isProjectDir = (dir) => {
@@ -45,16 +63,17 @@ const isProjectDir = (dir) => {
 };
 
 const rememberActiveProject = () => {
-    confirmedProjectDir = null;
+    answeredProjectDir = null;
     setLastActiveProjectDir(loadActiveProjectDir());
 };
 
+// The setup comes in as a parameter: boardSelection needs this module, requiring it here would be a cycle
 const requireActiveProject = async (setUpProject, { changesProject = false } = {}) => {
     const projectDir = loadActiveProjectDir();
     const isGuessed = changesProject && !isConfirmedProject(projectDir);
 
     if (isProjectDir(projectDir)) {
-        return isGuessed ? selectProjectToChange(projectDir) : openProject(projectDir);
+        return isGuessed ? selectProjectToChange(projectDir) : readProject(projectDir);
     }
 
     const isSketchOpen = getActiveEditorFile().endsWith('.ino');
@@ -76,7 +95,7 @@ const requireActiveProject = async (setUpProject, { changesProject = false } = {
 
 const isConfirmedProject = (projectDir) => {
     const isEditorProject = loadEditorProjectDir() === projectDir;
-    const isAnswered = confirmedProjectDir === projectDir;
+    const isAnswered = answeredProjectDir === projectDir;
 
     return isEditorProject || isAnswered;
 };
@@ -86,17 +105,17 @@ const selectProjectToChange = async (lastDir) => {
     const projectDirs = await loadProjectDirsLastFirst(lastDir);
 
     if (projectDirs.length === 1) {
-        return openProject(lastDir);
+        return readProject(lastDir);
     }
 
     const items = projectDirs.map((dir) => createProjectItem(dir, lastDir));
     const title = l10n.t('The open file belongs to no project. Which project?');
     const { detail: chosenDir } = await showQuickPickOrCancel(items, title);
 
-    confirmedProjectDir = chosenDir;
+    answeredProjectDir = chosenDir;
     setLastActiveProjectDir(chosenDir);
 
-    return openProject(chosenDir);
+    return readProject(chosenDir);
 };
 
 const loadProjectDirsLastFirst = async (lastDir) => {
@@ -177,24 +196,6 @@ const hasConfigFile = (dir) => {
     return fs.existsSync(path.join(dir, CONFIG_FILE));
 };
 
-const loadActiveProjectDir = () => {
-    const editorProjectDir = loadEditorProjectDir();
-
-    if (editorProjectDir) {
-        return editorProjectDir;
-    }
-
-    const isSketchWithoutProject = getActiveEditorFile().endsWith('.ino');
-
-    return isSketchWithoutProject ? null : lastActiveProjectDir;
-};
-
-const loadEditorProjectDir = () => {
-    const editorFile = getActiveEditorFile();
-
-    return editorFile ? loadProjectDirForFile(editorFile) : null;
-};
-
 const loadProjectDirForFile = (file) => {
     const searchEnd = getWorkspaceFolder(file) ?? path.parse(file).root;
     const projectDir = loadProjectDirUpwards(path.dirname(file), searchEnd);
@@ -236,16 +237,16 @@ const loadProjectDirUpwards = (dir, searchEnd) => {
     return loadProjectDirUpwards(parentDir, searchEnd);
 };
 
-const loadProject = (dir) => {
+const readProjectOrShowError = (dir) => {
     try {
-        return openProject(dir);
+        return readProject(dir);
     } catch (error) {
         showErrorOnce(error.message);
         return null;
     }
 };
 
-const openProject = (dir) => {
+const readProject = (dir) => {
     try {
         return new Project(dir);
     } catch (error) {

@@ -179,7 +179,7 @@ const updateAll = async () => {
         return true;
     });
 
-    await boardView.readInstalledPackages();
+    await boardView.loadInstalledPackages();
 
     check('"update all" is shown', state.contextKeys['arduinoSot.core.hasUpdates'] === true);
 

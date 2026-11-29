@@ -81,7 +81,7 @@ class PackageView {
         return this.runningLoad;
     }
 
-    async readInstalledPackages() {
+    async loadInstalledPackages() {
         const root = cli.getRoot();
         const groups = await this.source.loadInstalledGroups();
         const isFolderUnchanged = root === cli.getRoot();
@@ -203,7 +203,7 @@ class PackageView {
         }
 
         try {
-            await this.showProgress(() => this.readInstalledPackages());
+            await this.showProgress(() => this.loadInstalledPackages());
         } catch (error) {
             vscode.window.showErrorMessage(`${this.source.noun}: ${error.message}`);
         }
@@ -215,7 +215,7 @@ class PackageView {
             return;
         }
 
-        this.updateCatalogInBackground();
+        this.showProgress(() => this.updateCatalog());
     }
 
     isCatalogUpToDate() {
@@ -224,19 +224,11 @@ class PackageView {
         return Date.now() - lastUpdate < CATALOG_UPDATE_INTERVAL_MILLISECONDS;
     }
 
-    async updateCatalogInBackground() {
-        try {
-            await this.showProgress(() => this.updateCatalog());
-        } catch (error) {
-            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
-        }
-    }
-
     async reloadInstalledPackages() {
         try {
-            await this.showProgress(() => this.readInstalledPackages());
+            await this.showProgress(() => this.loadInstalledPackages());
         } catch (error) {
-            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+            this.logError(error);
         }
 
         this.notifyPackagesChanged();
@@ -249,11 +241,14 @@ class PackageView {
                 await this.globalStorage.update(this.catalogDateKey, Date.now());
             });
         } catch (error) {
-            cli.output.appendLine(`${this.source.plural}: ${error.message}`);
+            this.logError(error);
         }
 
-        await this.readInstalledPackages();
-        this.notifyPackagesChanged();
+        await this.reloadInstalledPackages();
+    }
+
+    logError(error) {
+        cli.output.appendLine(`${this.source.plural}: ${error.message}`);
     }
 
     showGroups(groups) {
