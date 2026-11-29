@@ -11,7 +11,7 @@ const UNTIL_CANCELLED = true;
 
 
 const setUpProject = async () => {
-    const project = projects.loadActiveProject() ?? projects.createProjectForActiveSketch();
+    const project = projects.loadEditorProject() ?? projects.createProjectForActiveSketch();
 
     await selectBoard(project);
 
@@ -24,20 +24,14 @@ const selectBoard = async (project) => {
         matchOnDescription: true,
         items: createBoardItems(boardData.getCachedBoards(), boardData.getLastDetectedPorts()),
         loadItems: loadBoardItems,
+        isCurrent: (item) => isCurrentBoard(item, project.config),
     });
 
-    const isOtherBoard = choice.fqbn !== project.config.board;
-    const port = choice.port ?? project.config.port;
+    project.setBoard(choice.fqbn, choice.port);
+};
 
-    if (isOtherBoard) {
-        project.update({
-            board: choice.fqbn,
-            configuration: undefined,
-            port,
-        });
-    } else {
-        project.update({ port });
-    }
+const isCurrentBoard = (item, { board, port }) => {
+    return Boolean(board) && item.fqbn === board && (item.port ?? port) === port;
 };
 
 const loadBoardItems = async () => {
@@ -110,6 +104,7 @@ const selectPort = async (project) => {
             return createPortItems(ports, project);
         },
         emptyText: l10n.t('No port found. Is the board connected?'),
+        isCurrent: (item) => item.label === project.config.port,
     });
 
     const { label: port } = choice;

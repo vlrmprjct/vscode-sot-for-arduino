@@ -29,5 +29,6 @@ const updateArduinoWorkspace = async () => {
 };
 
 module.exports = {
+    IGNORED_FOLDERS,
     watchArduinoWorkspace,
 };

@@ -57,6 +57,8 @@
     "Update {0} {1}?": "{0} {1} aktualisieren?",
     "Search \"{0}\"": "Suche „{0}“",
     "{0} results": "{0} Treffer",
+    "The open file belongs to no project. Which project?": "Die offene Datei gehört zu keinem Projekt. Welches Projekt?",
+    "last active": "zuletzt aktiv",
     "Arduino: This file does not belong to a project.": "Arduino: Diese Datei gehört zu keinem Projekt.",
     "Set Up Project": "Projekt einrichten",
     "Arduino: Open a file of the project first.": "Arduino: Erst eine Datei des Projekts öffnen.",

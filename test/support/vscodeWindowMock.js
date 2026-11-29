@@ -118,6 +118,7 @@ const createQuickPick = () => {
 
     const quickPick = {
         items: [],
+        activeItems: [],
         selectedItems: [],
         onDidAccept: (handler) => {
             handlers.accept = handler;
@@ -128,6 +129,7 @@ const createQuickPick = () => {
         show: () => {
             quickPick.opened = {
                 items: [...quickPick.items],
+                activeItems: [...quickPick.activeItems],
                 busy: quickPick.busy,
             };
 

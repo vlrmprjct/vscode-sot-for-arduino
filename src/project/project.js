@@ -28,15 +28,27 @@ class Project {
         return path.basename(this.dir);
     }
 
+    // Another extension or the user may change the file while a selection is open
     update(changedFields) {
         const mergedConfig = {
-            ...this.config,
+            ...readJsonFile(this.file),
             ...changedFields,
         };
         const setFields = Object.entries(mergedConfig).filter(([, value]) => isSet(value));
 
         this.config = Object.fromEntries(setFields);
         writeJsonFile(this.file, this.config);
+    }
+
+    setBoard(board, port) {
+        const { board: savedBoard, configuration: savedOptions, port: savedPort } = readJsonFile(this.file);
+        const isOtherBoard = board !== savedBoard;
+
+        this.update({
+            board,
+            configuration: isOtherBoard ? undefined : savedOptions,
+            port: port ?? savedPort,
+        });
     }
 
     setSketchFile(sketchFile) {
