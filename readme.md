@@ -44,8 +44,9 @@ choice**, the *single source of truth*. Put it in a synced folder and every comp
    offers the basic setup: Arduino AVR Boards and the standard libraries, about 150 MB.
 3. Pick board and port in the status bar and upload with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>U</kbd>.
 
-> If the Arduino Community extension (vscode-arduino) is installed, disable it. Both use the same shortcuts and
-> the same project file.
+> If the Arduino Community extension (vscode-arduino) is installed, uninstall it. Both use the same shortcuts and
+> the same project file, and it writes board and port of every project into the first workspace folder.
+> SoT for Arduino points this out once at the start.
 
 ## How it compares
 
