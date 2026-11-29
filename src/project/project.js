@@ -40,6 +40,17 @@ class Project {
         writeJsonFile(this.file, this.config);
     }
 
+    setBoard(board, port) {
+        const { board: savedBoard, configuration: savedOptions, port: savedPort } = readJsonFile(this.file);
+        const isOtherBoard = board !== savedBoard;
+
+        this.update({
+            board,
+            configuration: isOtherBoard ? undefined : savedOptions,
+            port: port ?? savedPort,
+        });
+    }
+
     setSketchFile(sketchFile) {
         this.update({ sketch: toPortablePath(path.relative(this.dir, sketchFile)) });
     }

@@ -16,7 +16,7 @@ const CONFIG_FILE_PATTERN = `**/${toPortablePath(CONFIG_FILE)}`;
 
 let lastActiveProjectDir = null;
 let workspaceStorage = null;
-let confirmedChoice = null;
+let confirmedProjectDir = null;
 const reportedErrors = new Set();
 
 
@@ -46,6 +46,7 @@ const isProjectDir = (dir) => {
 };
 
 const rememberActiveProject = () => {
+    confirmedProjectDir = null;
     setLastActiveProjectDir(loadActiveProjectDir());
 };
 
@@ -75,11 +76,10 @@ const requireActiveProject = async (setUpProject, { changesProject = false } = {
 };
 
 const isConfirmedProject = (projectDir) => {
-    const editorFile = getActiveEditorFile();
     const isEditorProject = loadEditorProjectDir() === projectDir;
-    const isAnsweredForEditor = confirmedChoice?.editorFile === editorFile && confirmedChoice.dir === projectDir;
+    const isAnswered = confirmedProjectDir === projectDir;
 
-    return isEditorProject || isAnsweredForEditor;
+    return isEditorProject || isAnswered;
 };
 
 // The last active project is only a guess when the open file belongs to no project (settings, diff, other folder)
@@ -94,10 +94,7 @@ const selectProjectToChange = async (lastDir) => {
     const title = l10n.t('The open file belongs to no project. Which project?');
     const { detail: chosenDir } = await showQuickPickOrCancel(items, title);
 
-    confirmedChoice = {
-        editorFile: getActiveEditorFile(),
-        dir: chosenDir,
-    };
+    confirmedProjectDir = chosenDir;
     setLastActiveProjectDir(chosenDir);
 
     return openProject(chosenDir);

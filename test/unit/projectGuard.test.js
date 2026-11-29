@@ -27,6 +27,16 @@ const createTwoProjects = () => {
     ];
 };
 
+const openFileOfNoProject = (fileName) => {
+    state.activeFile = path.join(os.tmpdir(), fileName);
+    src('project/projects.js').rememberActiveProject();
+};
+
+const openTabWithoutFile = () => {
+    state.activeFile = '';
+    src('project/projects.js').rememberActiveProject();
+};
+
 const requireProjectToChange = async () => {
     const { requireActiveProject } = src('project/projects.js');
     const project = await runAsCommand(() => requireActiveProject(() => { }, CHANGES_PROJECT));
@@ -38,7 +48,7 @@ const requireProjectToChange = async () => {
 const guessedProjectIsAsked = async () => {
     const [firstDir, secondDir] = createTwoProjects();
 
-    state.activeFile = path.join(os.tmpdir(), 'settings.json');
+    openFileOfNoProject('settings.json');
     state.answers.push(path.basename(secondDir));
 
     check('file of no project: the project to change is asked', await requireProjectToChange() === secondDir);
@@ -48,10 +58,19 @@ const guessedProjectIsAsked = async () => {
 
     check('status bar and views follow the answer', shownProject === secondDir, shownProject);
 
-    state.activeFile = path.join(os.tmpdir(), 'other.txt');
+    openFileOfNoProject('other.txt');
     state.answers.push(undefined);
 
     check('another file of no project: asked again, Esc changes nothing', await requireProjectToChange() === undefined);
+
+    openTabWithoutFile();
+    state.answers.push(path.basename(firstDir));
+    await requireProjectToChange();
+    openFileOfNoProject('settings.json');
+    openTabWithoutFile();
+    state.answers.push(undefined);
+
+    check('tab without a file, later again: asked again', await requireProjectToChange() === undefined);
 
     removeDir(firstDir);
     removeDir(secondDir);
@@ -66,7 +85,7 @@ const knownProjectIsNotAsked = async () => {
 
     state.arduinoFiles.splice(1);
     openProject(firstDir);
-    state.activeFile = path.join(os.tmpdir(), 'settings.json');
+    openFileOfNoProject('settings.json');
 
     check('only one project in the workspace: no question', await requireProjectToChange() === firstDir);
 
@@ -80,7 +99,7 @@ const projectListWithoutDoubles = async () => {
     const shownLists = [];
 
     state.arduinoFiles.splice(0, Infinity, createConfigUri(otherCaseDir), createConfigUri(secondDir));
-    state.activeFile = path.join(os.tmpdir(), 'settings.json');
+    openFileOfNoProject('settings.json');
     stub(vscode.window, 'showQuickPick', async (items) => {
         shownLists.push(items.map((item) => item.label).join());
         return items.at(-1);
@@ -90,7 +109,7 @@ const projectListWithoutDoubles = async () => {
 
     state.arduinoFiles.splice(0, Infinity, createConfigUri(secondDir));
     openProject(firstDir);
-    state.activeFile = path.join(os.tmpdir(), 'other.json');
+    openFileOfNoProject('other.json');
     await requireProjectToChange();
 
     const expectedList = [
@@ -122,7 +141,7 @@ const missingBoardAsksForTheProject = async () => {
     src('extension.js').activate(createContext());
     state.arduinoFiles.push(createConfigUri(dirWithoutBoard), createConfigUri(otherDir));
     openProject(dirWithoutBoard);
-    state.activeFile = path.join(os.tmpdir(), 'settings.json');
+    openFileOfNoProject('settings.json');
     state.answers.push(path.basename(otherDir));
     stub(src('setup/sotSetup.js'), 'ensureSetup', async () => { });
     stub(src('board/boardSelection.js'), 'selectBoard', async (project) => {
@@ -162,7 +181,7 @@ const setUpLeavesTheLastProjectAlone = async () => {
     const [firstDir, secondDir] = createTwoProjects();
 
     await useCachedBoards(firstDir);
-    state.activeFile = path.join(os.tmpdir(), 'settings.json');
+    openFileOfNoProject('settings.json');
     state.answers.push('Arduino Uno');
 
     await runAsCommand(() => src('board/boardSelection.js').setUpProject());
@@ -187,6 +206,7 @@ const boardOfAChangedFileIsWritten = async () => {
     const changedMeanwhile = {
         ...readJsonFile(project.file),
         board: 'arduino:avr:leonardo',
+        configuration: 'cpu=leonardo_option',
     };
 
     await useCachedBoards(dir);
@@ -194,9 +214,10 @@ const boardOfAChangedFileIsWritten = async () => {
     fs.writeFileSync(project.file, JSON.stringify(changedMeanwhile));
     await src('board/boardSelection.js').selectBoard(project);
 
-    const { board } = readJsonFile(project.file);
+    const { board, configuration } = readJsonFile(project.file);
 
     check('board chosen after the file was changed: the chosen board is written', board === 'arduino:avr:uno', board);
+    check('board chosen after the file was changed: options of the other board removed', !configuration, configuration);
 
     removeDir(dir);
 };

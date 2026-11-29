@@ -27,21 +27,7 @@ const selectBoard = async (project) => {
         isCurrent: (item) => isCurrentBoard(item, project.config),
     });
 
-    const isOtherBoard = choice.fqbn !== project.config.board;
-    const port = choice.port ?? project.config.port;
-
-    if (isOtherBoard) {
-        project.update({
-            board: choice.fqbn,
-            configuration: undefined,
-            port,
-        });
-    } else {
-        project.update({
-            board: choice.fqbn,
-            port,
-        });
-    }
+    project.setBoard(choice.fqbn, choice.port);
 };
 
 const isCurrentBoard = (item, { board, port }) => {
