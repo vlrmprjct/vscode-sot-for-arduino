@@ -25,6 +25,12 @@ const { build, burnBootloader } = require('./build/build');
 const { createCommandHandler } = require('./common/commandFlow');
 const { isSettingChanged } = require('./common/settings');
 
+const CHANGES_PROJECT = { changesProject: true };
+const CHANGES_BOARD_SETTINGS = {
+    changesProject: true,
+    needsBoard: true,
+};
+
 
 const activate = (context) => {
     projects.initProjects(context.workspaceState);
@@ -63,13 +69,13 @@ const getCommands = () => {
         uploadProgrammer: withProject(uploadWithProgrammer, { needsBoard: true }),
         burnBootloader: withProject(burnBootloader, { needsBoard: true }),
         monitor: withProject(monitor.toggleMonitor),
-        baudrate: withProject(monitor.selectBaudrate),
-        selectBoard: withProject(boardSelection.selectBoard),
-        selectPort: withProject(boardSelection.selectPort),
-        boardOptions: withProject(boardSelection.selectBoardOptions, { needsBoard: true }),
-        boardOption: withProject(boardSelection.selectBoardOption, { needsBoard: true }),
-        selectProgrammer: withProject(boardSelection.selectProgrammer, { needsBoard: true }),
-        projectMenu: withProject(projectMenu.showProjectMenu),
+        baudrate: withProject(monitor.selectBaudrate, CHANGES_PROJECT),
+        selectBoard: withProject(boardSelection.selectBoard, CHANGES_PROJECT),
+        selectPort: withProject(boardSelection.selectPort, CHANGES_PROJECT),
+        boardOptions: withProject(boardSelection.selectBoardOptions, CHANGES_BOARD_SETTINGS),
+        boardOption: withProject(boardSelection.selectBoardOption, CHANGES_BOARD_SETTINGS),
+        selectProgrammer: withProject(boardSelection.selectProgrammer, CHANGES_BOARD_SETTINGS),
+        projectMenu: withProject(projectMenu.showProjectMenu, CHANGES_PROJECT),
         newSketch: withSetup(newSketch.createNewSketch),
         initProject: withSetup(boardSelection.setUpProject),
         boardManager: showBoardManager,
@@ -109,20 +115,24 @@ const withSetup = (commandFunction) => {
     };
 };
 
-const withProject = (commandFunction, { needsBoard = false } = {}) => {
+const withProject = (commandFunction, { needsBoard = false, changesProject = false } = {}) => {
     return async (...args) => {
-        const project = await projects.requireActiveProject(withSetup(boardSelection.setUpProject));
+        const project = await requireProject({ changesProject });
 
         await sotSetup.ensureSetup();
 
         const isBoardMissing = needsBoard && !project.config.board;
 
         if (isBoardMissing) {
-            return boardSelection.selectBoard(project);
+            return boardSelection.selectBoard(await requireProject(CHANGES_PROJECT));
         }
 
         return commandFunction(project, ...args);
     };
+};
+
+const requireProject = (options) => {
+    return projects.requireActiveProject(withSetup(boardSelection.setUpProject), options);
 };
 
 const compile = (project) => {

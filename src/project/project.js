@@ -28,9 +28,10 @@ class Project {
         return path.basename(this.dir);
     }
 
+    // Another extension or the user may change the file while a selection is open
     update(changedFields) {
         const mergedConfig = {
-            ...this.config,
+            ...readJsonFile(this.file),
             ...changedFields,
         };
         const setFields = Object.entries(mergedConfig).filter(([, value]) => isSet(value));
