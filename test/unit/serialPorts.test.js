@@ -1,12 +1,13 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { EventEmitter } = require('events');
 const { state, stub, check, src } = require('../support/toolkit');
 const { createTempDir, createProjectDir, openProject, runAsCommand, removeDir } = require('../support/helpers');
 
-const TOOL_NAME = process.platform === 'win32' ? 'serial-discovery.exe' : 'serial-discovery';
+const FAKE_SOT_ROOT = path.join(os.tmpdir(), 'sot-without-files');
 
 // Real output of serial-discovery 1.5.2 on Windows (two CH340 adapters), split at the QUIT command
 const START_OUTPUT = `{
@@ -60,23 +61,20 @@ const START_ERROR_OUTPUT = `{
 `;
 
 
-// A new .exe stays locked by the virus scan of the GitHub runner, its temp folder could not be removed.
-// So only the version folders are real, the tool file is reported as present.
+// The GitHub runner could not remove a temp folder with the tool folders (ENOTEMPTY, Windows deletes late).
+// So the installed versions exist only for the extension, nothing is written to disk.
 const createSotWithTools = (versions) => {
-    const root = createTempDir('sot-root-');
-    const { existsSync } = fs;
-
-    for (const version of versions) {
-        const versionDir = path.join(root, 'boards', 'packages', 'builtin', 'tools', 'serial-discovery', version);
-
-        fs.mkdirSync(versionDir, { recursive: true });
-    }
+    const toolDir = path.join(FAKE_SOT_ROOT, 'boards', 'packages', 'builtin', 'tools', 'serial-discovery');
+    const { existsSync, readdirSync } = fs;
 
     stub(fs, 'existsSync', (file) => {
-        return String(file).endsWith(TOOL_NAME) || existsSync(file);
+        return String(file).startsWith(toolDir) || existsSync(file);
+    });
+    stub(fs, 'readdirSync', (dir, ...options) => {
+        return dir === toolDir ? versions : readdirSync(dir, ...options);
     });
 
-    return root;
+    return FAKE_SOT_ROOT;
 };
 
 const createFakeDiscovery = (startOutput) => {
