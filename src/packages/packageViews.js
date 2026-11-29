@@ -44,20 +44,20 @@ const registerPackageViews = (context, notifyBoardsChanged) => {
         addCommand(`arduinoSot.pkg.${action}`, (item) => runAction(item.owner, item.pkg));
     }
 
-    const resetAllViews = (isCatalogFresh) => {
+    const resetAllViews = (resetOptions) => {
         for (const view of Object.values(views)) {
-            view.resetView(isCatalogFresh);
+            view.resetView(resetOptions);
         }
     };
 
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration((change) => {
             if (isSettingChanged(change, 'root')) {
-                resetAllViews(false);
+                resetAllViews({ isCatalogFresh: false });
             }
         }),
         sotSetup.onDidSetup(() => {
-            resetAllViews(true);
+            resetAllViews({ isCatalogFresh: true });
         }),
         arduinoImport.onDidImport((viewKey) => {
             views[viewKey].reloadInstalledPackages();

@@ -16,7 +16,7 @@ const runExclusively = async (taskName, task) => {
         throw new Error(l10n.t('arduino-cli is still busy with "{0}". Please wait until it is done.', runningTask.name));
     }
 
-    return startTask(taskName, task, false);
+    return startTask(taskName, task, { isBackground: false });
 };
 
 const showBackgroundWait = async () => {
@@ -45,10 +45,10 @@ const runInBackground = (taskName, task) => {
         return Promise.resolve();
     }
 
-    return startTask(taskName, task, true);
+    return startTask(taskName, task, { isBackground: true });
 };
 
-const startTask = (taskName, task, isBackground) => {
+const startTask = (taskName, task, { isBackground }) => {
     const finished = runAndRelease(task);
 
     runningTask = {

@@ -25,7 +25,7 @@ const initBoardData = (globalState) => {
     loadBoardNames();
 };
 
-const loadBoardNames = async (forceReload = false) => {
+const loadBoardNames = async ({ forceReload = false } = {}) => {
     if (!cli.getRoot()) {
         return;
     }
@@ -88,7 +88,7 @@ const getBoardName = (fqbn) => {
 };
 
 const reloadBoardData = () => {
-    return showNotificationProgress(l10n.t('Reading board data'), () => loadBoardNames(true));
+    return showNotificationProgress(l10n.t('Reading board data'), () => loadBoardNames({ forceReload: true }));
 };
 
 const getCachedBoards = () => {

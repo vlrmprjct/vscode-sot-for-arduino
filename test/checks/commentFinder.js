@@ -8,18 +8,23 @@ const findCommentsInBodies = (lines) => {
     return lines.flatMap((line, lineIndex) => {
         const isIndentedComment = INDENTED_COMMENT.test(line);
         const isAboveClassMember = CLASS_MEMBER_HEADER.test(findLineAfterComments(lines, lineIndex));
+        const isSingleLine = !isComment(lines[lineIndex - 1]) && !isComment(lines[lineIndex + 1]);
 
-        if (!isIndentedComment || isAboveClassMember) {
+        if (!isIndentedComment || isAboveClassMember || isSingleLine) {
             return [];
         }
 
         return [
             {
                 lineIndex,
-                reason: 'comment inside a function body',
+                reason: 'comment of several lines inside a function body',
             },
         ];
     });
+};
+
+const isComment = (line) => {
+    return INDENTED_COMMENT.test(line ?? '');
 };
 
 const findLineAfterComments = (lines, commentIndex) => {

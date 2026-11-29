@@ -19,8 +19,8 @@ const { l10n } = vscode;
 const STATUS_MESSAGE_MILLISECONDS = 5000;
 
 
-// Saved before the rename, otherwise VS Code would write unsaved changes back under the old name
 const build = async (project, { upload = false, programmer = false } = {}) => {
+    // Saved before the rename, otherwise VS Code would write unsaved changes back under the old name
     await vscode.workspace.saveAll(false);
     await ensureSketchName(project);
 
@@ -152,8 +152,7 @@ const runHook = async (project, hookCommand) => {
         return cli.runShellCommand(hookCommand, project.dir, cancellationToken);
     };
     const title = `${project.name}: ${hookCommand}`;
-    const isCancellable = true;
-    const isSuccessful = await showNotificationProgress(title, runShellCommand, isCancellable);
+    const isSuccessful = await showNotificationProgress(title, runShellCommand, { isCancellable: true });
 
     requireSuccess(isSuccessful, hookCommand);
 };

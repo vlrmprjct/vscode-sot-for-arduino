@@ -96,10 +96,10 @@ const getCommands = () => {
     };
 };
 
-// The monitor process ends with the extension, otherwise the port stays busy after a reload
 const registerListeners = (context) => {
     context.subscriptions.push(
         cli.output,
+        // The monitor process ends with the extension, otherwise the port stays busy after a reload
         { dispose: monitor.closeMonitor },
         { dispose: problems.disposeProblems },
         vscode.window.onDidCloseTerminal(monitor.forgetClosedTerminal),
@@ -178,7 +178,7 @@ const applyConfigurationChange = (change) => {
 };
 
 const reloadBoardNames = () => {
-    return boardData.loadBoardNames(true);
+    return boardData.loadBoardNames({ forceReload: true });
 };
 
 module.exports = {

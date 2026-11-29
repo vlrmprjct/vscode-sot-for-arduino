@@ -161,12 +161,12 @@ const forgetClosedTerminal = (terminal) => {
     monitorChanged.fire();
 };
 
-// Closing the terminal would also hide the panel when it is the last one (terminal.integrated.hideOnLastClosed)
 const stopMonitor = () => {
     if (!isRunning()) {
         return;
     }
 
+    // Only the process ends: closing the terminal would also hide the panel (terminal.integrated.hideOnLastClosed)
     currentSession.stop();
     monitorChanged.fire();
 };

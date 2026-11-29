@@ -43,7 +43,7 @@ class PackageView {
     }
 
 
-    resetView(isCatalogFresh = false) {
+    resetView({ isCatalogFresh = false } = {}) {
         this.groups = null;
         this.searchResults = null;
         this.hasLoadedOnce = false;

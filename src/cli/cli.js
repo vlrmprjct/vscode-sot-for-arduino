@@ -56,7 +56,7 @@ const getCliEnv = () => {
     };
 };
 
-// arduino-cli fails to read a catalog while the background task rewrites it.
+// Every query waits for the catalog update (see waitForBackgroundTask).
 // The background task itself has to use runCommand, waiting for itself would never end.
 // Without a background task the query starts at once, so waitForQueries sees it immediately.
 const runJson = async (args, cwd) => {
@@ -136,9 +136,8 @@ const runWithProgress = (args, { cwd, title, extraEnv = {}, onOutput = () => { }
 
         return runCliWithProgress(run);
     };
-    const isCancellable = true;
 
-    return showNotificationProgress(title, task, isCancellable);
+    return showNotificationProgress(title, task, { isCancellable: true });
 };
 
 const spawnCli = (args) => {
