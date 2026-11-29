@@ -11,7 +11,7 @@ const UNTIL_CANCELLED = true;
 
 
 const setUpProject = async () => {
-    const project = projects.loadActiveProject() ?? projects.createProjectForActiveSketch();
+    const project = projects.loadEditorProject() ?? projects.createProjectForActiveSketch();
 
     await selectBoard(project);
 
@@ -24,20 +24,15 @@ const selectBoard = async (project) => {
         matchOnDescription: true,
         items: createBoardItems(boardData.getCachedBoards(), boardData.getLastDetectedPorts()),
         loadItems: loadBoardItems,
+        loadingText: l10n.t('Searching for connected boards…'),
+        isCurrent: (item) => isCurrentBoard(item, project.config),
     });
 
-    const isOtherBoard = choice.fqbn !== project.config.board;
-    const port = choice.port ?? project.config.port;
+    project.setBoard(choice.fqbn, choice.port);
+};
 
-    if (isOtherBoard) {
-        project.update({
-            board: choice.fqbn,
-            configuration: undefined,
-            port,
-        });
-    } else {
-        project.update({ port });
-    }
+const isCurrentBoard = (item, { board, port }) => {
+    return Boolean(board) && item.fqbn === board && (item.port ?? port) === port;
 };
 
 const loadBoardItems = async () => {
@@ -96,43 +91,6 @@ const createDetectedBoardItem = (board) => {
         description: l10n.t('{0} · detected on {1}', board.fqbn, board.port),
         fqbn: board.fqbn,
         port: board.port,
-    };
-};
-
-
-const selectPort = async (project) => {
-    const choice = await showLiveQuickPick({
-        title: l10n.t('{0}: Port', project.name),
-        items: createPortItems(boardData.getLastDetectedPorts(), project),
-        loadItems: async () => {
-            const ports = await boardData.detectPorts();
-
-            return createPortItems(ports, project);
-        },
-        emptyText: l10n.t('No port found. Is the board connected?'),
-    });
-
-    const { label: port } = choice;
-
-    project.update({ port });
-
-    return port;
-};
-
-const createPortItems = (ports, project) => {
-    return ports.map((detectedPort) => createPortItem(detectedPort, project));
-};
-
-const createPortItem = (detectedPort, project) => {
-    const { address } = detectedPort.port;
-    const matchingBoards = detectedPort.matching_boards ?? [];
-    const boardNames = matchingBoards.map((board) => board.name).join(', ');
-    const isSelected = address === project.config.port;
-
-    return {
-        label: address,
-        description: boardNames || detectedPort.port.protocol_label,
-        detail: isSelected ? l10n.t('currently selected') : '',
     };
 };
 
@@ -243,7 +201,6 @@ const findProgrammer = (programmers, savedProgrammer) => {
 module.exports = {
     setUpProject,
     selectBoard,
-    selectPort,
     selectBoardOptions,
     selectBoardOption,
     selectProgrammer,

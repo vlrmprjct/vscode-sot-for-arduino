@@ -12,7 +12,7 @@ const runProcess = ({ command, args, options, onText, cancellationToken }) => {
             stopProcess(runningProcess);
         });
 
-        const finish = (isSuccessful) => {
+        const finish = ({ isSuccessful }) => {
             cancelSubscription?.dispose();
 
             if (cancellationToken?.isCancellationRequested) {
@@ -28,11 +28,11 @@ const runProcess = ({ command, args, options, onText, cancellationToken }) => {
 
         runningProcess.on('error', (error) => {
             onText(`${error.message}\n`);
-            finish(false);
+            finish({ isSuccessful: false });
         });
 
         runningProcess.on('close', (exitCode) => {
-            finish(exitCode === 0);
+            finish({ isSuccessful: exitCode === 0 });
         });
     });
 };

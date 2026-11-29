@@ -4,7 +4,7 @@ const vscode = require('vscode');
 const boardData = require('../board/boardData');
 const monitor = require('../monitor/monitor');
 const { createSeparator, showQuickPickOrCancel } = require('../common/quickPick');
-const { formatKeyHint } = require('./keyHint');
+const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
 
 const { l10n } = vscode;
 
@@ -42,17 +42,17 @@ const getMenuItems = (project) => {
         },
         createSeparator(),
         {
-            label: `$(verified) ${l10n.t('Compile')}`,
-            description: formatKeyHint('R'),
+            label: `${BUILD_ACTIONS.compile.icon} ${l10n.t('Compile')}`,
+            description: formatKeyHint(BUILD_ACTIONS.compile.key),
             command: 'arduinoSot.compile',
         },
         {
-            label: `$(build) ${l10n.t('Upload')}`,
-            description: formatKeyHint('U'),
+            label: `${BUILD_ACTIONS.upload.icon} ${l10n.t('Upload')}`,
+            description: formatKeyHint(BUILD_ACTIONS.upload.key),
             command: 'arduinoSot.upload',
         },
         {
-            label: `$(build) ${l10n.t('Upload Using Programmer')}`,
+            label: `${BUILD_ACTIONS.upload.icon} ${l10n.t('Upload Using Programmer')}`,
             command: 'arduinoSot.uploadProgrammer',
         },
         {

@@ -5,7 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const { cancelCommand, requireAnswer } = require('../common/commandFlow');
 const { readJsonFileOrDefault, writeJsonFile } = require('../common/jsonFile');
-const { CONFIG_FILE, Project, toPortablePath } = require('./project');
+const { showQuickPickOrCancel } = require('../common/quickPick');
+const { IGNORED_FOLDERS } = require('./arduinoWorkspace');
+const { CONFIG_FILE, CONFIG_GLOB, Project, toPortablePath } = require('./project');
 
 const { l10n } = vscode;
 
@@ -13,6 +15,7 @@ const LAST_PROJECT_KEY = 'lastActiveProjectDir';
 
 let lastActiveProjectDir = null;
 let workspaceStorage = null;
+let answeredProjectDir = null;
 const reportedErrors = new Set();
 
 
@@ -28,7 +31,31 @@ const loadActiveProject = () => {
         return null;
     }
 
-    return loadProject(projectDir);
+    return readProjectOrShowError(projectDir);
+};
+
+const loadEditorProject = () => {
+    const projectDir = loadEditorProjectDir();
+
+    return projectDir ? readProjectOrShowError(projectDir) : null;
+};
+
+const loadActiveProjectDir = () => {
+    const editorProjectDir = loadEditorProjectDir();
+
+    if (editorProjectDir) {
+        return editorProjectDir;
+    }
+
+    const isSketchWithoutProject = getActiveEditorFile().endsWith('.ino');
+
+    return isSketchWithoutProject ? null : lastActiveProjectDir;
+};
+
+const loadEditorProjectDir = () => {
+    const editorFile = getActiveEditorFile();
+
+    return editorFile ? loadProjectDirForFile(editorFile) : null;
 };
 
 const isProjectDir = (dir) => {
@@ -36,14 +63,17 @@ const isProjectDir = (dir) => {
 };
 
 const rememberActiveProject = () => {
+    answeredProjectDir = null;
     setLastActiveProjectDir(loadActiveProjectDir());
 };
 
-const requireActiveProject = async (setUpProject) => {
+// The setup comes in as a parameter: boardSelection needs this module, requiring it here would be a cycle
+const requireActiveProject = async (setUpProject, { changesProject = false } = {}) => {
     const projectDir = loadActiveProjectDir();
+    const isGuessed = changesProject && !isConfirmedProject(projectDir);
 
     if (isProjectDir(projectDir)) {
-        return openProject(projectDir);
+        return isGuessed ? selectProjectToChange(projectDir) : readProject(projectDir);
     }
 
     const isSketchOpen = getActiveEditorFile().endsWith('.ino');
@@ -61,6 +91,60 @@ const requireActiveProject = async (setUpProject) => {
     requireAnswer(answer);
 
     return requireAnswer(await setUpProject());
+};
+
+const isConfirmedProject = (projectDir) => {
+    const isEditorProject = loadEditorProjectDir() === projectDir;
+    const isAnswered = answeredProjectDir === projectDir;
+
+    return isEditorProject || isAnswered;
+};
+
+// The last active project is only a guess when the open file belongs to no project (settings, diff, other folder)
+const selectProjectToChange = async (lastDir) => {
+    const projectDirs = await loadProjectDirsLastFirst(lastDir);
+
+    if (projectDirs.length === 1) {
+        return readProject(lastDir);
+    }
+
+    const items = projectDirs.map((dir) => createProjectItem(dir, lastDir));
+    const title = l10n.t('The open file belongs to no project. Which project?');
+    const { detail: chosenDir } = await showQuickPickOrCancel(items, title);
+
+    answeredProjectDir = chosenDir;
+    setLastActiveProjectDir(chosenDir);
+
+    return readProject(chosenDir);
+};
+
+const loadProjectDirsLastFirst = async (lastDir) => {
+    const configFiles = await vscode.workspace.findFiles(CONFIG_GLOB, IGNORED_FOLDERS);
+    const projectDirs = [lastDir];
+
+    for (const configFile of configFiles) {
+        const projectDir = path.dirname(path.dirname(configFile.fsPath));
+        const isListed = projectDirs.some((listedDir) => isSameDir(listedDir, projectDir));
+
+        if (!isListed) {
+            projectDirs.push(projectDir);
+        }
+    }
+
+    return projectDirs;
+};
+
+// Windows ignores the case of paths, path.relative does too
+const isSameDir = (dir, otherDir) => {
+    return path.relative(dir, otherDir) === '';
+};
+
+const createProjectItem = (dir, lastDir) => {
+    return {
+        label: path.basename(dir),
+        description: dir === lastDir ? l10n.t('last active') : '',
+        detail: dir,
+    };
 };
 
 const createProjectForActiveSketch = () => {
@@ -112,19 +196,6 @@ const hasConfigFile = (dir) => {
     return fs.existsSync(path.join(dir, CONFIG_FILE));
 };
 
-const loadActiveProjectDir = () => {
-    const editorFile = getActiveEditorFile();
-    const editorProjectDir = editorFile ? loadProjectDirForFile(editorFile) : null;
-
-    if (editorProjectDir) {
-        return editorProjectDir;
-    }
-
-    const isSketchWithoutProject = editorFile.endsWith('.ino');
-
-    return isSketchWithoutProject ? null : lastActiveProjectDir;
-};
-
 const loadProjectDirForFile = (file) => {
     const searchEnd = getWorkspaceFolder(file) ?? path.parse(file).root;
     const projectDir = loadProjectDirUpwards(path.dirname(file), searchEnd);
@@ -166,16 +237,16 @@ const loadProjectDirUpwards = (dir, searchEnd) => {
     return loadProjectDirUpwards(parentDir, searchEnd);
 };
 
-const loadProject = (dir) => {
+const readProjectOrShowError = (dir) => {
     try {
-        return openProject(dir);
+        return readProject(dir);
     } catch (error) {
         showErrorOnce(error.message);
         return null;
     }
 };
 
-const openProject = (dir) => {
+const readProject = (dir) => {
     try {
         return new Project(dir);
     } catch (error) {
@@ -206,9 +277,9 @@ const showErrorOnce = (message) => {
 };
 
 module.exports = {
-    CONFIG_FILE,
     initProjects,
     loadActiveProject,
+    loadEditorProject,
     rememberActiveProject,
     requireActiveProject,
     createProjectForActiveSketch,

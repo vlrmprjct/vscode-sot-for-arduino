@@ -141,10 +141,14 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/setup/cliDownload.js` | download arduino-cli and check it against the published checksum |
 | `src/setup/cliConfig.js` | default `arduino-cli.yaml`, board sources from older installations |
 | `src/setup/sotTools.js` | add board source, edit configuration, CLI terminal, clean download cache |
+| `src/setup/legacyExtension.js` | warn once when the former Arduino Community extension is enabled as well |
 | `src/ide/arduinoIde.js` | find the installed Arduino IDEs (2, 1.8, 1.8 Store) and their folders, menu visibility |
-| `src/ide/arduinoIdeLink.js` | point the Arduino IDE 2 at the SoT folder |
+| `src/ide/arduinoIdeLink.js` | point the Arduino IDE 2 at the SoT folder, import its packages first if wanted |
 | `src/ide/arduinoImport.js` | import board packages or libraries of an Arduino IDE, copy without overwriting |
+| `src/ide/importFilter.js` | what an import copies: no work folders, skip installed board packages and libraries |
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
+| `src/board/portSelection.js` | select the port, with port type and USB id |
+| `src/board/serialPorts.js` | serial ports straight from the `serial-discovery` tool, without the arduino-cli start-up |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
 | `src/build/build.js` | compile, upload, pre-/postbuild, burn bootloader |
@@ -156,7 +160,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/views/projectChanges.js` | one "active project changed" event for status bar and project view |
 | `src/views/statusBar.js` | status bar (`full`/`compact`, left/right, color) |
 | `src/views/projectMenu.js` | project menu: all project actions in one list |
-| `src/views/keyHint.js` | shortcut hint (Ctrl+Alt or ⌥⌘) for tooltips and menu |
+| `src/views/buildActions.js` | icon and shortcut of Compile and Upload, shared by status bar and project menu |
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |

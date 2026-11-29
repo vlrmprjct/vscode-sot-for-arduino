@@ -4,7 +4,10 @@ const path = require('path');
 const { readJsonFile, writeJsonFile } = require('../common/jsonFile');
 
 // Same file and format as the previous Arduino extension, so existing projects keep working
-const CONFIG_FILE = path.join('.vscode', 'arduino.json');
+const CONFIG_DIR = '.vscode';
+const CONFIG_NAME = 'arduino.json';
+const CONFIG_FILE = path.join(CONFIG_DIR, CONFIG_NAME);
+const CONFIG_GLOB = `**/${CONFIG_DIR}/${CONFIG_NAME}`;
 
 
 // Windows also reads "/", Linux and macOS read only "/", so a project folder works on every system
@@ -28,15 +31,27 @@ class Project {
         return path.basename(this.dir);
     }
 
+    // Another extension or the user may change the file while a selection is open
     update(changedFields) {
         const mergedConfig = {
-            ...this.config,
+            ...readJsonFile(this.file),
             ...changedFields,
         };
         const setFields = Object.entries(mergedConfig).filter(([, value]) => isSet(value));
 
         this.config = Object.fromEntries(setFields);
         writeJsonFile(this.file, this.config);
+    }
+
+    setBoard(board, port) {
+        const { board: savedBoard, configuration: savedOptions, port: savedPort } = readJsonFile(this.file);
+        const isOtherBoard = board !== savedBoard;
+
+        this.update({
+            board,
+            configuration: isOtherBoard ? undefined : savedOptions,
+            port: port ?? savedPort,
+        });
     }
 
     setSketchFile(sketchFile) {
@@ -101,6 +116,7 @@ class Project {
 
 module.exports = {
     CONFIG_FILE,
+    CONFIG_GLOB,
     Project,
     toPortablePath,
 };

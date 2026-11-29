@@ -7,7 +7,7 @@ const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const memoryUsage = require('../build/memoryUsage');
 const projectChanges = require('./projectChanges');
-const { formatKeyHint } = require('./keyHint');
+const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
 const { getSetting, isSettingChanged } = require('../common/settings');
 
 const { l10n } = vscode;
@@ -41,15 +41,15 @@ const ITEM_DEFINITIONS = {
         name: l10n.t('Arduino: Compile'),
         command: 'arduinoSot.compile',
         tooltip: l10n.t('Compile'),
-        text: '$(verified)',
-        key: 'R',
+        text: BUILD_ACTIONS.compile.icon,
+        key: BUILD_ACTIONS.compile.key,
     },
     upload: {
         name: l10n.t('Arduino: Upload'),
         command: 'arduinoSot.upload',
         tooltip: l10n.t('Upload'),
-        text: '$(build)',
-        key: 'U',
+        text: BUILD_ACTIONS.upload.icon,
+        key: BUILD_ACTIONS.upload.key,
     },
     monitor: {
         name: l10n.t('Arduino: Serial Monitor'),

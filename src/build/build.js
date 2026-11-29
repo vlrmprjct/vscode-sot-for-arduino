@@ -4,8 +4,10 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
+const cliLock = require('../cli/cliLock');
 const boardData = require('../board/boardData');
 const boardSelection = require('../board/boardSelection');
+const portSelection = require('../board/portSelection');
 const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const intellisense = require('./intellisense');
@@ -19,8 +21,8 @@ const { l10n } = vscode;
 const STATUS_MESSAGE_MILLISECONDS = 5000;
 
 
-// Saved before the rename, otherwise VS Code would write unsaved changes back under the old name
 const build = async (project, { upload = false, programmer = false } = {}) => {
+    // Saved before the rename, otherwise VS Code would write unsaved changes back under the old name
     await vscode.workspace.saveAll(false);
     await ensureSketchName(project);
 
@@ -33,7 +35,7 @@ const build = async (project, { upload = false, programmer = false } = {}) => {
     });
     const action = upload ? l10n.t('Upload') : l10n.t('Compile');
 
-    await cli.runExclusively(action, async () => {
+    await cliLock.runExclusively(action, async () => {
         cli.output.clear();
         await runHook(project, project.config.prebuild);
         await runCompiler(project, args, action, upload);
@@ -67,7 +69,7 @@ const burnBootloader = async (project) => {
         '--verbose',
     ];
 
-    await cli.runExclusively(action, async () => {
+    await cliLock.runExclusively(action, async () => {
         cli.output.clear();
         await runCli(project, args, action, { usesPort: true });
     });
@@ -140,7 +142,7 @@ const selectPortIfMissing = async (project) => {
         return savedPort;
     }
 
-    return boardSelection.selectPort(project);
+    return portSelection.selectPort(project);
 };
 
 const runHook = async (project, hookCommand) => {
@@ -152,8 +154,7 @@ const runHook = async (project, hookCommand) => {
         return cli.runShellCommand(hookCommand, project.dir, cancellationToken);
     };
     const title = `${project.name}: ${hookCommand}`;
-    const isCancellable = true;
-    const isSuccessful = await showNotificationProgress(title, runShellCommand, isCancellable);
+    const isSuccessful = await showNotificationProgress(title, runShellCommand, { isCancellable: true });
 
     requireSuccess(isSuccessful, hookCommand);
 };

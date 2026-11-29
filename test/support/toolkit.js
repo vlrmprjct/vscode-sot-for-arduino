@@ -40,6 +40,7 @@ const resetState = () => {
         workspaceFolders: [],
         workspaceFile: undefined,
         arduinoFiles: [],
+        enabledExtensions: [],
     });
 };
 

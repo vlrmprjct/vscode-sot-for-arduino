@@ -4,6 +4,7 @@ const vscode = require('vscode');
 const cli = require('./cli/cli');
 const sotSetup = require('./setup/sotSetup');
 const sotTools = require('./setup/sotTools');
+const legacyExtension = require('./setup/legacyExtension');
 const arduinoIde = require('./ide/arduinoIde');
 const arduinoImport = require('./ide/arduinoImport');
 const arduinoIdeLink = require('./ide/arduinoIdeLink');
@@ -12,6 +13,7 @@ const newSketch = require('./project/newSketch');
 const arduinoWorkspace = require('./project/arduinoWorkspace');
 const boardData = require('./board/boardData');
 const boardSelection = require('./board/boardSelection');
+const portSelection = require('./board/portSelection');
 const monitor = require('./monitor/monitor');
 const statusBar = require('./views/statusBar');
 const projectView = require('./views/projectView');
@@ -22,8 +24,14 @@ const memoryUsage = require('./build/memoryUsage');
 const packageViews = require('./packages/packageViews');
 const { selectAndInstallCli } = require('./setup/cliInstaller');
 const { build, burnBootloader } = require('./build/build');
-const { createCommandHandler } = require('./common/commandFlow');
+const { createCommandHandler, showErrorUnlessCancelled } = require('./common/commandFlow');
 const { isSettingChanged } = require('./common/settings');
+
+const CHANGES_PROJECT = { changesProject: true };
+const CHANGES_BOARD_SETTINGS = {
+    changesProject: true,
+    needsBoard: true,
+};
 
 
 const activate = (context) => {
@@ -41,6 +49,7 @@ const activate = (context) => {
     registerCommands(context);
     registerListeners(context);
     arduinoIde.updateIdeMenus();
+    legacyExtension.warnAboutLegacyExtension(context.globalState).catch(showErrorUnlessCancelled);
 };
 
 const deactivate = () => {
@@ -63,13 +72,13 @@ const getCommands = () => {
         uploadProgrammer: withProject(uploadWithProgrammer, { needsBoard: true }),
         burnBootloader: withProject(burnBootloader, { needsBoard: true }),
         monitor: withProject(monitor.toggleMonitor),
-        baudrate: withProject(monitor.selectBaudrate),
-        selectBoard: withProject(boardSelection.selectBoard),
-        selectPort: withProject(boardSelection.selectPort),
-        boardOptions: withProject(boardSelection.selectBoardOptions, { needsBoard: true }),
-        boardOption: withProject(boardSelection.selectBoardOption, { needsBoard: true }),
-        selectProgrammer: withProject(boardSelection.selectProgrammer, { needsBoard: true }),
-        projectMenu: withProject(projectMenu.showProjectMenu),
+        baudrate: withProject(monitor.selectBaudrate, CHANGES_PROJECT),
+        selectBoard: withProject(boardSelection.selectBoard, CHANGES_PROJECT),
+        selectPort: withProject(portSelection.selectPort, CHANGES_PROJECT),
+        boardOptions: withProject(boardSelection.selectBoardOptions, CHANGES_BOARD_SETTINGS),
+        boardOption: withProject(boardSelection.selectBoardOption, CHANGES_BOARD_SETTINGS),
+        selectProgrammer: withProject(boardSelection.selectProgrammer, CHANGES_BOARD_SETTINGS),
+        projectMenu: withProject(projectMenu.showProjectMenu, CHANGES_PROJECT),
         newSketch: withSetup(newSketch.createNewSketch),
         initProject: withSetup(boardSelection.setUpProject),
         boardManager: showBoardManager,
@@ -88,10 +97,10 @@ const getCommands = () => {
     };
 };
 
-// The monitor process ends with the extension, otherwise the port stays busy after a reload
 const registerListeners = (context) => {
     context.subscriptions.push(
         cli.output,
+        // The monitor process ends with the extension, otherwise the port stays busy after a reload
         { dispose: monitor.closeMonitor },
         { dispose: problems.disposeProblems },
         vscode.window.onDidCloseTerminal(monitor.forgetClosedTerminal),
@@ -109,20 +118,24 @@ const withSetup = (commandFunction) => {
     };
 };
 
-const withProject = (commandFunction, { needsBoard = false } = {}) => {
+const withProject = (commandFunction, { needsBoard = false, changesProject = false } = {}) => {
     return async (...args) => {
-        const project = await projects.requireActiveProject(withSetup(boardSelection.setUpProject));
+        const project = await requireProject({ changesProject });
 
         await sotSetup.ensureSetup();
 
         const isBoardMissing = needsBoard && !project.config.board;
 
         if (isBoardMissing) {
-            return boardSelection.selectBoard(project);
+            return boardSelection.selectBoard(await requireProject(CHANGES_PROJECT));
         }
 
         return commandFunction(project, ...args);
     };
+};
+
+const requireProject = (options) => {
+    return projects.requireActiveProject(withSetup(boardSelection.setUpProject), options);
 };
 
 const compile = (project) => {
@@ -166,7 +179,7 @@ const applyConfigurationChange = (change) => {
 };
 
 const reloadBoardNames = () => {
-    return boardData.loadBoardNames(true);
+    return boardData.loadBoardNames({ forceReload: true });
 };
 
 module.exports = {
