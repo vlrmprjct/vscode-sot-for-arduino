@@ -11,6 +11,7 @@ const { OutputFilter } = require('./outputFilter');
 const { ProgressMessage } = require('./progressMessage');
 const cliLock = require('./cliLock');
 const cliProcess = require('./cliProcess');
+const { logRun, logStart } = require('./cliLog');
 
 const { l10n } = vscode;
 
@@ -92,7 +93,7 @@ const runCommand = async (args, cwd) => {
     runningQueries.add(query);
 
     try {
-        const { stdout } = await query;
+        const { stdout } = await logRun(args, query);
 
         return stdout;
     } catch (error) {
@@ -141,6 +142,8 @@ const runWithProgress = (args, { cwd, title, extraEnv = {}, onOutput = () => { }
 };
 
 const spawnCli = (args) => {
+    logStart(args);
+
     return cliProcess.spawnTextProcess(getDirs().cli, withConfig(args), {
         env: getCliEnv(),
         windowsHide: true,
@@ -194,13 +197,15 @@ const runCliWithProgress = async (run) => {
     };
 
     try {
-        return await cliProcess.runProcess({
+        const cliRun = cliProcess.runProcess({
             command: getDirs().cli,
             args: withConfig(args),
             options: processOptions,
             onText: appendOutput,
             cancellationToken,
         });
+
+        return await logRun(args, cliRun);
     } catch (error) {
         removePartialExtractionsAfterCancel(args, error);
         throw error;

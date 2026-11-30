@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const util = require('util');
 const cli = require('../cli/cli');
+const { logRun } = require('../cli/cliLog');
 const arduinoIde = require('./arduinoIde');
 const arduinoImport = require('./arduinoImport');
 const { confirmOrCancel, requireAnswer } = require('../common/commandFlow');
@@ -101,7 +102,7 @@ const setIdeSetting = (settingsFile, [key, ...values]) => {
         settingsFile,
     ];
 
-    return execFile(cli.getDirs().cli, args, { windowsHide: true });
+    return logRun(args, execFile(cli.getDirs().cli, args, { windowsHide: true }));
 };
 
 module.exports = {
