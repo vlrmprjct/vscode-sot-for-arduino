@@ -407,6 +407,16 @@
                     "highContrast": "statusBar.foreground",
                     "highContrastLight": "statusBar.foreground"
                 }
+            },
+            {
+                "id": "arduinoSot.statusBarWarningForeground",
+                "description": "%color.statusBarWarningForeground%",
+                "defaults": {
+                    "dark": "editorWarning.foreground",
+                    "light": "editorWarning.foreground",
+                    "highContrast": "editorWarning.foreground",
+                    "highContrastLight": "editorWarning.foreground"
+                }
             }
         ],
         "keybindings": [

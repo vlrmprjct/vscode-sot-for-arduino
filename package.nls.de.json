@@ -67,6 +67,7 @@
     "welcome.noArduinoWorkspace": "Dieser Workspace enthält kein Arduino-Projekt.\n[Neuer Sketch](command:arduinoSot.newSketch)",
     "config.statusBarColor": "Einträge der Erweiterung in der Statusleiste in Arduino-Türkis anzeigen. Die Farbe selbst lässt sich über `workbench.colorCustomizations` ändern (`arduinoSot.statusBarForeground`).",
     "color.statusBarForeground": "Text und Symbole der Erweiterung in der Statusleiste.",
+    "color.statusBarWarningForeground": "Port in der Statusleiste, wenn er nicht verbunden ist. Folgt der Warnfarbe des Themes.",
     "cmd.importBoardPackages": "Board-Pakete aus Arduino IDE übernehmen",
     "cmd.importLibraries": "Bibliotheken aus Arduino IDE übernehmen"
 }

@@ -67,6 +67,7 @@
     "welcome.noArduinoWorkspace": "This workspace contains no Arduino project.\n[New Sketch](command:arduinoSot.newSketch)",
     "config.statusBarColor": "Show the entries of the extension in the status bar in Arduino teal. The color itself can be changed with `workbench.colorCustomizations` (`arduinoSot.statusBarForeground`).",
     "color.statusBarForeground": "Text and icons of the extension entries in the status bar.",
+    "color.statusBarWarningForeground": "Port in the status bar when it is not connected. Follows the warning color of the theme.",
     "cmd.importBoardPackages": "Import Board Packages from Arduino IDE",
     "cmd.importLibraries": "Import Libraries from Arduino IDE"
 }
