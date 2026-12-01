@@ -6,7 +6,6 @@
     "currently selected": "aktuell gewählt",
     "Searching for ports…": "Suche Ports …",
     "No port found. Is the board connected?": "Kein Port gefunden. Ist das Board angeschlossen?",
-    "The port search did not answer within {0} seconds.": "Die Port-Suche hat nicht innerhalb von {0} Sekunden geantwortet.",
     "Searching for connected boards…": "Suche angeschlossene Boards …",
     "{0}: Port": "{0}: Port",
     "This board has no options.": "Dieses Board hat keine Optionen.",

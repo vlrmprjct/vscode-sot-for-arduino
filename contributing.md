@@ -125,6 +125,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/common/versions.js` | version comparison |
 | `src/cli/cli.js` | run arduino-cli: paths, environment, JSON with time limit, progress, shell commands |
 | `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
+| `src/cli/cliLog.js` | every arduino-cli call with its duration in the log channel, shown with log level Debug |
 | `src/cli/cliLock.js` | lock against parallel arduino-cli tasks, background tasks give way, waiting is shown |
 | `src/cli/outputFilter.js` | filter the output line by line (`buildOutput: detailed`) |
 | `src/cli/progressMessage.js` | progress notification: last output line and elapsed time |
@@ -149,7 +150,6 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
 | `src/board/portSelection.js` | select the port, with port type and USB id |
 | `src/board/portPresence.js` | is the saved port connected: serial ports of the system, without arduino-cli |
-| `src/board/serialPorts.js` | serial ports straight from the `serial-discovery` tool, without the arduino-cli start-up |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
 | `src/build/build.js` | compile, upload, pre-/postbuild, burn bootloader |

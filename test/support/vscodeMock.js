@@ -192,6 +192,7 @@ const vscode = {
             return {
                 append: () => { },
                 appendLine: () => { },
+                debug: () => { },
                 show: () => { },
                 clear: () => { },
                 dispose: () => { },
