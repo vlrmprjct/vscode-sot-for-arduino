@@ -6,10 +6,17 @@ const { isNewer } = require('../common/versions');
 const { l10n } = vscode;
 
 const SEARCH_GROUP_KEY = 'search';
+const UPDATES_GROUP_KEY = 'updates';
 const RANK_EXACT_NAME = 0;
 const RANK_NAME_START = 1;
 const RANK_NAME_PART = 2;
 const RANK_DESCRIPTION_ONLY = 3;
+
+// The context controls the buttons of a group (package.json, menus)
+const GROUP_CONTEXTS = {
+    [SEARCH_GROUP_KEY]: 'search',
+    [UPDATES_GROUP_KEY]: 'updates',
+};
 
 
 const createGroupItem = (key, label, description, isCollapsed = false) => {
@@ -22,13 +29,13 @@ const createGroupItem = (key, label, description, isCollapsed = false) => {
     item.id = key;
     item.key = key;
     item.description = description;
-    item.contextValue = key === SEARCH_GROUP_KEY ? 'search' : 'group';
+    item.contextValue = GROUP_CONTEXTS[key] ?? 'group';
 
     return item;
 };
 
-const createPackageItem = (pkg, scope, busyText) => {
-    const appearance = getAppearance(pkg, busyText);
+const createPackageItem = (pkg, scope, itemState = {}) => {
+    const appearance = getAppearance(pkg, itemState);
     const item = new vscode.TreeItem(pkg.label);
 
     item.id = `${scope}:${pkg.id}`;
@@ -117,20 +124,20 @@ const getRelevanceRank = (pkg, query) => {
 };
 
 // contextValue "<kind>.<state>" controls the buttons (package.json, menus): built-in packages can only be updated
-const getAppearance = (pkg, busyText) => {
-    const state = getPackageState(pkg, busyText);
-    const look = getStateLook(state, pkg, busyText);
+const getAppearance = (pkg, itemState) => {
+    const state = getPackageState(pkg, itemState);
+    const look = getStateLook(state, pkg, itemState.busyText);
     const kind = pkg.builtin ? 'builtin' : 'pkg';
     const iconColor = look.color ? new vscode.ThemeColor(look.color) : undefined;
 
     return {
         description: look.text,
         iconPath: new vscode.ThemeIcon(look.icon, iconColor),
-        contextValue: `${kind}.${state}`,
+        contextValue: `${kind}.${look.buttonState ?? state}`,
     };
 };
 
-const getPackageState = (pkg, busyText) => {
+const getPackageState = (pkg, { busyText, isUpdated = false }) => {
     if (busyText) {
         return 'busy';
     }
@@ -141,6 +148,10 @@ const getPackageState = (pkg, busyText) => {
 
     if (pkg.update) {
         return 'updatable';
+    }
+
+    if (isUpdated) {
+        return 'updated';
     }
 
     return 'installed';
@@ -160,6 +171,12 @@ const getStateLook = (state, pkg, busyText) => {
             text: `${pkg.version} → ${pkg.update}`,
             icon: 'arrow-up',
             color: 'charts.blue',
+        },
+        updated: {
+            text: l10n.t('updated to {0}', pkg.version),
+            icon: 'check',
+            color: 'charts.green',
+            buttonState: 'installed',
         },
         installed: {
             text: pkg.version,
@@ -190,6 +207,7 @@ const createTooltip = (pkg) => {
 
 module.exports = {
     SEARCH_GROUP_KEY,
+    UPDATES_GROUP_KEY,
     createGroupItem,
     createPackageItem,
     formatGroupDescription,
