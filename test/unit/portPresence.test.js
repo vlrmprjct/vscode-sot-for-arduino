@@ -112,7 +112,9 @@ const portSelectionChecksAgain = async () => {
 
     await runAsCommand(() => src('board/portSelection.js').selectPort(openProject(dir)));
 
-    check('port selection: ports checked again, the mark goes away', presenceChecks.length === 1, presenceChecks.length);
+    const { length: checkCount } = presenceChecks;
+
+    check('port selection: ports checked again, the mark goes away', checkCount === 1, checkCount);
 
     removeDir(dir);
 };
