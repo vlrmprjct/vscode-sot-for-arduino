@@ -225,6 +225,7 @@ const vscode = {
         },
         setStatusBarMessage: subscribeNowhere,
         onDidChangeActiveTextEditor: subscribeNowhere,
+        onDidChangeWindowState: subscribeNowhere,
         onDidCloseTerminal: subscribeNowhere,
         get activeTextEditor() {
             return createEditor(state.activeFile);

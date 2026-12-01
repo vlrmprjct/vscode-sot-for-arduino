@@ -5,7 +5,7 @@ require('./support/vscodeMock');
 
 const fs = require('fs');
 const path = require('path');
-const { check, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
+const { check, stub, src, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
 const { removeTempDirs } = require('./support/helpers');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
@@ -72,6 +72,7 @@ const runTestFile = async (testFile) => {
 
         resetState();
         restartExtension();
+        ignorePortPresence();
 
         try {
             await runWithTimeLimit(test);
@@ -82,6 +83,11 @@ const runTestFile = async (testFile) => {
             removeTempDirsOfTest();
         }
     }
+};
+
+// The ports of the test machine would decide whether a test port like COM3 counts as connected
+const ignorePortPresence = () => {
+    stub(src('board/portPresence.js'), 'updatePresentPorts', async () => { });
 };
 
 const removeTempDirsOfTest = () => {

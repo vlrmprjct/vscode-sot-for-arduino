@@ -6,6 +6,7 @@ const boardData = require('../board/boardData');
 const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const memoryUsage = require('../build/memoryUsage');
+const portPresence = require('../board/portPresence');
 const projectChanges = require('./projectChanges');
 const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
 const { getSetting, isSettingChanged } = require('../common/settings');
@@ -111,6 +112,7 @@ const refreshStatusBar = () => {
     }
 
     showProject(project);
+    showPortPresence(project);
     setStatusBarVisible(true);
     showUsage(project);
     showUploadMethod(project);
@@ -184,8 +186,21 @@ const showProject = (project) => {
 
     if (summaryItem) {
         summaryItem.tooltip = formatSummaryTooltip(project);
-        summaryItem.backgroundColor = getUsageBackground(project);
+        summaryItem.backgroundColor = getSummaryBackground(project);
     }
+};
+
+const showPortPresence = (project) => {
+    const { port } = project.config;
+    const isMissing = portPresence.isPortMissing(port);
+    const portItem = statusBarItems.get('port');
+
+    if (!portItem) {
+        return;
+    }
+
+    portItem.backgroundColor = isMissing ? WARNING_BACKGROUND : undefined;
+    portItem.tooltip = isMissing ? formatMissingPort(port) : ITEM_DEFINITIONS.port.tooltip;
 };
 
 const showUploadMethod = async (project) => {
@@ -230,7 +245,7 @@ const formatSummaryTooltip = (project) => {
     const lines = [
         project.name,
         `${l10n.t('Board')}: ${getBoardText(project)}`,
-        `${l10n.t('Port')}: ${project.config.port || l10n.t('Port?')}`,
+        `${l10n.t('Port')}: ${formatPortState(project)}`,
         `${l10n.t('Monitor')}: ${monitor.formatMonitorState(project)}`,
         ...usageLines,
         '',
@@ -238,6 +253,20 @@ const formatSummaryTooltip = (project) => {
     ];
 
     return lines.join('\n');
+};
+
+const formatPortState = (project) => {
+    const { port } = project.config;
+
+    if (portPresence.isPortMissing(port)) {
+        return formatMissingPort(port);
+    }
+
+    return port || l10n.t('Port?');
+};
+
+const formatMissingPort = (port) => {
+    return l10n.t('{0} is not connected', port);
 };
 
 const showUsage = (project) => {
@@ -274,6 +303,12 @@ const getUsageBackground = (project) => {
     const isAnyCritical = Object.values(lastUsage).some(memoryUsage.isCritical);
 
     return isAnyCritical ? WARNING_BACKGROUND : undefined;
+};
+
+const getSummaryBackground = (project) => {
+    const isPortMissing = portPresence.isPortMissing(project.config.port);
+
+    return isPortMissing ? WARNING_BACKGROUND : getUsageBackground(project);
 };
 
 const formatUsageText = (memoryType, typeUsage) => {

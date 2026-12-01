@@ -99,6 +99,7 @@
     "Board options": "Board-Optionen",
     "Select board": "Board wählen",
     "Select port": "Port wählen",
+    "{0} is not connected": "{0} ist nicht verbunden",
     "Serial monitor on/off": "Serieller Monitor ein/aus",
     "Port?": "Port?",
     "Monitor": "Monitor",
