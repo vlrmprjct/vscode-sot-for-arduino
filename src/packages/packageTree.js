@@ -37,15 +37,28 @@ const createGroupItems = (view) => {
         ));
     }
 
-    const visibleGroups = view.groups.filter((group) => !group.hideEmpty || group.items.length > 0);
+    const updatePackages = getPackagesOfGroup(view, packageItems.UPDATES_GROUP_KEY);
 
-    for (const group of visibleGroups) {
+    if (updatePackages.length > 0) {
         groupItems.push(packageItems.createGroupItem(
-            group.key,
-            group.label,
-            packageItems.formatGroupDescription(group.items),
-            group.collapsed,
+            packageItems.UPDATES_GROUP_KEY,
+            l10n.t('Updates'),
+            packageItems.formatGroupDescription(updatePackages),
         ));
+    }
+
+    for (const group of view.groups) {
+        const packages = getPackagesOfGroup(view, group.key);
+        const isVisible = !group.hideEmpty || packages.length > 0;
+
+        if (isVisible) {
+            groupItems.push(packageItems.createGroupItem(
+                group.key,
+                group.label,
+                packageItems.formatGroupDescription(packages),
+                group.collapsed,
+            ));
+        }
     }
 
     return groupItems;
@@ -55,7 +68,12 @@ const createPackageItems = (view, groupKey) => {
     const packages = getPackagesOfGroup(view, groupKey);
 
     return packages.map((pkg) => {
-        return packageItems.createPackageItem(pkg, groupKey, view.busyTextById.get(pkg.id));
+        const itemState = {
+            busyText: view.busyTextById.get(pkg.id),
+            isUpdated: view.isUpdated(pkg),
+        };
+
+        return packageItems.createPackageItem(pkg, groupKey, itemState);
     });
 };
 
@@ -68,9 +86,14 @@ const getPackagesOfGroup = (view, groupKey) => {
         });
     }
 
-    const group = view.groups?.find((candidate) => candidate.key === groupKey);
+    if (groupKey === packageItems.UPDATES_GROUP_KEY) {
+        return view.getAllPackages().filter((pkg) => view.isInUpdates(pkg));
+    }
 
-    return group?.items ?? [];
+    const group = view.groups?.find((candidate) => candidate.key === groupKey);
+    const packages = group?.items ?? [];
+
+    return packages.filter((pkg) => !view.isInUpdates(pkg));
 };
 
 module.exports = {

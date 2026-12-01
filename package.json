@@ -441,11 +441,6 @@
                     "group": "navigation@3"
                 },
                 {
-                    "command": "arduinoSot.core.updateAll",
-                    "when": "view == arduinoSot.boards && arduinoSot.core.hasUpdates",
-                    "group": "navigation@0"
-                },
-                {
                     "command": "arduinoSot.core.search",
                     "when": "view == arduinoSot.boards",
                     "group": "navigation@1"
@@ -496,11 +491,6 @@
                     "group": "more@4"
                 },
                 {
-                    "command": "arduinoSot.lib.updateAll",
-                    "when": "view == arduinoSot.libraries && arduinoSot.lib.hasUpdates",
-                    "group": "navigation@0"
-                },
-                {
                     "command": "arduinoSot.lib.search",
                     "when": "view == arduinoSot.libraries",
                     "group": "navigation@1"
@@ -512,6 +502,16 @@
                 }
             ],
             "view/item/context": [
+                {
+                    "command": "arduinoSot.core.updateAll",
+                    "when": "view == arduinoSot.boards && viewItem == updates && arduinoSot.core.hasUpdates",
+                    "group": "inline"
+                },
+                {
+                    "command": "arduinoSot.lib.updateAll",
+                    "when": "view == arduinoSot.libraries && viewItem == updates && arduinoSot.lib.hasUpdates",
+                    "group": "inline"
+                },
                 {
                     "command": "arduinoSot.baudrate",
                     "when": "view == arduinoSot.project && viewItem == monitor",
