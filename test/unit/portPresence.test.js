@@ -4,12 +4,11 @@ const childProcess = require('child_process');
 const { state, stub, check, src, createContext, restartExtension } = require('../support/toolkit');
 const { createProjectDir, openProject, removeDir, runAsCommand } = require('../support/helpers');
 
-// Format of "reg query HKLM\HARDWARE\DEVICEMAP\SERIALCOMM", to be replaced by a real output with a CH340 adapter
+// Real output of "reg query HKLM\HARDWARE\DEVICEMAP\SERIALCOMM" on Windows 11 with a CH340 adapter
 const REGISTRY_OUTPUT = [
     '',
     'HKEY_LOCAL_MACHINE\\HARDWARE\\DEVICEMAP\\SERIALCOMM',
-    '    \\Device\\CH341SER0    REG_SZ    COM3',
-    '    \\Device\\Serial0    REG_SZ    COM1',
+    '    \\Device\\Serial2    REG_SZ    COM14',
     '',
 ].join('\r\n');
 
@@ -31,7 +30,7 @@ const connectedPortsAreKnown = async () => {
 
     await portPresence.updatePresentPorts();
 
-    check('connected port: not missing', !portPresence.isPortMissing('COM3'));
+    check('connected port: not missing', !portPresence.isPortMissing('COM14'));
     check('unplugged port: missing', portPresence.isPortMissing('COM7'));
     check('network port: never missing', !portPresence.isPortMissing('192.168.1.42'));
     check('no port selected: nothing missing', !portPresence.isPortMissing(''));
@@ -93,8 +92,34 @@ const uploadAsksForMissingPort = async () => {
     removeDir(dir);
 };
 
+const portSelectionChecksAgain = async () => {
+    const dir = createProjectDir({
+        board: 'arduino:avr:nano',
+        port: 'COM14',
+    });
+    const portList = {
+        detected_ports: [
+            { port: { address: 'COM14' } },
+        ],
+    };
+    const presenceChecks = [];
+
+    stub(src('board/portPresence.js'), 'updatePresentPorts', async () => {
+        presenceChecks.push(Date.now());
+    });
+    stub(src('cli/cli.js'), 'runJson', async () => portList);
+    state.answers.push('COM14');
+
+    await runAsCommand(() => src('board/portSelection.js').selectPort(openProject(dir)));
+
+    check('port selection: ports checked again, the mark goes away', presenceChecks.length === 1, presenceChecks.length);
+
+    removeDir(dir);
+};
+
 module.exports = [
     ['connected ports are known', connectedPortsAreKnown],
+    ['port selection checks the ports again', portSelectionChecksAgain],
     ['unreadable registry reports nothing', unreadableRegistryReportsNothing],
     ['status bar marks a missing port', statusBarMarksMissingPort],
     ['upload asks for a missing port', uploadAsksForMissingPort],
