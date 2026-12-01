@@ -15,6 +15,7 @@ const { l10n } = vscode;
 
 const WARNING_BACKGROUND = new vscode.ThemeColor('statusBarItem.warningBackground');
 const TEXT_COLOR = new vscode.ThemeColor('arduinoSot.statusBarForeground');
+const WARNING_TEXT_COLOR = new vscode.ThemeColor('arduinoSot.statusBarWarningForeground');
 const HIGHEST_PRIORITY = 100;
 
 // Every item has its own id and name, so users can hide single items with a right click on the status bar
@@ -134,7 +135,7 @@ const rebuildOnLayoutChange = (change) => {
 const createItems = () => {
     const itemIds = LAYOUTS[getSetting('statusBar')] ?? LAYOUTS.full;
     const side = getSetting('statusBarAlignment') === 'right' ? 'right' : 'left';
-    const textColor = getSetting('statusBarColor') === false ? undefined : TEXT_COLOR;
+    const textColor = getTextColor();
 
     for (const [position, id] of itemIds.entries()) {
         const definition = ITEM_DEFINITIONS[id];
@@ -186,21 +187,26 @@ const showProject = (project) => {
 
     if (summaryItem) {
         summaryItem.tooltip = formatSummaryTooltip(project);
-        summaryItem.backgroundColor = getSummaryBackground(project);
+        summaryItem.backgroundColor = getUsageBackground(project);
     }
 };
 
 const showPortPresence = (project) => {
-    const { port } = project.config;
-    const isMissing = portPresence.isPortMissing(port);
     const portItem = statusBarItems.get('port');
 
     if (!portItem) {
         return;
     }
 
-    portItem.backgroundColor = isMissing ? WARNING_BACKGROUND : undefined;
+    const { port } = project.config;
+    const isMissing = portPresence.isPortMissing(port);
+
+    portItem.color = isMissing ? WARNING_TEXT_COLOR : getTextColor();
     portItem.tooltip = isMissing ? formatMissingPort(port) : ITEM_DEFINITIONS.port.tooltip;
+};
+
+const getTextColor = () => {
+    return getSetting('statusBarColor') === false ? undefined : TEXT_COLOR;
 };
 
 const showUploadMethod = async (project) => {
@@ -218,14 +224,17 @@ const showUploadMethod = async (project) => {
 const getItemTexts = (project) => {
     const boardText = getBoardText(project);
     const portText = project.config.port || l10n.t('Port?');
+    const isPortMissing = portPresence.isPortMissing(project.config.port);
+    const portIcon = isPortMissing ? '$(debug-disconnect)' : '$(plug)';
+    const summaryPortText = isPortMissing ? `$(debug-disconnect) ${portText}` : portText;
     const monitorIcon = monitor.isRunning() ? '$(debug-disconnect)' : '$(terminal)';
     const runningMonitorIcon = monitor.isRunning() ? ' $(debug-disconnect)' : '';
 
     return {
         project: `$(chip) ${project.name}`,
-        summary: `$(chip) ${boardText} · ${portText}${runningMonitorIcon}`,
+        summary: `$(chip) ${boardText} · ${summaryPortText}${runningMonitorIcon}`,
         board: boardText,
-        port: `$(plug) ${portText}`,
+        port: `${portIcon} ${portText}`,
         monitor: `${monitorIcon} ${l10n.t('Monitor')}`,
     };
 };
@@ -303,12 +312,6 @@ const getUsageBackground = (project) => {
     const isAnyCritical = Object.values(lastUsage).some(memoryUsage.isCritical);
 
     return isAnyCritical ? WARNING_BACKGROUND : undefined;
-};
-
-const getSummaryBackground = (project) => {
-    const isPortMissing = portPresence.isPortMissing(project.config.port);
-
-    return isPortMissing ? WARNING_BACKGROUND : getUsageBackground(project);
 };
 
 const formatUsageText = (memoryType, typeUsage) => {

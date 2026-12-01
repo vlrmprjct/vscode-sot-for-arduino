@@ -58,7 +58,9 @@ const statusBarMarksMissingPort = () => {
 
     const portItem = state.statusItems.find((item) => item.command === 'arduinoSot.selectPort');
 
-    check('missing port: warning color', portItem?.backgroundColor?.id === 'statusBarItem.warningBackground');
+    check('missing port: disconnected icon', portItem?.text === '$(debug-disconnect) COM3', portItem?.text);
+    check('missing port: warning color of the theme', portItem?.color?.id === 'arduinoSot.statusBarWarningForeground');
+    check('missing port: no background color', !portItem?.backgroundColor);
     check('missing port: tooltip says so', portItem?.tooltip === 'COM3 is not connected', portItem?.tooltip);
 
     removeDir(dir);
@@ -82,7 +84,11 @@ const uploadAsksForMissingPort = async () => {
 
     const [uploadCall] = uploadCalls;
 
-    check('missing port before the upload: port selection, then upload there', uploadCall?.includes('-p COM14'), uploadCall);
+    check(
+        'missing port before the upload: port selection, then upload there',
+        uploadCall?.includes('-p COM14'),
+        uploadCall,
+    );
 
     removeDir(dir);
 };
