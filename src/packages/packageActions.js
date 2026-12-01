@@ -24,7 +24,7 @@ const updatePackage = (view, pkg) => {
         args: view.source.getInstallArgs(pkg, pkg.update),
         title: l10n.t('Update {0}', pkg.label),
         busyText: l10n.t('updating …'),
-        onSuccess: () => view.markUpdated(pkg),
+        onSuccess: () => view.rememberUpdate(pkg),
     });
 };
 

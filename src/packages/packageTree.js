@@ -37,7 +37,7 @@ const createGroupItems = (view) => {
         ));
     }
 
-    const updatePackages = getUpdatePackages(view);
+    const updatePackages = getPackagesOfGroup(view, packageItems.UPDATES_GROUP_KEY);
 
     if (updatePackages.length > 0) {
         groupItems.push(packageItems.createGroupItem(
@@ -87,17 +87,13 @@ const getPackagesOfGroup = (view, groupKey) => {
     }
 
     if (groupKey === packageItems.UPDATES_GROUP_KEY) {
-        return getUpdatePackages(view);
+        return view.getAllPackages().filter((pkg) => view.isInUpdates(pkg));
     }
 
     const group = view.groups?.find((candidate) => candidate.key === groupKey);
     const packages = group?.items ?? [];
 
-    return packages.filter((pkg) => !view.belongsToUpdates(pkg));
-};
-
-const getUpdatePackages = (view) => {
-    return view.getAllPackages().filter((pkg) => view.belongsToUpdates(pkg));
+    return packages.filter((pkg) => !view.isInUpdates(pkg));
 };
 
 module.exports = {

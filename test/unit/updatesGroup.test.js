@@ -29,7 +29,6 @@ const copyPackage = (pkg) => {
     return { ...pkg };
 };
 
-// The stubbed arduino-cli installs every version except those in failingVersions
 const startBoardView = async ({ failingVersions = [] } = {}) => {
     const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
     const installed = { packages: INSTALLED_PACKAGES.map(copyPackage) };

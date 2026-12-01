@@ -123,8 +123,7 @@ const getRelevanceRank = (pkg, query) => {
     return RANK_DESCRIPTION_ONLY;
 };
 
-// contextValue "<kind>.<state>" controls the buttons (package.json, menus): built-in packages can only be updated.
-// An updated package has the buttons of an installed one.
+// contextValue "<kind>.<state>" controls the buttons (package.json, menus): built-in packages can only be updated
 const getAppearance = (pkg, itemState) => {
     const state = getPackageState(pkg, itemState);
     const look = getStateLook(state, pkg, itemState.busyText);

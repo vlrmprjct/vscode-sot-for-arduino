@@ -145,7 +145,7 @@ class PackageView {
     }
 
     // Updated packages stay in "Updates" until the view is refreshed, so the success stays visible
-    markUpdated(pkg) {
+    rememberUpdate(pkg) {
         this.updatedVersionById.set(pkg.id, pkg.update);
     }
 
@@ -153,7 +153,7 @@ class PackageView {
         return this.updatedVersionById.get(pkg.id) === pkg.version;
     }
 
-    belongsToUpdates(pkg) {
+    isInUpdates(pkg) {
         return Boolean(pkg.update) || this.isUpdated(pkg);
     }
 
