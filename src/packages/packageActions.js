@@ -24,6 +24,7 @@ const updatePackage = (view, pkg) => {
         args: view.source.getInstallArgs(pkg, pkg.update),
         title: l10n.t('Update {0}', pkg.label),
         busyText: l10n.t('updating …'),
+        onSuccess: () => view.markUpdated(pkg),
     });
 };
 
@@ -89,7 +90,7 @@ const updateAllPackages = async (view) => {
 };
 
 
-const runPackageAction = async (view, pkg, { args, title, busyText }) => {
+const runPackageAction = async (view, pkg, { args, title, busyText, onSuccess = () => { } }) => {
     view.setBusy(pkg, busyText);
 
     try {
@@ -100,6 +101,7 @@ const runPackageAction = async (view, pkg, { args, title, busyText }) => {
         const isSuccessful = await cliLock.runExclusively(title, runPackageCli);
 
         requireSuccess(isSuccessful, title);
+        onSuccess();
     } finally {
         await view.reloadInstalledPackages();
         view.clearBusy(pkg);

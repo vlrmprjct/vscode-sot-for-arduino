@@ -23,6 +23,7 @@ class PackageView {
         this.searchResults = null;
         this.searchQuery = '';
         this.busyTextById = new Map();
+        this.updatedVersionById = new Map();
         this.hasLoadedOnce = false;
         this.runningLoad = null;
         this.runningLoadRoot = '';
@@ -48,6 +49,7 @@ class PackageView {
         this.groups = null;
         this.searchResults = null;
         this.hasLoadedOnce = false;
+        this.updatedVersionById.clear();
         this.globalStorage.update(this.catalogDateKey, isCatalogFresh ? Date.now() : 0);
         this.treeView.badge = undefined;
         this.treeChanged.fire();
@@ -60,6 +62,7 @@ class PackageView {
     refreshCatalog() {
         this.globalStorage.update(this.catalogDateKey, 0);
         this.hasLoadedOnce = false;
+        this.updatedVersionById.clear();
 
         return this.loadPackages();
     }
@@ -139,6 +142,19 @@ class PackageView {
 
     getUpdatablePackages() {
         return this.getAllPackages().filter((pkg) => pkg.update);
+    }
+
+    // Updated packages stay in "Updates" until the view is refreshed, so the success stays visible
+    markUpdated(pkg) {
+        this.updatedVersionById.set(pkg.id, pkg.update);
+    }
+
+    isUpdated(pkg) {
+        return this.updatedVersionById.get(pkg.id) === pkg.version;
+    }
+
+    belongsToUpdates(pkg) {
+        return Boolean(pkg.update) || this.isUpdated(pkg);
     }
 
     findInstalledPackage(id) {

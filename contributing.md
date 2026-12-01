@@ -164,7 +164,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |
-| `src/packages/packageTree.js` | tree of a package view: search hits, groups, packages |
+| `src/packages/packageTree.js` | tree of a package view: search hits, updates, groups, packages |
 | `src/packages/packageActions.js` | install, update, remove, pick version, update all |
 | `src/packages/boardSource.js` | data source board packages |
 | `src/packages/librarySource.js` | data source libraries |

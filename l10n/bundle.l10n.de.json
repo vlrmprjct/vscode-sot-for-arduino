@@ -40,6 +40,8 @@
     "e.g. bounce, ssd1306, neopixel": "z. B. bounce, ssd1306, neopixel",
     "Built-in": "Mitgeliefert",
     "{0} updates": "{0} Updates",
+    "Updates": "Updates",
+    "updated to {0}": "aktualisiert auf {0}",
     "Search {0}": "{0} suchen",
     "Install {0}": "{0} installieren",
     "installing …": "wird installiert …",
