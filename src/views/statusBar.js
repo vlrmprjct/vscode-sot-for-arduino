@@ -6,6 +6,7 @@ const boardData = require('../board/boardData');
 const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const memoryUsage = require('../build/memoryUsage');
+const portWatcher = require('../board/portWatcher');
 const projectChanges = require('./projectChanges');
 const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
 const { getSetting, isSettingChanged } = require('../common/settings');
@@ -14,6 +15,7 @@ const { l10n } = vscode;
 
 const WARNING_BACKGROUND = new vscode.ThemeColor('statusBarItem.warningBackground');
 const TEXT_COLOR = new vscode.ThemeColor('arduinoSot.statusBarForeground');
+const WARNING_TEXT_COLOR = new vscode.ThemeColor('arduinoSot.statusBarWarningForeground');
 const HIGHEST_PRIORITY = 100;
 
 // Every item has its own id and name, so users can hide single items with a right click on the status bar
@@ -111,6 +113,7 @@ const refreshStatusBar = () => {
     }
 
     showProject(project);
+    showPortPresence(project);
     setStatusBarVisible(true);
     showUsage(project);
     showUploadMethod(project);
@@ -132,7 +135,7 @@ const rebuildOnLayoutChange = (change) => {
 const createItems = () => {
     const itemIds = LAYOUTS[getSetting('statusBar')] ?? LAYOUTS.full;
     const side = getSetting('statusBarAlignment') === 'right' ? 'right' : 'left';
-    const textColor = getSetting('statusBarColor') === false ? undefined : TEXT_COLOR;
+    const textColor = getTextColor();
 
     for (const [position, id] of itemIds.entries()) {
         const definition = ITEM_DEFINITIONS[id];
@@ -188,6 +191,24 @@ const showProject = (project) => {
     }
 };
 
+const showPortPresence = (project) => {
+    const portItem = statusBarItems.get('port');
+
+    if (!portItem) {
+        return;
+    }
+
+    const { port } = project.config;
+    const isMissing = portWatcher.isPortMissing(port);
+
+    portItem.color = isMissing ? WARNING_TEXT_COLOR : getTextColor();
+    portItem.tooltip = isMissing ? formatMissingPort(port) : ITEM_DEFINITIONS.port.tooltip;
+};
+
+const getTextColor = () => {
+    return getSetting('statusBarColor') === false ? undefined : TEXT_COLOR;
+};
+
 const showUploadMethod = async (project) => {
     const { tooltip, key } = ITEM_DEFINITIONS.upload;
     const usesProgrammer = Boolean(project.config.board) && await uploadMethod.needsProgrammerForUpload(project);
@@ -203,14 +224,17 @@ const showUploadMethod = async (project) => {
 const getItemTexts = (project) => {
     const boardText = getBoardText(project);
     const portText = project.config.port || l10n.t('Port?');
+    const isPortMissing = portWatcher.isPortMissing(project.config.port);
+    const portIcon = isPortMissing ? '$(debug-disconnect)' : '$(plug)';
+    const summaryPortText = isPortMissing ? `$(debug-disconnect) ${portText}` : portText;
     const monitorIcon = monitor.isRunning() ? '$(debug-disconnect)' : '$(terminal)';
     const runningMonitorIcon = monitor.isRunning() ? ' $(debug-disconnect)' : '';
 
     return {
         project: `$(chip) ${project.name}`,
-        summary: `$(chip) ${boardText} · ${portText}${runningMonitorIcon}`,
+        summary: `$(chip) ${boardText} · ${summaryPortText}${runningMonitorIcon}`,
         board: boardText,
-        port: `$(plug) ${portText}`,
+        port: `${portIcon} ${portText}`,
         monitor: `${monitorIcon} ${l10n.t('Monitor')}`,
     };
 };
@@ -230,7 +254,7 @@ const formatSummaryTooltip = (project) => {
     const lines = [
         project.name,
         `${l10n.t('Board')}: ${getBoardText(project)}`,
-        `${l10n.t('Port')}: ${project.config.port || l10n.t('Port?')}`,
+        `${l10n.t('Port')}: ${formatPortState(project)}`,
         `${l10n.t('Monitor')}: ${monitor.formatMonitorState(project)}`,
         ...usageLines,
         '',
@@ -238,6 +262,20 @@ const formatSummaryTooltip = (project) => {
     ];
 
     return lines.join('\n');
+};
+
+const formatPortState = (project) => {
+    const { port } = project.config;
+
+    if (portWatcher.isPortMissing(port)) {
+        return formatMissingPort(port);
+    }
+
+    return port || l10n.t('Port?');
+};
+
+const formatMissingPort = (port) => {
+    return l10n.t('{0} is not connected', port);
 };
 
 const showUsage = (project) => {

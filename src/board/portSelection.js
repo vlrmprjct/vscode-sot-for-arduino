@@ -2,12 +2,16 @@
 
 const vscode = require('vscode');
 const boardData = require('./boardData');
+const portWatcher = require('./portWatcher');
 const { showLiveQuickPick } = require('../common/quickPick');
 
 const { l10n } = vscode;
 
 
+// After a crash the watcher starts again here, not in a loop
 const selectPort = async (project) => {
+    portWatcher.start();
+
     const choice = await showLiveQuickPick({
         title: l10n.t('{0}: Port', project.name),
         items: createPortItems(boardData.getLastDetectedPorts(), project),
