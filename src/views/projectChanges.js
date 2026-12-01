@@ -5,7 +5,7 @@ const projects = require('../project/projects');
 const { CONFIG_GLOB } = require('../project/project');
 const boardData = require('../board/boardData');
 const monitor = require('../monitor/monitor');
-const portPresence = require('../board/portPresence');
+const portWatcher = require('../board/portWatcher');
 
 const projectChanged = new vscode.EventEmitter();
 
@@ -22,24 +22,13 @@ const watchForChanges = (context) => {
         vscode.window.onDidChangeActiveTextEditor(switchActiveProject),
         monitor.onDidChange(notifyChange),
         boardData.onDidChangeBoardNames(notifyChange),
-        portPresence.onDidChange(notifyChange),
-        vscode.window.onDidChangeWindowState(updatePortsOnFocus),
+        portWatcher.onDidChange(notifyChange),
     );
-
-    portPresence.updatePresentPorts();
 };
 
 const switchActiveProject = () => {
     projects.rememberActiveProject();
     notifyChange();
-    portPresence.updatePresentPorts();
-};
-
-// Plugging in a board usually happens outside VS Code, the check runs on the way back instead of a timer
-const updatePortsOnFocus = (windowState) => {
-    if (windowState.focused) {
-        portPresence.updatePresentPorts();
-    }
 };
 
 const notifyChange = () => {

@@ -8,7 +8,7 @@ const cliLock = require('../cli/cliLock');
 const boardData = require('../board/boardData');
 const boardSelection = require('../board/boardSelection');
 const portSelection = require('../board/portSelection');
-const portPresence = require('../board/portPresence');
+const portWatcher = require('../board/portWatcher');
 const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const intellisense = require('./intellisense');
@@ -138,10 +138,7 @@ const createCompileArgs = (project, { port, programmerId }) => {
 
 const selectPortIfMissing = async (project) => {
     const { port: savedPort } = project.config;
-
-    await portPresence.updatePresentPorts();
-
-    const isConnected = Boolean(savedPort) && !portPresence.isPortMissing(savedPort);
+    const isConnected = Boolean(savedPort) && !portWatcher.isPortMissing(savedPort);
 
     if (isConnected) {
         return savedPort;

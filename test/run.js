@@ -72,7 +72,7 @@ const runTestFile = async (testFile) => {
 
         resetState();
         restartExtension();
-        ignorePortPresence();
+        ignorePortWatcher();
 
         try {
             await runWithTimeLimit(test);
@@ -86,8 +86,12 @@ const runTestFile = async (testFile) => {
 };
 
 // The ports of the test machine would decide whether a test port like COM3 counts as connected
-const ignorePortPresence = () => {
-    stub(src('board/portPresence.js'), 'updatePresentPorts', async () => { });
+const ignorePortWatcher = () => {
+    const portWatcher = src('board/portWatcher.js');
+
+    stub(portWatcher, 'start', () => { });
+    stub(portWatcher, 'restart', () => { });
+    stub(portWatcher, 'runPaused', (task) => task());
 };
 
 const removeTempDirsOfTest = () => {

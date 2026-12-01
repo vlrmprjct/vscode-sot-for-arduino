@@ -6,7 +6,7 @@ const boardData = require('../board/boardData');
 const uploadMethod = require('../board/uploadMethod');
 const monitor = require('../monitor/monitor');
 const memoryUsage = require('../build/memoryUsage');
-const portPresence = require('../board/portPresence');
+const portWatcher = require('../board/portWatcher');
 const projectChanges = require('./projectChanges');
 const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
 const { getSetting, isSettingChanged } = require('../common/settings');
@@ -199,7 +199,7 @@ const showPortPresence = (project) => {
     }
 
     const { port } = project.config;
-    const isMissing = portPresence.isPortMissing(port);
+    const isMissing = portWatcher.isPortMissing(port);
 
     portItem.color = isMissing ? WARNING_TEXT_COLOR : getTextColor();
     portItem.tooltip = isMissing ? formatMissingPort(port) : ITEM_DEFINITIONS.port.tooltip;
@@ -224,7 +224,7 @@ const showUploadMethod = async (project) => {
 const getItemTexts = (project) => {
     const boardText = getBoardText(project);
     const portText = project.config.port || l10n.t('Port?');
-    const isPortMissing = portPresence.isPortMissing(project.config.port);
+    const isPortMissing = portWatcher.isPortMissing(project.config.port);
     const portIcon = isPortMissing ? '$(debug-disconnect)' : '$(plug)';
     const summaryPortText = isPortMissing ? `$(debug-disconnect) ${portText}` : portText;
     const monitorIcon = monitor.isRunning() ? '$(debug-disconnect)' : '$(terminal)';
@@ -267,7 +267,7 @@ const formatSummaryTooltip = (project) => {
 const formatPortState = (project) => {
     const { port } = project.config;
 
-    if (portPresence.isPortMissing(port)) {
+    if (portWatcher.isPortMissing(port)) {
         return formatMissingPort(port);
     }
 

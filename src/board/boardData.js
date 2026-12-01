@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const cli = require('../cli/cli');
+const portWatcher = require('./portWatcher');
 const { showNotificationProgress } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -109,10 +110,17 @@ const loadAllBoards = async () => {
 };
 
 const getLastDetectedPorts = () => {
-    return lastDetectedPorts;
+    return portWatcher.getPorts() ?? lastDetectedPorts;
 };
 
+// Only while the watcher has no answer yet the discoveries have to run once more
 const detectPorts = async () => {
+    const watchedPorts = portWatcher.getPorts();
+
+    if (watchedPorts) {
+        return watchedPorts;
+    }
+
     const boardList = await cli.runJson([
         'board',
         'list',

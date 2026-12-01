@@ -149,7 +149,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/ide/importFilter.js` | what an import copies: no work folders, skip installed board packages and libraries |
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
 | `src/board/portSelection.js` | select the port, with port type and USB id |
-| `src/board/portPresence.js` | is the saved port connected: serial ports of the system, without arduino-cli |
+| `src/board/portWatcher.js` | connected ports via `arduino-cli board list --watch`: status bar mark and port list |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
 | `src/build/build.js` | compile, upload, pre-/postbuild, burn bootloader |
