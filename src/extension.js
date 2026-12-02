@@ -108,9 +108,8 @@ const registerListeners = (context) => {
         vscode.window.onDidCloseTerminal(monitor.forgetClosedTerminal),
         vscode.workspace.onDidChangeConfiguration(applyConfigurationChange),
         sotSetup.onDidSetup(reloadBoardNames),
-        sotSetup.onDidSetup(portWatcher.start),
+        sotSetup.onDidSetup(projectChanges.updatePortWatcher),
     );
-    portWatcher.start();
 };
 
 
@@ -174,7 +173,8 @@ const openCliTerminal = () => {
 const applyConfigurationChange = (change) => {
     if (isSettingChanged(change, 'root')) {
         reloadBoardNames();
-        portWatcher.restart();
+        portWatcher.stop();
+        projectChanges.updatePortWatcher();
         arduinoIde.updateIdeMenus();
     }
 

@@ -193,6 +193,9 @@ const vscode = {
                 append: () => { },
                 appendLine: () => { },
                 debug: () => { },
+                warn: (text) => {
+                    state.logWarnings.push(text);
+                },
                 show: () => { },
                 clear: () => { },
                 dispose: () => { },
@@ -225,7 +228,10 @@ const vscode = {
             state.openedFiles.push(uri.fsPath);
         },
         setStatusBarMessage: subscribeNowhere,
-        onDidChangeActiveTextEditor: subscribeNowhere,
+        onDidChangeActiveTextEditor: (listener) => {
+            state.editorListeners.push(listener);
+            return createDisposable();
+        },
         onDidCloseTerminal: subscribeNowhere,
         get activeTextEditor() {
             return createEditor(state.activeFile);
