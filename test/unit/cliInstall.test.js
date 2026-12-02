@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const childProcess = require('child_process');
 const util = require('util');
-const { state, stub, check, src } = require('../support/toolkit');
+const { state, stub, check, src, restartExtension } = require('../support/toolkit');
 const { createTempDir, removeDir } = require('../support/helpers');
 
 const WINDOWS_DIR = process.env.SystemRoot || 'C:\\Windows';
@@ -82,6 +82,8 @@ const queriesAreTracked = async () => {
             callback(null, { stdout: '{}' });
         }, 50);
     });
+    // cli.js keeps the execFile it found when loaded, the test runner loads it before the test
+    restartExtension();
 
     const cli = src('cli/cli.js');
     const runningQuery = cli.runJson(['board']);
@@ -128,6 +130,7 @@ const queryTimeLimit = async () => {
         timers.push(callback);
         return {};
     });
+    restartExtension();
 
     const boardListArgs = [
         'board',

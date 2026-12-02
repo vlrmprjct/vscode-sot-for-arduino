@@ -2,18 +2,21 @@
 
 const vscode = require('vscode');
 const boardData = require('./boardData');
-const serialPorts = require('./serialPorts');
+const portWatcher = require('./portWatcher');
 const { showLiveQuickPick } = require('../common/quickPick');
 
 const { l10n } = vscode;
 
 
+// After a crash the watcher starts again here, not in a loop
 const selectPort = async (project) => {
+    portWatcher.setProjectActive(true);
+
     const choice = await showLiveQuickPick({
         title: l10n.t('{0}: Port', project.name),
         items: createPortItems(boardData.getLastDetectedPorts(), project),
         loadItems: async () => {
-            const ports = await loadPorts();
+            const ports = await boardData.detectPorts();
 
             return createPortItems(ports, project);
         },
@@ -27,12 +30,6 @@ const selectPort = async (project) => {
     project.update({ port });
 
     return port;
-};
-
-const loadPorts = async () => {
-    const foundPorts = await serialPorts.loadSerialPorts();
-
-    return foundPorts ?? boardData.detectPorts();
 };
 
 const createPortItems = (ports, project) => {
@@ -50,11 +47,8 @@ const createPortItem = (detectedPort, project) => {
     };
 };
 
-// Only arduino-cli knows which board belongs to a port, the names of its last search are kept
 const formatBoardNames = (detectedPort) => {
-    const { address } = detectedPort.port;
-    const lastSearchResult = boardData.getLastDetectedPorts().find((lastPort) => lastPort.port.address === address);
-    const matchingBoards = detectedPort.matching_boards ?? lastSearchResult?.matching_boards ?? [];
+    const matchingBoards = detectedPort.matching_boards ?? [];
 
     return matchingBoards.map((board) => board.name).join(', ');
 };

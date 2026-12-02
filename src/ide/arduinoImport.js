@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
+const portWatcher = require('../board/portWatcher');
 const arduinoIde = require('./arduinoIde');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
@@ -56,7 +57,9 @@ const importEverythingFromIde = async (ide) => {
 const copyAndReload = async (importKind, sourceDir) => {
     const targetDir = importKind.getTargetDir();
 
-    await cliLock.runExclusively(importKind.title, () => copyWithProgress(importKind, sourceDir, targetDir));
+    const copyPackages = () => copyWithProgress(importKind, sourceDir, targetDir);
+
+    await cliLock.runExclusively(importKind.title, () => portWatcher.runPaused(copyPackages));
     packagesImported.fire(importKind.viewKey);
 };
 

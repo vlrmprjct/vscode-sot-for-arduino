@@ -11,6 +11,7 @@ const { OutputFilter } = require('./outputFilter');
 const { ProgressMessage } = require('./progressMessage');
 const cliLock = require('./cliLock');
 const cliProcess = require('./cliProcess');
+const { logRun, logStart } = require('./cliLog');
 
 const { l10n } = vscode;
 
@@ -24,6 +25,8 @@ const QUERY_TIMEOUT_MINUTES = 3;
 const output = vscode.window.createOutputChannel('SoT for Arduino');
 const runningQueries = new Set();
 const timedOutQueries = new WeakSet();
+
+let queryDelay = Promise.resolve();
 
 
 const getRoot = () => {
@@ -66,6 +69,8 @@ const runJson = async (args, cwd) => {
         'json',
     ];
 
+    await queryDelay;
+
     if (cliLock.isBackgroundTaskRunning()) {
         await cliLock.waitForBackgroundTask();
     }
@@ -92,7 +97,7 @@ const runCommand = async (args, cwd) => {
     runningQueries.add(query);
 
     try {
-        const { stdout } = await query;
+        const { stdout } = await logRun(args, query);
 
         return stdout;
     } catch (error) {
@@ -113,7 +118,16 @@ const describeCliError = (error, args, isTimedOut) => {
     return message.trim();
 };
 
+// Every arduino-cli start loads all installed platforms, queries at the same time delay the first port report.
+// Measured with ESP32 and RP2040 installed: 5 s alone, up to 28 s together with the catalog queries.
+const delayQueriesUntil = (promise) => {
+    queryDelay = promise;
+};
+
+// Delayed queries continue first, they wait on the same promise and are then counted as running
 const waitForQueries = async () => {
+    await queryDelay;
+
     while (runningQueries.size > 0) {
         await Promise.allSettled(runningQueries);
     }
@@ -141,6 +155,8 @@ const runWithProgress = (args, { cwd, title, extraEnv = {}, onOutput = () => { }
 };
 
 const spawnCli = (args) => {
+    logStart(args);
+
     return cliProcess.spawnTextProcess(getDirs().cli, withConfig(args), {
         env: getCliEnv(),
         windowsHide: true,
@@ -194,13 +210,15 @@ const runCliWithProgress = async (run) => {
     };
 
     try {
-        return await cliProcess.runProcess({
+        const cliRun = cliProcess.runProcess({
             command: getDirs().cli,
             args: withConfig(args),
             options: processOptions,
             onText: appendOutput,
             cancellationToken,
         });
+
+        return await logRun(args, cliRun);
     } catch (error) {
         removePartialExtractionsAfterCancel(args, error);
         throw error;
@@ -242,6 +260,7 @@ module.exports = {
     runJson,
     runCommand,
     waitForQueries,
+    delayQueriesUntil,
     runWithProgress,
     spawnCli,
     stopProcess: cliProcess.stopProcess,

@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
+const portWatcher = require('../board/portWatcher');
 const { confirmOrCancel, requireSuccess } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 
@@ -24,6 +25,7 @@ const updatePackage = (view, pkg) => {
         args: view.source.getInstallArgs(pkg, pkg.update),
         title: l10n.t('Update {0}', pkg.label),
         busyText: l10n.t('updating …'),
+        onSuccess: () => view.rememberUpdate(pkg),
     });
 };
 
@@ -89,7 +91,7 @@ const updateAllPackages = async (view) => {
 };
 
 
-const runPackageAction = async (view, pkg, { args, title, busyText }) => {
+const runPackageAction = async (view, pkg, { args, title, busyText, onSuccess = () => { } }) => {
     view.setBusy(pkg, busyText);
 
     try {
@@ -97,9 +99,10 @@ const runPackageAction = async (view, pkg, { args, title, busyText }) => {
             return view.showProgress(() => cli.runWithProgress(args, { title }));
         };
 
-        const isSuccessful = await cliLock.runExclusively(title, runPackageCli);
+        const isSuccessful = await cliLock.runExclusively(title, () => portWatcher.runPaused(runPackageCli));
 
         requireSuccess(isSuccessful, title);
+        onSuccess();
     } finally {
         await view.reloadInstalledPackages();
         view.clearBusy(pkg);

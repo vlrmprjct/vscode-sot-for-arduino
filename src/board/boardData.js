@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const cli = require('../cli/cli');
+const portWatcher = require('./portWatcher');
 const { showNotificationProgress } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -109,10 +110,17 @@ const loadAllBoards = async () => {
 };
 
 const getLastDetectedPorts = () => {
-    return lastDetectedPorts;
+    return portWatcher.getPorts() ?? lastDetectedPorts;
 };
 
+// Without a running watcher (no project, installation) the discoveries have to run once
 const detectPorts = async () => {
+    const watchedPorts = await portWatcher.loadPorts();
+
+    if (watchedPorts) {
+        return watchedPorts;
+    }
+
     const boardList = await cli.runJson([
         'board',
         'list',

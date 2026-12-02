@@ -3,7 +3,7 @@
     "displayName": "%displayName%",
     "description": "%description%",
     "icon": "media/icon.png",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "publisher": "vlrm",
     "author": {
         "name": "Thomas",
@@ -407,6 +407,16 @@
                     "highContrast": "statusBar.foreground",
                     "highContrastLight": "statusBar.foreground"
                 }
+            },
+            {
+                "id": "arduinoSot.statusBarWarningForeground",
+                "description": "%color.statusBarWarningForeground%",
+                "defaults": {
+                    "dark": "editorWarning.foreground",
+                    "light": "editorWarning.foreground",
+                    "highContrast": "editorWarning.foreground",
+                    "highContrastLight": "editorWarning.foreground"
+                }
             }
         ],
         "keybindings": [
@@ -439,11 +449,6 @@
                     "command": "arduinoSot.monitor",
                     "when": "view == arduinoSot.project && arduinoSot.hasProject",
                     "group": "navigation@3"
-                },
-                {
-                    "command": "arduinoSot.core.updateAll",
-                    "when": "view == arduinoSot.boards && arduinoSot.core.hasUpdates",
-                    "group": "navigation@0"
                 },
                 {
                     "command": "arduinoSot.core.search",
@@ -496,11 +501,6 @@
                     "group": "more@4"
                 },
                 {
-                    "command": "arduinoSot.lib.updateAll",
-                    "when": "view == arduinoSot.libraries && arduinoSot.lib.hasUpdates",
-                    "group": "navigation@0"
-                },
-                {
                     "command": "arduinoSot.lib.search",
                     "when": "view == arduinoSot.libraries",
                     "group": "navigation@1"
@@ -512,6 +512,16 @@
                 }
             ],
             "view/item/context": [
+                {
+                    "command": "arduinoSot.core.updateAll",
+                    "when": "view == arduinoSot.boards && viewItem == updates && arduinoSot.core.hasUpdates",
+                    "group": "inline"
+                },
+                {
+                    "command": "arduinoSot.lib.updateAll",
+                    "when": "view == arduinoSot.libraries && viewItem == updates && arduinoSot.lib.hasUpdates",
+                    "group": "inline"
+                },
                 {
                     "command": "arduinoSot.baudrate",
                     "when": "view == arduinoSot.project && viewItem == monitor",
@@ -582,6 +592,50 @@
                 {
                     "command": "arduinoSot.boardOption",
                     "when": "false"
+                },
+                {
+                    "command": "arduinoSot.compile",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.upload",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.uploadProgrammer",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.burnBootloader",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.monitor",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.baudrate",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.selectBoard",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.selectPort",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.boardOptions",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.selectProgrammer",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.projectMenu",
+                    "when": "arduinoSot.isArduinoWorkspace"
                 },
                 {
                     "command": "arduinoSot.importBoardPackages",

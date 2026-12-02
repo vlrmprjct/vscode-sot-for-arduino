@@ -5,7 +5,7 @@ require('./support/vscodeMock');
 
 const fs = require('fs');
 const path = require('path');
-const { check, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
+const { check, stub, src, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
 const { removeTempDirs } = require('./support/helpers');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
@@ -15,7 +15,10 @@ const TEST_TIME_LIMIT_MILLISECONDS = 3 * 60 * 1000;
 const SUITES = {
     style: () => [STYLE_TEST],
     unit: () => findTestFiles(UNIT_DIR).filter((file) => file !== STYLE_TEST),
-    cli: () => [path.join(__dirname, 'integration', 'cli.test.js')],
+    cli: () => [
+        path.join(__dirname, 'integration', 'cli.test.js'),
+        path.join(__dirname, 'integration', 'portWatcher.test.js'),
+    ],
     projects: () => [path.join(__dirname, 'integration', 'projects.test.js')],
     firststart: () => [path.join(__dirname, 'integration', 'firststart.test.js')],
 };
@@ -72,6 +75,7 @@ const runTestFile = async (testFile) => {
 
         resetState();
         restartExtension();
+        ignorePortWatcher();
 
         try {
             await runWithTimeLimit(test);
@@ -82,6 +86,14 @@ const runTestFile = async (testFile) => {
             removeTempDirsOfTest();
         }
     }
+};
+
+// The ports of the test machine would decide whether a test port like COM3 counts as connected
+const ignorePortWatcher = () => {
+    const portWatcher = src('board/portWatcher.js');
+
+    stub(portWatcher, 'setProjectActive', () => { });
+    stub(portWatcher, 'runPaused', (task) => task());
 };
 
 const removeTempDirsOfTest = () => {

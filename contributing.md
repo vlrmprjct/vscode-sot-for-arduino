@@ -125,6 +125,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/common/versions.js` | version comparison |
 | `src/cli/cli.js` | run arduino-cli: paths, environment, JSON with time limit, progress, shell commands |
 | `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
+| `src/cli/cliLog.js` | every arduino-cli call with its duration in the log channel, shown with log level Debug |
 | `src/cli/cliLock.js` | lock against parallel arduino-cli tasks, background tasks give way, waiting is shown |
 | `src/cli/outputFilter.js` | filter the output line by line (`buildOutput: detailed`) |
 | `src/cli/progressMessage.js` | progress notification: last output line and elapsed time |
@@ -148,7 +149,8 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/ide/importFilter.js` | what an import copies: no work folders, skip installed board packages and libraries |
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
 | `src/board/portSelection.js` | select the port, with port type and USB id |
-| `src/board/serialPorts.js` | serial ports straight from the `serial-discovery` tool, without the arduino-cli start-up |
+| `src/board/portWatcher.js` | connected ports via `arduino-cli board list --watch`: status bar mark and port list |
+| `src/board/watchOutput.js` | reads the watcher output: port reports and the debug log line that the discoveries run |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
 | `src/build/build.js` | compile, upload, pre-/postbuild, burn bootloader |
@@ -164,7 +166,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |
-| `src/packages/packageTree.js` | tree of a package view: search hits, groups, packages |
+| `src/packages/packageTree.js` | tree of a package view: search hits, updates, groups, packages |
 | `src/packages/packageActions.js` | install, update, remove, pick version, update all |
 | `src/packages/boardSource.js` | data source board packages |
 | `src/packages/librarySource.js` | data source libraries |

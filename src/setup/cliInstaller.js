@@ -7,6 +7,7 @@ const path = require('path');
 const util = require('util');
 const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
+const portWatcher = require('../board/portWatcher');
 const monitor = require('../monitor/monitor');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 const { createCommandHandler, showNotificationProgress } = require('../common/commandFlow');
@@ -191,7 +192,10 @@ const downloadCli = async (progress, version, installedVersion) => {
         };
 
         await execFile(TAR_PATH, extractArgs, extractOptions);
-        await cliLock.runExclusively(l10n.t('Update arduino-cli'), () => replaceCli(newCliFile));
+
+        const replaceWhilePaused = () => portWatcher.runPaused(() => replaceCli(newCliFile));
+
+        await cliLock.runExclusively(l10n.t('Update arduino-cli'), replaceWhilePaused);
     } finally {
         fs.rmSync(extractDir, {
             recursive: true,

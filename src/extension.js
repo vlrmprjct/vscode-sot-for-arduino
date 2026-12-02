@@ -14,6 +14,7 @@ const arduinoWorkspace = require('./project/arduinoWorkspace');
 const boardData = require('./board/boardData');
 const boardSelection = require('./board/boardSelection');
 const portSelection = require('./board/portSelection');
+const portWatcher = require('./board/portWatcher');
 const monitor = require('./monitor/monitor');
 const statusBar = require('./views/statusBar');
 const projectView = require('./views/projectView');
@@ -103,9 +104,11 @@ const registerListeners = (context) => {
         // The monitor process ends with the extension, otherwise the port stays busy after a reload
         { dispose: monitor.closeMonitor },
         { dispose: problems.disposeProblems },
+        { dispose: portWatcher.stop },
         vscode.window.onDidCloseTerminal(monitor.forgetClosedTerminal),
         vscode.workspace.onDidChangeConfiguration(applyConfigurationChange),
         sotSetup.onDidSetup(reloadBoardNames),
+        sotSetup.onDidSetup(projectChanges.updatePortWatcher),
     );
 };
 
@@ -170,6 +173,8 @@ const openCliTerminal = () => {
 const applyConfigurationChange = (change) => {
     if (isSettingChanged(change, 'root')) {
         reloadBoardNames();
+        portWatcher.stop();
+        projectChanges.updatePortWatcher();
         arduinoIde.updateIdeMenus();
     }
 
