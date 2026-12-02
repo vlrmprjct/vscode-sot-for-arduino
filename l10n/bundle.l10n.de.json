@@ -100,7 +100,6 @@
     "Select port": "Port wählen",
     "{0} is not connected": "{0} ist nicht verbunden",
     "Serial monitor on/off": "Serieller Monitor ein/aus",
-    "Port?": "Port?",
     "Monitor": "Monitor",
     "Sketch \"{0}\" not found ({1}).": "Sketch „{0}“ nicht gefunden ({1}).",
     "{0} failed, see output.": "{0} fehlgeschlagen, siehe Ausgabe.",

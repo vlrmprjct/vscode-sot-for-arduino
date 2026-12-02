@@ -44,7 +44,7 @@ const notifyProjectChange = () => {
 
 // The watcher needs about 100 MB, it runs only while a project is active
 const updatePortWatcher = () => {
-    portWatcher.watchPorts(projects.hasActiveProject());
+    portWatcher.setProjectActive(projects.hasActiveProject());
 };
 
 module.exports = {

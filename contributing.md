@@ -150,6 +150,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/board/boardData.js` | board names, details, options and ports from arduino-cli (cached) |
 | `src/board/portSelection.js` | select the port, with port type and USB id |
 | `src/board/portWatcher.js` | connected ports via `arduino-cli board list --watch`: status bar mark and port list |
+| `src/board/watchOutput.js` | reads the watcher output: port reports and the debug log line that the discoveries run |
 | `src/board/boardSelection.js` | select board, port, options and programmer |
 | `src/board/uploadMethod.js` | board without bootloader: Upload uses the programmer |
 | `src/build/build.js` | compile, upload, pre-/postbuild, burn bootloader |
