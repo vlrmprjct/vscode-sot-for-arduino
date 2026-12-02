@@ -82,6 +82,25 @@ const manifestIsConsistent = () => {
     check('every %key% of package.json is in package.nls.json', hasAllKeys, `${placeholderKeys.length} keys`);
 };
 
+// Without an Arduino folder these commands could only answer with a hint
+const projectCommandsNeedArduinoWorkspace = () => {
+    const manifest = readExtensionJson('package.json');
+    const extensionSource = fs.readFileSync(path.join(EXTENSION_DIR, 'src', 'extension.js'), 'utf8');
+    const projectCommands = [...extensionSource.matchAll(/^ {8}(?<name>\w+): withProject\(/gm)];
+    const hiddenOutsideWorkspace = new Set(manifest.contributes.menus.commandPalette
+        .filter((entry) => entry.when === 'false' || entry.when === 'arduinoSot.isArduinoWorkspace')
+        .map((entry) => entry.command));
+    const alwaysShown = projectCommands
+        .map((match) => `arduinoSot.${match.groups.name}`)
+        .filter((command) => !hiddenOutsideWorkspace.has(command));
+
+    check(
+        'project commands: in the command palette only in an Arduino workspace',
+        projectCommands.length > 0 && alwaysShown.length === 0,
+        alwaysShown.join(', ') || projectCommands.length,
+    );
+};
+
 const everythingIsTranslated = () => {
     const englishKeys = Object.keys(readExtensionJson('package.nls.json'));
     const germanKeys = Object.keys(readExtensionJson('package.nls.de.json'));
@@ -116,6 +135,7 @@ const everythingIsTranslated = () => {
 module.exports = [
     ['activation', everyCommandIsRegistered],
     ['package.json', manifestIsConsistent],
+    ['project commands in the command palette', projectCommandsNeedArduinoWorkspace],
     ['translations', everythingIsTranslated],
     ['structure table', structureListsEverySourceFile],
 ];

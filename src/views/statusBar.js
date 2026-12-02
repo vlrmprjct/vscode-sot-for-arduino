@@ -223,10 +223,12 @@ const showUploadMethod = async (project) => {
 
 const getItemTexts = (project) => {
     const boardText = getBoardText(project);
-    const portText = project.config.port || l10n.t('Port?');
-    const isPortMissing = portWatcher.isPortMissing(project.config.port);
-    const portIcon = isPortMissing ? '$(debug-disconnect)' : '$(plug)';
-    const summaryPortText = isPortMissing ? `$(debug-disconnect) ${portText}` : portText;
+    const { port } = project.config;
+    const portText = port || l10n.t('Select port');
+    // Without a saved port the plug would look like a connection, the warning color stays for a missing one
+    const isWithoutConnection = !port || portWatcher.isPortMissing(port);
+    const portIcon = isWithoutConnection ? '$(debug-disconnect)' : '$(plug)';
+    const summaryPortText = isWithoutConnection ? `$(debug-disconnect) ${portText}` : portText;
     const monitorIcon = monitor.isRunning() ? '$(debug-disconnect)' : '$(terminal)';
     const runningMonitorIcon = monitor.isRunning() ? ' $(debug-disconnect)' : '';
 
@@ -271,7 +273,7 @@ const formatPortState = (project) => {
         return formatMissingPort(port);
     }
 
-    return port || l10n.t('Port?');
+    return port || l10n.t('not selected');
 };
 
 const formatMissingPort = (port) => {

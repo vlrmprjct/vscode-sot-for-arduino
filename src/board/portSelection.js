@@ -10,7 +10,7 @@ const { l10n } = vscode;
 
 // After a crash the watcher starts again here, not in a loop
 const selectPort = async (project) => {
-    portWatcher.start();
+    portWatcher.setProjectActive(true);
 
     const choice = await showLiveQuickPick({
         title: l10n.t('{0}: Port', project.name),

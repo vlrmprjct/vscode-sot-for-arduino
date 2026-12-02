@@ -17,26 +17,39 @@ const watchForChanges = (context) => {
         projectChanged,
         configWatcher,
         configWatcher.onDidChange(notifyChange),
-        configWatcher.onDidCreate(notifyChange),
-        configWatcher.onDidDelete(notifyChange),
+        configWatcher.onDidCreate(notifyProjectChange),
+        configWatcher.onDidDelete(notifyProjectChange),
         vscode.window.onDidChangeActiveTextEditor(switchActiveProject),
         monitor.onDidChange(notifyChange),
         boardData.onDidChangeBoardNames(notifyChange),
         portWatcher.onDidChange(notifyChange),
     );
+
+    updatePortWatcher();
 };
 
 const switchActiveProject = () => {
     projects.rememberActiveProject();
-    notifyChange();
+    notifyProjectChange();
 };
 
 const notifyChange = () => {
     projectChanged.fire();
 };
 
+const notifyProjectChange = () => {
+    updatePortWatcher();
+    notifyChange();
+};
+
+// The watcher needs about 100 MB, it runs only while a project is active
+const updatePortWatcher = () => {
+    portWatcher.setProjectActive(projects.hasActiveProject());
+};
+
 module.exports = {
     onDidChange: projectChanged.event,
     notifyChange,
+    updatePortWatcher,
     watchForChanges,
 };

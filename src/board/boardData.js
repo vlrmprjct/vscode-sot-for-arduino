@@ -113,9 +113,9 @@ const getLastDetectedPorts = () => {
     return portWatcher.getPorts() ?? lastDetectedPorts;
 };
 
-// Only while the watcher has no answer yet the discoveries have to run once more
+// Without a running watcher (no project, installation) the discoveries have to run once
 const detectPorts = async () => {
-    const watchedPorts = portWatcher.getPorts();
+    const watchedPorts = await portWatcher.loadPorts();
 
     if (watchedPorts) {
         return watchedPorts;

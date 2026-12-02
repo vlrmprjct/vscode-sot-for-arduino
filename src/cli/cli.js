@@ -26,6 +26,8 @@ const output = vscode.window.createOutputChannel('SoT for Arduino');
 const runningQueries = new Set();
 const timedOutQueries = new WeakSet();
 
+let queryDelay = Promise.resolve();
+
 
 const getRoot = () => {
     return getSetting('root') || '';
@@ -66,6 +68,8 @@ const runJson = async (args, cwd) => {
         '--format',
         'json',
     ];
+
+    await queryDelay;
 
     if (cliLock.isBackgroundTaskRunning()) {
         await cliLock.waitForBackgroundTask();
@@ -114,7 +118,16 @@ const describeCliError = (error, args, isTimedOut) => {
     return message.trim();
 };
 
+// Every arduino-cli start loads all installed platforms, queries at the same time delay the first port report.
+// Measured with ESP32 and RP2040 installed: 5 s alone, up to 28 s together with the catalog queries.
+const delayQueriesUntil = (promise) => {
+    queryDelay = promise;
+};
+
+// Delayed queries continue first, they wait on the same promise and are then counted as running
 const waitForQueries = async () => {
+    await queryDelay;
+
     while (runningQueries.size > 0) {
         await Promise.allSettled(runningQueries);
     }
@@ -247,6 +260,7 @@ module.exports = {
     runJson,
     runCommand,
     waitForQueries,
+    delayQueriesUntil,
     runWithProgress,
     spawnCli,
     stopProcess: cliProcess.stopProcess,

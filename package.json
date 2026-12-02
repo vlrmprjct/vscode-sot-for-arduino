@@ -594,6 +594,50 @@
                     "when": "false"
                 },
                 {
+                    "command": "arduinoSot.compile",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.upload",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.uploadProgrammer",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.burnBootloader",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.monitor",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.baudrate",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.selectBoard",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.selectPort",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.boardOptions",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.selectProgrammer",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
+                    "command": "arduinoSot.projectMenu",
+                    "when": "arduinoSot.isArduinoWorkspace"
+                },
+                {
                     "command": "arduinoSot.importBoardPackages",
                     "when": "arduinoSot.canImportFromArduinoIde"
                 },

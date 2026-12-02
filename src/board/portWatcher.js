@@ -3,6 +3,8 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const cli = require('../cli/cli');
+const { log } = require('../cli/cliLog');
+const { WatchOutput } = require('./watchOutput');
 
 const WATCH_ARGS = [
     'board',
@@ -10,19 +12,41 @@ const WATCH_ARGS = [
     '--watch',
     '--format',
     'json',
+    '--log',
+    '--log-level',
+    'debug',
+    '--log-format',
+    'json',
 ];
-// The discoveries report the ports already connected right after their start, there is no end marker
-const STARTUP_MILLISECONDS = 3000;
-// The events are indented JSON objects, a closing brace at the line start ends one
-const EVENT_END = /^\}\r?$/m;
+// Measured: the reports of connected ports follow the running discoveries within 100 ms
+const REPORT_WAIT_MILLISECONDS = 1000;
+// Only if the debug log does not say when the discoveries are running (another arduino-cli version).
+// Measured: with the catalog loads of the extension start the discoveries run only after 24 s.
+const FALLBACK_READY_MILLISECONDS = 90000;
+// The port comes first, catalogs and update hints may follow later.
+// Measured: the watcher alone reports after 5 to 10 s, longer only together with other queries.
+const QUERY_DELAY_LIMIT_MILLISECONDS = 15000;
 
 const portsChanged = new vscode.EventEmitter();
 const detectedPorts = new Map();
 
 let watcherProcess = null;
-let pendingText = '';
 let isReady = false;
+let isWanted = false;
+let isPaused = false;
 
+
+// Only these calls start a watcher again, a crashed one does not restart itself in a loop
+const setProjectActive = (isProjectActive) => {
+    isWanted = isProjectActive;
+    updateWatcher();
+};
+
+const updateWatcher = () => {
+    const switchWatcher = isWanted && !isPaused ? start : stop;
+
+    switchWatcher();
+};
 
 // A Node child process ends with VS Code on Windows, even after a crash, and takes the discoveries with it
 const start = () => {
@@ -41,13 +65,25 @@ const start = () => {
             }
         };
     };
+    const output = new WatchOutput({
+        onEvent: whileCurrent(applyEvent),
+        onDiscoveriesRunning: () => setTimeout(whileCurrent(markReadyIfWaiting), REPORT_WAIT_MILLISECONDS),
+    });
 
     watcherProcess = startedProcess;
-    startedProcess.stdout.on('data', whileCurrent(applyEvents));
+    startedProcess.stdout.on('data', output.readText);
     startedProcess.on('error', whileCurrent(forgetPorts));
     startedProcess.on('close', whileCurrent(forgetPorts));
 
-    setTimeout(whileCurrent(markReady), STARTUP_MILLISECONDS);
+    setTimeout(whileCurrent(markReadyIfWaiting), FALLBACK_READY_MILLISECONDS);
+    cli.delayQueriesUntil(Promise.race([
+        loadPorts(),
+        waitMilliseconds(QUERY_DELAY_LIMIT_MILLISECONDS),
+    ]));
+};
+
+const waitMilliseconds = (milliseconds) => {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
 };
 
 const stop = () => {
@@ -61,25 +97,21 @@ const stop = () => {
     cli.stopProcess(stoppedProcess);
 };
 
-const restart = () => {
-    stop();
-    start();
-};
-
 // Installations replace the discovery tools, Windows refuses that while they run
 const runPaused = async (task) => {
-    stop();
+    isPaused = true;
+    updateWatcher();
 
     try {
         return await task();
     } finally {
-        start();
+        isPaused = false;
+        updateWatcher();
     }
 };
 
 const forgetPorts = () => {
     watcherProcess = null;
-    pendingText = '';
     isReady = false;
     detectedPorts.clear();
     portsChanged.fire();
@@ -90,26 +122,23 @@ const markReady = () => {
     portsChanged.fire();
 };
 
-const applyEvents = (text) => {
-    const parts = `${pendingText}${text}`.split(EVENT_END);
-
-    pendingText = parts.pop();
-
-    for (const part of parts) {
-        applyEvent(JSON.parse(`${part}}`));
+// A port report usually makes the watcher ready before the timers, they then change nothing
+const markReadyIfWaiting = () => {
+    if (!isReady) {
+        markReady();
     }
-
-    portsChanged.fire();
 };
 
-const applyEvent = ({ eventType, ...detectedPort }) => {
-    const { address } = detectedPort.port;
+const applyEvent = ({ eventType, error, ...detectedPort }) => {
+    const address = detectedPort.port?.address;
     const changePort = {
         add: () => detectedPorts.set(address, detectedPort),
         remove: () => detectedPorts.delete(address),
+        error: () => log.warn(`arduino-cli board list --watch: ${error}`),
     };
 
     changePort[eventType]?.();
+    markReady();
 };
 
 // Before the first report the ports are unknown, a port is then not reported missing
@@ -121,12 +150,30 @@ const getPorts = () => {
     return isReady ? [...detectedPorts.values()] : null;
 };
 
+// A second "board list" during the start would load all platforms once more and slow both down
+const loadPorts = async () => {
+    while (watcherProcess && !isReady) {
+        await waitForChange();
+    }
+
+    return getPorts();
+};
+
+const waitForChange = () => {
+    return new Promise((resolve) => {
+        const subscription = portsChanged.event(() => {
+            subscription.dispose();
+            resolve();
+        });
+    });
+};
+
 module.exports = {
     onDidChange: portsChanged.event,
-    start,
+    setProjectActive,
     stop,
-    restart,
     runPaused,
     isPortMissing,
     getPorts,
+    loadPorts,
 };

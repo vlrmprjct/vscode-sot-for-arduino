@@ -266,9 +266,36 @@ const statusBarLayouts = async () => {
     removeDir(dir);
 };
 
+const statusBarWithoutPort = () => {
+    const dir = createProjectDir({ board: 'arduino:avr:leonardo' });
+    const statusBar = src('views/statusBar.js');
+
+    openProject(dir);
+    src('board/boardData.js').initBoardData(createContext().globalState);
+    src('monitor/monitor.js').initMonitor(createContext().workspaceState);
+    statusBar.createStatusBar(createContext());
+
+    const [, , portItem] = state.statusItems;
+    const isWarning = portItem.color?.id === 'arduinoSot.statusBarWarningForeground';
+
+    check('no port saved: no plug, a request', portItem.text === '$(debug-disconnect) Select port', portItem.text);
+    check('no port saved: no warning color', !isWarning, portItem.color);
+
+    changeSettings({ statusBar: 'compact' });
+
+    const summaryItem = state.statusItems.find((item) => !item.isDisposed);
+    const isSummaryText = summaryItem.text === '$(chip) arduino:avr:leonardo · $(debug-disconnect) Select port';
+
+    check('compact: same request in the summary', isSummaryText, summaryItem.text);
+    const isPortNotSelected = summaryItem.tooltip.includes('Port: not selected');
+
+    check('compact tooltip: port not selected', isPortNotSelected, summaryItem.tooltip);
+};
+
 module.exports = [
     ['project view', projectView],
     ['status bar', statusBar],
+    ['status bar without a port', statusBarWithoutPort],
     ['upload tooltip after a quick project switch', uploadTooltipOfShownProject],
     ['status bar layouts', statusBarLayouts],
 ];
