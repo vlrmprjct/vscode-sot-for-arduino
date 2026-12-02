@@ -22,7 +22,21 @@ const detectedPorts = new Map();
 let watcherProcess = null;
 let pendingText = '';
 let isReady = false;
+let isWanted = false;
+let isPaused = false;
 
+
+// Only these calls start a watcher again, a crashed one does not restart itself in a loop
+const watchPorts = (isProjectActive) => {
+    isWanted = isProjectActive;
+    syncWatcher();
+};
+
+const syncWatcher = () => {
+    const switchWatcher = isWanted && !isPaused ? start : stop;
+
+    switchWatcher();
+};
 
 // A Node child process ends with VS Code on Windows, even after a crash, and takes the discoveries with it
 const start = () => {
@@ -61,19 +75,16 @@ const stop = () => {
     cli.stopProcess(stoppedProcess);
 };
 
-const restart = () => {
-    stop();
-    start();
-};
-
 // Installations replace the discovery tools, Windows refuses that while they run
 const runPaused = async (task) => {
-    stop();
+    isPaused = true;
+    syncWatcher();
 
     try {
         return await task();
     } finally {
-        start();
+        isPaused = false;
+        syncWatcher();
     }
 };
 
@@ -123,9 +134,8 @@ const getPorts = () => {
 
 module.exports = {
     onDidChange: portsChanged.event,
-    start,
+    watchPorts,
     stop,
-    restart,
     runPaused,
     isPortMissing,
     getPorts,

@@ -70,7 +70,7 @@ const createWatcherTest = () => {
 const reportsPluggedPorts = () => {
     const { portWatcher, spawnedProcesses, endStartup } = createWatcherTest();
 
-    portWatcher.start();
+    portWatcher.watchPorts(true);
 
     const [watcher] = spawnedProcesses;
     const splitAt = PLUGGED_IN_EVENT.indexOf('"protocol"');
@@ -92,15 +92,15 @@ const reportsPluggedPorts = () => {
 
     check('unplugged: missing', portWatcher.isPortMissing('COM14'));
 
-    portWatcher.start();
+    portWatcher.watchPorts(true);
 
-    check('a second start keeps the one watcher', spawnedProcesses.length === 1, spawnedProcesses.length);
+    check('a second call keeps the one watcher', spawnedProcesses.length === 1, spawnedProcesses.length);
 };
 
 const endedWatcherReportsNothing = () => {
     const { portWatcher, spawnedProcesses, endStartup } = createWatcherTest();
 
-    portWatcher.start();
+    portWatcher.watchPorts(true);
     endStartup();
 
     const [watcher] = spawnedProcesses;
@@ -109,17 +109,25 @@ const endedWatcherReportsNothing = () => {
 
     check('ended watcher: no port reported missing', !portWatcher.isPortMissing('COM7'));
     check('ended watcher: no port list, the selection asks arduino-cli', portWatcher.getPorts() === null);
+    check('ended watcher: no restart by itself', spawnedProcesses.length === 1, spawnedProcesses.length);
+
+    portWatcher.watchPorts(true);
+
+    check('ended watcher: next port selection starts it again', spawnedProcesses.length === 2, spawnedProcesses.length);
 };
 
 const pausesDuringInstallation = async () => {
     const { portWatcher, spawnedProcesses, stoppedProcesses, endStartup } = createWatcherTest();
     const pausedStates = [];
 
-    portWatcher.start();
+    portWatcher.watchPorts(true);
     endStartup();
 
     await portWatcher.runPaused(async () => {
+        // A project switch during the installation
+        portWatcher.watchPorts(true);
         pausedStates.push({
+            spawnedCount: spawnedProcesses.length,
             stoppedCount: stoppedProcesses.length,
             isPortMissing: portWatcher.isPortMissing('COM7'),
         });
@@ -128,8 +136,22 @@ const pausesDuringInstallation = async () => {
     const [pausedState] = pausedStates;
 
     check('installation: watcher stopped before', pausedState?.stoppedCount === 1, pausedState);
+    check('installation: a project switch does not start it meanwhile', pausedState?.spawnedCount === 1, pausedState);
     check('installation: no port reported missing meanwhile', pausedState?.isPortMissing === false);
     check('installation done: watcher runs again', spawnedProcesses.length === 2, spawnedProcesses.length);
+};
+
+const runsOnlyWithProject = () => {
+    const { portWatcher, spawnedProcesses, stoppedProcesses } = createWatcherTest();
+
+    portWatcher.watchPorts(false);
+
+    check('no active project: no watcher', spawnedProcesses.length === 0, spawnedProcesses.length);
+
+    portWatcher.watchPorts(true);
+    portWatcher.watchPorts(false);
+
+    check('project closed: watcher stopped', stoppedProcesses.length === 1, stoppedProcesses.length);
 };
 
 const statusBarMarksMissingPort = () => {
@@ -212,6 +234,7 @@ module.exports = [
     ['watcher reports plugged ports', reportsPluggedPorts],
     ['ended watcher reports nothing', endedWatcherReportsNothing],
     ['watcher pauses during installations', pausesDuringInstallation],
+    ['watcher runs only with an active project', runsOnlyWithProject],
     ['status bar marks a missing port', statusBarMarksMissingPort],
     ['upload asks for a missing port', uploadAsksForMissingPort],
     ['port selection uses the watched ports', portSelectionUsesWatchedPorts],

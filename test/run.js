@@ -89,8 +89,7 @@ const runTestFile = async (testFile) => {
 const ignorePortWatcher = () => {
     const portWatcher = src('board/portWatcher.js');
 
-    stub(portWatcher, 'start', () => { });
-    stub(portWatcher, 'restart', () => { });
+    stub(portWatcher, 'watchPorts', () => { });
     stub(portWatcher, 'runPaused', (task) => task());
 };
 

@@ -34,6 +34,10 @@ const loadActiveProject = () => {
     return readProjectOrShowError(projectDir);
 };
 
+const hasActiveProject = () => {
+    return isProjectDir(loadActiveProjectDir());
+};
+
 const loadEditorProject = () => {
     const projectDir = loadEditorProjectDir();
 
@@ -279,6 +283,7 @@ const showErrorOnce = (message) => {
 module.exports = {
     initProjects,
     loadActiveProject,
+    hasActiveProject,
     loadEditorProject,
     rememberActiveProject,
     requireActiveProject,
