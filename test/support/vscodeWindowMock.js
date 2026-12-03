@@ -70,13 +70,26 @@ const createStatusBarItem = (id, alignment, priority) => {
 };
 
 const createTreeView = (id) => {
-    state.treeViews[id] = {
-        onDidChangeVisibility: subscribeNowhere,
-        visible: true,
-        dispose: () => { },
+    const visibilityListeners = [];
+    const treeView = {
+        onDidChangeVisibility: (listener) => {
+            visibilityListeners.push(listener);
+            return createDisposable();
+        },
+        visible: !state.hiddenTreeViews.includes(id),
+        isDisposed: false,
+        setVisible: (isVisible) => {
+            treeView.visible = isVisible;
+            visibilityListeners.forEach((listener) => listener({ visible: isVisible }));
+        },
+        dispose: () => {
+            treeView.isDisposed = true;
+        },
     };
 
-    return state.treeViews[id];
+    state.treeViews[id] = treeView;
+
+    return treeView;
 };
 
 const createTerminal = (options) => {

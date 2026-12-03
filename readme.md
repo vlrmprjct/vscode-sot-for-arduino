@@ -84,6 +84,8 @@ The full side-by-side with the Arduino IDE, PlatformIO and other VS Code extensi
 
 - Two views in the sidebar: search, install, update, choose another version, remove.
 - Updates are marked, **Update All** updates everything with one click.
+- Fast start: the views show the last known list at once. The catalogs are checked for updates once a day,
+  a few minutes after the start, in the background. **Refresh** checks at once.
 - Add a board source (additional URL) with an input field, no YAML editing.
 - **Clean Download Cache** frees the space of archives that are no longer needed.
 

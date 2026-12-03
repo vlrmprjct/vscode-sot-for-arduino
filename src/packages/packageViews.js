@@ -35,7 +35,7 @@ const registerPackageViews = (context, notifyBoardsChanged) => {
         addCommand(`arduinoSot.${key}.refresh`, () => view.refreshCatalog());
         addCommand(`arduinoSot.${key}.updateAll`, () => packageActions.updateAllPackages(view));
 
-        context.subscriptions.push(view.treeView);
+        context.subscriptions.push(view);
     }
 
     addCommand('arduinoSot.pkg.clearSearch', (item) => item.owner.clearSearch());

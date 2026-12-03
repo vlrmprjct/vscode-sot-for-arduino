@@ -11,6 +11,8 @@ const { requireAnswer } = require('../common/commandFlow');
 const { l10n } = vscode;
 
 const CATALOG_UPDATE_INTERVAL_MILLISECONDS = 24 * 60 * 60 * 1000;
+// Every arduino-cli call loads all platforms, at the start an update check would slow down the port detection
+const UPDATE_CHECK_INTERVAL_MILLISECONDS = 5 * 60 * 1000;
 
 
 class PackageView {
@@ -24,7 +26,6 @@ class PackageView {
         this.searchQuery = '';
         this.busyTextById = new Map();
         this.updatedVersionById = new Map();
-        this.hasLoadedOnce = false;
         this.runningLoad = null;
         this.runningLoadRoot = '';
 
@@ -33,7 +34,13 @@ class PackageView {
         this.treeView = vscode.window.createTreeView(source.viewId, { treeDataProvider: this });
 
         this.showCachedGroups();
-        this.loadWhenVisible();
+        this.loadWhenShownEmpty();
+        this.updateCheckTimer = setInterval(() => this.checkForUpdates(), UPDATE_CHECK_INTERVAL_MILLISECONDS);
+    }
+
+    dispose() {
+        clearInterval(this.updateCheckTimer);
+        this.treeView.dispose();
     }
 
     get cacheKey() {
@@ -48,7 +55,6 @@ class PackageView {
     resetView({ isCatalogFresh = false } = {}) {
         this.groups = null;
         this.searchResults = null;
-        this.hasLoadedOnce = false;
         this.updatedVersionById.clear();
         this.globalStorage.update(this.catalogDateKey, isCatalogFresh ? Date.now() : 0);
         this.treeView.badge = undefined;
@@ -61,7 +67,6 @@ class PackageView {
 
     refreshCatalog() {
         this.globalStorage.update(this.catalogDateKey, 0);
-        this.hasLoadedOnce = false;
         this.updatedVersionById.clear();
 
         return this.loadPackages();
@@ -193,17 +198,25 @@ class PackageView {
         }
     }
 
-    loadWhenVisible() {
-        this.treeView.onDidChangeVisibility((visibility) => {
-            const isFirstShow = visibility.visible && !this.hasLoadedOnce;
+    loadWhenShownEmpty() {
+        const loadIfShownEmpty = () => {
+            const isShownEmpty = this.treeView.visible && !this.groups;
 
-            if (isFirstShow) {
+            if (isShownEmpty) {
                 this.loadPackages();
             }
-        });
+        };
 
-        if (this.treeView.visible) {
-            this.loadPackages();
+        this.treeView.onDidChangeVisibility(loadIfShownEmpty);
+        loadIfShownEmpty();
+    }
+
+    async checkForUpdates() {
+        const isListShown = Boolean(this.groups);
+        const isDue = isListShown && !this.runningLoad && !this.isCatalogUpToDate();
+
+        if (isDue) {
+            await this.showProgress(() => this.updateCatalog());
         }
     }
 
@@ -223,8 +236,6 @@ class PackageView {
         } catch (error) {
             vscode.window.showErrorMessage(`${this.source.noun}: ${error.message}`);
         }
-
-        this.hasLoadedOnce = true;
 
         if (this.isCatalogUpToDate()) {
             this.notifyPackagesChanged();
