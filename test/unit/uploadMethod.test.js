@@ -2,7 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { state, stub, restoreStubs, check, src } = require('../support/toolkit');
+const { state, stub, restoreStubs, check, src, restartExtension, createContext } = require('../support/toolkit');
 const { createProjectDir, createTempDir, openProject, removeDir } = require('../support/helpers');
 
 
@@ -21,6 +21,16 @@ const BOARDS = {
     'test:avr:attinyx5': ['upload.tool=avrdude'],
     'test:avr:esp32': ['upload.tool=esptool_py'],
     'test:avr:foreign': ['upload.tool=arduino:avrdude'],
+};
+
+// Shortened answer of "arduino-cli board listall --format json" with ATTinyCore installed
+const ATTINY_BOARD_LIST = {
+    boards: [
+        {
+            fqbn: 'test:avr:attinyx5',
+            name: 'ATtiny25/45/85 (No bootloader)',
+        },
+    ],
 };
 
 const createBoardDetails = () => {
@@ -142,8 +152,96 @@ const askedOncePerBoard = async () => {
     removeDir(root);
 };
 
+const startWithSavedBoardNames = (context, detailCalls) => {
+    const boardData = src('board/boardData.js');
+
+    stub(src('cli/cli.js'), 'runJson', async (args) => {
+        const command = args.join(' ');
+
+        detailCalls.push(command);
+
+        return command.startsWith('board listall') ? ATTINY_BOARD_LIST : createBoardDetails().get('test:avr:attinyx5');
+    });
+    boardData.initBoardData(context.globalState);
+
+    return boardData;
+};
+
+const answerSurvivesRestart = async () => {
+    const root = createPlatform();
+    const cliFile = src('cli/cli.js').getDirs().cli;
+    const context = createContext();
+    const detailCalls = [];
+    const savedNames = {
+        root,
+        names: [
+            ['test:avr:attinyx5', 'ATtiny25/45/85 (No bootloader)'],
+        ],
+    };
+
+    fs.mkdirSync(path.dirname(cliFile), { recursive: true });
+    fs.writeFileSync(cliFile, '');
+    await context.globalState.update('cache.boardNames', savedNames);
+    restoreStubs();
+    startWithSavedBoardNames(context, detailCalls);
+
+    const firstAnswer = await needsProgrammer('test:avr:attinyx5');
+
+    restartExtension();
+
+    const boardData = startWithSavedBoardNames(context, detailCalls);
+    const answerAfterRestart = await needsProgrammer('test:avr:attinyx5');
+
+    const isReadFromDetails = firstAnswer && detailCalls.length === 1;
+    const isKeptAfterRestart = answerAfterRestart && detailCalls.length === 1;
+
+    check('first time: answer read from the board details', isReadFromDetails, detailCalls.join(' | '));
+    check('after a restart: same answer without arduino-cli', isKeptAfterRestart, detailCalls.join(' | '));
+
+    await boardData.loadBoardNames({ forceReload: true });
+    await needsProgrammer('test:avr:attinyx5');
+
+    const isAskedAgain = detailCalls.join(' | ').endsWith('board listall | board details -b test:avr:attinyx5');
+
+    check('board names read again (installation): board details asked again', isAskedAgain, detailCalls.join(' | '));
+
+    removeDir(root);
+};
+
+const failedDetailsAreNotSaved = async () => {
+    const root = createPlatform();
+    const context = createContext();
+    const savedNames = {
+        root,
+        names: [
+            ['test:avr:attinyx5', 'ATtiny25/45/85 (No bootloader)'],
+        ],
+    };
+    const cliAnswers = [
+        Promise.reject(new Error('arduino-cli is busy')),
+        Promise.resolve(createBoardDetails().get('test:avr:attinyx5')),
+    ];
+
+    await context.globalState.update('cache.boardNames', savedNames);
+    restoreStubs();
+    stub(src('cli/cli.js'), 'runJson', () => cliAnswers.shift());
+    src('board/boardData.js').initBoardData(context.globalState);
+
+    const answerWhileBusy = await needsProgrammer('test:avr:attinyx5');
+    const { needsProgrammer: savedWhileBusy } = context.globalState.get('cache.boardNames');
+    const answerLater = await needsProgrammer('test:avr:attinyx5');
+    const { needsProgrammer: savedLater } = context.globalState.get('cache.boardNames');
+
+    check('arduino-cli busy: normal upload offered, nothing saved', !answerWhileBusy && savedWhileBusy === undefined);
+    check('asked again later: programmer, answer saved', answerLater && savedLater.join() === 'test:avr:attinyx5,true');
+
+    removeDir(root);
+};
+
 module.exports = [
     ['programmer only for boards without bootloader', programmerOnlyForBoardsWithoutBootloader],
     ['upload method is read once per board', askedOncePerBoard],
     ['upload uses the programmer when needed', uploadUsesProgrammerWhenNeeded],
+    ['upload method is kept across restarts', answerSurvivesRestart],
+    ['upload method is not saved after a failure', failedDetailsAreNotSaved],
 ];

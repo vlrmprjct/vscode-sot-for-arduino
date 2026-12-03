@@ -5,6 +5,7 @@ const { state, stub, check, src, createContext } = require('../support/toolkit')
 const HOUR_MILLISECONDS = 60 * 60 * 1000;
 const BOARDS_VIEW_ID = 'arduinoSot.boards';
 const LIBRARIES_VIEW_ID = 'arduinoSot.libraries';
+const FIRST_LOAD_CALLS = 'setup,core list,board listall';
 const CACHED_GROUPS = [
     {
         key: 'installed',
@@ -71,7 +72,10 @@ const startBoardView = ({ hasCache, catalogAgeHours, isHidden = false }) => {
         return '';
     });
 
-    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(context, () => { });
+    const notifyBoardsChanged = () => {
+        cliCalls.push('board listall');
+    };
+    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(context, notifyBoardsChanged);
     const [checkForUpdates] = updateChecks;
 
     return {
@@ -111,7 +115,7 @@ const loadsWithoutCache = async () => {
 
     await waitForLoad(boardView);
 
-    check('first start, visible view: loads at once', cliCalls.join() === 'setup,core list', cliCalls.join());
+    check('first start, visible view: loads at once', cliCalls.join() === FIRST_LOAD_CALLS, cliCalls.join());
 };
 
 const loadsWhenShownEmpty = async () => {
@@ -127,13 +131,13 @@ const loadsWhenShownEmpty = async () => {
     treeView.setVisible(true);
     await waitForLoad(boardView);
 
-    check('shown for the first time: loads', cliCalls.join() === 'setup,core list', cliCalls.join());
+    check('shown for the first time: loads', cliCalls.join() === FIRST_LOAD_CALLS, cliCalls.join());
 
     treeView.setVisible(false);
     treeView.setVisible(true);
     await waitForLoad(boardView);
 
-    check('shown again with a list: no new load', cliCalls.join() === 'setup,core list', cliCalls.join());
+    check('shown again with a list: no new load', cliCalls.join() === FIRST_LOAD_CALLS, cliCalls.join());
 };
 
 const checksForUpdatesLater = async () => {
@@ -152,6 +156,24 @@ const checksForUpdatesLater = async () => {
     await checkForUpdates();
 
     check('right after the update: next check does nothing', cliCalls.length === 0, cliCalls.join());
+};
+
+const firstLoadWithOldCatalog = async () => {
+    const { boardView, cliCalls } = startBoardView({
+        hasCache: false,
+        catalogAgeHours: 30,
+    });
+
+    await waitForLoad(boardView);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    const expectedCalls = `${FIRST_LOAD_CALLS},core update-index,core list`;
+
+    check(
+        'first start with an old catalog: board names read once, before the catalog update',
+        cliCalls.join() === expectedCalls,
+        cliCalls.join(),
+    );
 };
 
 const updateCheckWithoutListAsksNothing = async () => {
@@ -186,6 +208,7 @@ module.exports = [
     ['package view without a cache', loadsWithoutCache],
     ['hidden package view without a cache', loadsWhenShownEmpty],
     ['package update check later', checksForUpdatesLater],
+    ['package view without a cache and an old catalog', firstLoadWithOldCatalog],
     ['package update check before the setup', updateCheckWithoutListAsksNothing],
     ['package views end with the extension', disposeStopsUpdateCheck],
 ];

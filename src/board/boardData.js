@@ -15,6 +15,8 @@ const LIST_ALL_ARGS = [
 ];
 
 let boardNames = new Map();
+let boardNamesRoot = '';
+let needsProgrammerByFqbn = new Map();
 let globalStorage = null;
 let lastDetectedPorts = [];
 const boardDetailsCache = new Map();
@@ -38,6 +40,8 @@ const loadBoardNames = async ({ forceReload = false } = {}) => {
 
     if (canUseSavedNames) {
         boardNames = new Map(savedNames.names);
+        boardNamesRoot = savedNames.root;
+        needsProgrammerByFqbn = new Map(savedNames.needsProgrammer);
         boardNamesChanged.fire();
         return;
     }
@@ -74,18 +78,36 @@ const updateInstalledBoards = (boardList, root) => {
         board.fqbn,
         board.name,
     ]));
+    boardNamesRoot = root;
+    needsProgrammerByFqbn = new Map();
     boardDetailsCache.clear();
 
-    globalStorage.update(NAMES_STORAGE_KEY, {
-        root,
-        names: [...boardNames],
-    });
-
+    saveBoardData();
     boardNamesChanged.fire();
+};
+
+const saveBoardData = () => {
+    globalStorage.update(NAMES_STORAGE_KEY, {
+        root: boardNamesRoot,
+        names: [...boardNames],
+        needsProgrammer: [...needsProgrammerByFqbn],
+    });
 };
 
 const getBoardName = (fqbn) => {
     return boardNames.get(fqbn) ?? fqbn;
+};
+
+const getSavedNeedsProgrammer = (fqbn) => {
+    return needsProgrammerByFqbn.get(fqbn);
+};
+
+const rememberNeedsProgrammer = (fqbn, needsProgrammer) => {
+    needsProgrammerByFqbn.set(fqbn, needsProgrammer);
+
+    if (boardNames.has(fqbn)) {
+        saveBoardData();
+    }
 };
 
 const reloadBoardData = () => {
@@ -194,6 +216,8 @@ module.exports = {
     loadBoardNames,
     onDidChangeBoardNames: boardNamesChanged.event,
     getBoardName,
+    getSavedNeedsProgrammer,
+    rememberNeedsProgrammer,
     getCachedBoards,
     loadAllBoards,
     getLastDetectedPorts,
