@@ -287,6 +287,8 @@ class PackageView {
 
         const updateCount = this.getUpdatablePackages().length;
         const hasUpdates = updateCount > 0;
+        const basicPackageId = sotSetup.BASIC_PACKAGE_IDS[this.source.key];
+        const hasBasicPackage = Boolean(this.findInstalledPackage(basicPackageId));
 
         const updateBadge = {
             value: updateCount,
@@ -295,6 +297,7 @@ class PackageView {
 
         this.treeView.badge = hasUpdates ? updateBadge : undefined;
         vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasUpdates`, hasUpdates);
+        vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasBasicPackage`, hasBasicPackage);
         this.treeChanged.fire();
     }
 }
