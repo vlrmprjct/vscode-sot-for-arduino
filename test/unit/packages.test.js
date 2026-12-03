@@ -161,8 +161,35 @@ const catalogUpdateDoesNotWaitForItself = async () => {
     check('catalog update in the background ends', result === 'done', result);
 };
 
+// Versions from "arduino-cli core list" of a real SoT folder
+const createInstalledBoardGroups = (avrVersion) => {
+    const installedPackages = [
+        {
+            id: 'arduino:avr',
+            label: 'Arduino AVR Boards',
+            version: avrVersion,
+            update: '',
+        },
+        {
+            id: 'ATTinyCore:avr',
+            label: 'ATTinyCore',
+            version: '1.5.2',
+            update: '',
+        },
+    ];
+
+    return [
+        {
+            key: 'installed',
+            label: 'Installed',
+            items: installedPackages,
+        },
+    ];
+};
+
 const boardNamesFollowPackages = async () => {
     const boardsChanged = { count: 0 };
+    const installed = { avrVersion: '1.8.6' };
     const notifyBoardsChanged = () => {
         boardsChanged.count += 1;
     };
@@ -170,17 +197,26 @@ const boardNamesFollowPackages = async () => {
     const { core: boardView } = views;
 
     await Promise.all(Object.values(views).map((view) => view.runningLoad));
-    stub(boardView.source, 'loadInstalledGroups', async () => []);
+    stub(boardView.source, 'loadInstalledGroups', async () => createInstalledBoardGroups(installed.avrVersion));
+    stub(src('cli/cliLock.js'), 'runInBackground', async () => { });
 
     boardsChanged.count = 0;
     await boardView.reloadInstalledPackages();
 
-    check('board names reloaded after reading the installed packages (import)', boardsChanged.count === 1);
+    check('installed packages read for the first time (import): board names reloaded', boardsChanged.count === 1);
 
-    stub(src('cli/cliLock.js'), 'runInBackground', async () => { });
     await boardView.updateCatalog();
 
-    check('board names reloaded after the catalog update (refresh)', boardsChanged.count === 2, boardsChanged.count);
+    check(
+        'catalog update without a change of the installed packages: board names not read again',
+        boardsChanged.count === 1,
+        boardsChanged.count,
+    );
+
+    installed.avrVersion = '1.8.8';
+    await boardView.reloadInstalledPackages();
+
+    check('installed package updated: board names reloaded', boardsChanged.count === 2, boardsChanged.count);
 };
 
 const versionComparison = () => {

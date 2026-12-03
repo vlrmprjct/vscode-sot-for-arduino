@@ -29,7 +29,8 @@ Sync it, and every computer has the same setup.
 
 1. Open a folder with a sketch, or run **Arduino: New Sketch**.
 2. In the sidebar click **Set Up SoT for Arduino** and choose a folder. arduino-cli is downloaded, and the basic
-   setup is offered: Arduino AVR Boards and the standard libraries, about 150 MB.
+   setup is offered: Arduino AVR Boards and the standard libraries, about 150 MB. **Install Basic Setup** in either
+   view adds any missing parts later.
 3. Pick board and port in the status bar and upload with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>U</kbd>.
 
 > Uninstall the Arduino Community extension (vscode-arduino) if it is installed. It uses the same shortcuts and

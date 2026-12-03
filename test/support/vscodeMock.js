@@ -224,6 +224,12 @@ const vscode = {
         },
         showQuickPick,
         showOpenDialog: async () => [{ fsPath: state.answers.shift() }],
+        showSaveDialog: async (options) => {
+            const answer = state.answers.shift();
+
+            state.saveDialogOptions = options;
+            return answer ? { fsPath: answer } : undefined;
+        },
         showTextDocument: async (uri) => {
             state.openedFiles.push(uri.fsPath);
         },

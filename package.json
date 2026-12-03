@@ -497,7 +497,7 @@
                 },
                 {
                     "command": "arduinoSot.installBasics",
-                    "when": "view =~ /^arduinoSot\\.(boards|libraries)$/",
+                    "when": "view =~ /^arduinoSot\\.(boards|libraries)$/ && (!arduinoSot.core.hasBasicPackage || !arduinoSot.lib.hasBasicPackage)",
                     "group": "more@4"
                 },
                 {

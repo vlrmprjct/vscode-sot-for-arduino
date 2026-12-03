@@ -13,6 +13,11 @@ const { cancelCommand, requireAnswer, requireSuccess, showErrorUnlessCancelled }
 
 const { l10n } = vscode;
 
+const BASIC_PACKAGE_IDS = {
+    core: 'arduino:avr',
+    lib: 'Arduino_BuiltIn',
+};
+
 let runningSetup = null;
 const setupDone = new vscode.EventEmitter();
 
@@ -154,17 +159,20 @@ const showBasicSetupQuestion = async () => {
     setupDone.fire();
 };
 
+// Without --no-overwrite arduino-cli would also replace an older installed version with the latest one
 const installBasicPackages = async () => {
     const installBoards = [
         'core',
         'install',
-        'arduino:avr',
+        BASIC_PACKAGE_IDS.core,
+        '--no-overwrite',
     ];
     const installLibraries = [
         'lib',
         'install',
-        'Arduino_BuiltIn',
+        BASIC_PACKAGE_IDS.lib,
         '--install-in-builtin-dir',
+        '--no-overwrite',
     ];
 
     try {
@@ -185,6 +193,7 @@ const runCliOrFail = async (args, title) => {
 };
 
 module.exports = {
+    BASIC_PACKAGE_IDS,
     onDidSetup: setupDone.event,
     ensureSetup,
     trySetup,
