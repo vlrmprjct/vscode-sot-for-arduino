@@ -48,15 +48,23 @@ const getConfigurationName = (project, workspaceDir) => {
     return sketchPath ? `${CONFIGURATION_NAME}: ${sketchPath}` : CONFIGURATION_NAME;
 };
 
+// The C/C++ extension reads its configuration again on every change of the file, also on an identical rewrite
 const saveConfiguration = (workspaceDir, configuration) => {
     const propertiesFile = path.join(workspaceDir, '.vscode', 'c_cpp_properties.json');
     const properties = readProperties(propertiesFile);
+    const savedText = JSON.stringify(properties);
     const otherConfigurations = properties.configurations.filter((other) => other.name !== configuration.name);
 
     properties.configurations = [
         configuration,
         ...otherConfigurations,
     ];
+
+    const isUnchanged = JSON.stringify(properties) === savedText;
+
+    if (isUnchanged) {
+        return;
+    }
 
     writeJsonFile(propertiesFile, properties);
 };

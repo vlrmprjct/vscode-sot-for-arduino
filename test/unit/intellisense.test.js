@@ -119,7 +119,55 @@ const sketchesShareWorkspaceFolder = () => {
     removeDir(workspaceDir);
 };
 
+const unchangedBuildKeepsFile = () => {
+    const dir = createTempDir('sot-is-same-');
+    const compileCommandsFile = path.join(dir, 'build', 'compile_commands.json');
+    const propertiesFile = path.join(dir, '.vscode', 'c_cpp_properties.json');
+    const project = {
+        dir,
+        buildDir: path.join(dir, 'build'),
+        sketchDir: dir,
+    };
+    const buildWithDefine = (define) => {
+        const compileEntry = {
+            directory: dir,
+            file: path.join(dir, 'build', 'sketch', 'blink.ino.cpp'),
+            arguments: [
+                'g++',
+                `-D${define}`,
+                'x.cpp',
+            ],
+        };
+
+        writeJsonFile(compileCommandsFile, [compileEntry]);
+        src('build/intellisense.js').updateCppProperties(project);
+    };
+
+    buildWithDefine('ARDUINO_AVR_NANO');
+
+    // Same content in another layout, a rewrite would bring back the layout of the extension
+    const otherLayout = JSON.stringify(readJsonFile(propertiesFile));
+
+    fs.writeFileSync(propertiesFile, otherLayout);
+    buildWithDefine('ARDUINO_AVR_NANO');
+
+    check('same compiler settings: file is not written again', fs.readFileSync(propertiesFile, 'utf8') === otherLayout);
+
+    buildWithDefine('ARDUINO_AVR_LEONARDO');
+
+    const [configuration] = readJsonFile(propertiesFile).configurations;
+
+    check(
+        'other compiler settings: file is written',
+        configuration.defines.join() === 'ARDUINO_AVR_LEONARDO',
+        configuration.defines.join(),
+    );
+
+    removeDir(dir);
+};
+
 module.exports = [
     ['IntelliSense', cppPropertiesFromBuild],
     ['IntelliSense for several sketches in one folder', sketchesShareWorkspaceFolder],
+    ['IntelliSense file stays untouched without changes', unchangedBuildKeepsFile],
 ];
