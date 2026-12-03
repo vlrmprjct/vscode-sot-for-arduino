@@ -231,14 +231,17 @@ class PackageView {
             return;
         }
 
+        const installedBefore = this.getInstalledVersions();
+
         try {
             await this.showProgress(() => this.loadInstalledPackages());
         } catch (error) {
             vscode.window.showErrorMessage(`${this.source.noun}: ${error.message}`);
         }
 
+        this.notifyIfInstalledChanged(installedBefore);
+
         if (this.isCatalogUpToDate()) {
-            this.notifyPackagesChanged();
             return;
         }
 
@@ -252,13 +255,30 @@ class PackageView {
     }
 
     async reloadInstalledPackages() {
+        const installedBefore = this.getInstalledVersions();
+
         try {
             await this.showProgress(() => this.loadInstalledPackages());
         } catch (error) {
             this.logError(error);
         }
 
-        this.notifyPackagesChanged();
+        this.notifyIfInstalledChanged(installedBefore);
+    }
+
+    // Reading the board names loads all platforms in arduino-cli, a catalog update changes no installed package
+    notifyIfInstalledChanged(installedBefore) {
+        const isInstalledChanged = this.getInstalledVersions() !== installedBefore;
+
+        if (isInstalledChanged) {
+            this.notifyPackagesChanged();
+        }
+    }
+
+    getInstalledVersions() {
+        const installedVersions = this.getAllPackages().map((pkg) => `${pkg.id}@${pkg.version}`);
+
+        return installedVersions.sort().join();
     }
 
     async updateCatalog() {
