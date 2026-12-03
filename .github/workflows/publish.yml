@@ -1,0 +1,47 @@
+name: Publish
+
+# Trusted publishing: the Marketplace policy of the publisher accepts only this file and the environment "marketplace",
+# no token is stored. Releases made with github.token start no workflow, so this one follows the Release workflow.
+on:
+  workflow_run:
+    workflows:
+      - Release
+    types:
+      - completed
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v0.3.0
+        required: true
+
+permissions: {}
+
+jobs:
+  marketplace:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: marketplace
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.tag }}
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: VSIX of the GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          gh release download "$tag" --repo "${{ github.repository }}" --pattern '*.vsix'
+
+      - name: Publish to the VS Code Marketplace
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath ./*.vsix

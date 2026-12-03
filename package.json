@@ -4,7 +4,7 @@
     "description": "%description%",
     "icon": "media/icon.png",
     "version": "0.2.1",
-    "publisher": "vlrm",
+    "publisher": "vlrmprjct",
     "author": {
         "name": "Thomas",
         "email": "mail@lokalnetz.com"

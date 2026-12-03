@@ -78,6 +78,8 @@ main ─────────────────────────
 5. Pull request `release/v<version>` → `main`. Only release branches are accepted. When CI and Integration pass,
    merge.
 6. The Release workflow tags `v<version>` on `main` and creates a GitHub release with the VSIX.
+   Then the Publish workflow waits for the approval in the environment `marketplace` and uploads the same VSIX to
+   the VS Code Marketplace.
 7. Merge `main` into `develop` and delete the release branch and the released feature and bugfix branches.
 
 | Workflow | Runs on | Does |
@@ -85,6 +87,11 @@ main ─────────────────────────
 | `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | style and unit tests; for `main` also: only `release/*`, version raised |
 | `integration.yml` | pull requests to `main`, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | builds the VSIX, tag and GitHub release |
+| `publish.yml` | after a successful `release.yml`, by hand with a tag | after approval in the environment `marketplace`: uploads the VSIX of the GitHub release to the Marketplace (trusted publishing, no token) |
+
+`publish.yml` starts only from the default branch `develop`, so it gets there before the release, as every branch
+does. The trusted publishing policy of the publisher `vlrmprjct` names `publish.yml` and the environment
+`marketplace`; renaming either one needs a new policy in the Marketplace.
 
 Uploading to a real board is not part of CI, test it by hand before the pull request to `main`.
 
