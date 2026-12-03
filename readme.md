@@ -41,7 +41,8 @@ choice**, the *single source of truth*. Put it in a synced folder and every comp
 
 1. Open a folder that contains a sketch, or run **Arduino: New Sketch**.
 2. In the sidebar click **Set Up SoT for Arduino** and choose a folder. The extension downloads arduino-cli and
-   offers the basic setup: Arduino AVR Boards and the standard libraries, about 150 MB.
+   offers the basic setup: Arduino AVR Boards and the standard libraries, about 150 MB. If a part of it is
+   missing later, **Install Basic Setup** in the menu of both views adds only the missing part.
 3. Pick board and port in the status bar and upload with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>U</kbd>.
 
 > If the Arduino Community extension (vscode-arduino) is installed, uninstall it. Both use the same shortcuts and
