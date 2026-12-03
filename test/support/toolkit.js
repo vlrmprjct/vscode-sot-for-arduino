@@ -31,6 +31,7 @@ const resetState = () => {
         contextKeys: {},
         statusItems: [],
         treeViews: {},
+        hiddenTreeViews: [],
         quickPicks: [],
         problems: new Map(),
         diagnosticCollections: [],
