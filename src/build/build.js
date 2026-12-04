@@ -90,7 +90,10 @@ const ensureSketchName = async (project) => {
 
     const currentName = path.basename(sketchFile);
     const requiredName = `${path.basename(project.sketchDir)}.ino`;
-    const isNamedCorrectly = currentName.toLowerCase() === requiredName.toLowerCase();
+    // Windows and macOS ignore the case of file names, Linux does not
+    const isNamedCorrectly = process.platform === 'linux'
+        ? currentName === requiredName
+        : currentName.toLowerCase() === requiredName.toLowerCase();
 
     if (isNamedCorrectly) {
         return;

@@ -140,6 +140,19 @@ const secondSketchInProjectFolder = () => {
     check('first project is not overwritten', readJsonFile(openProject(dir).file).programmer === 'arduinoasisp');
 };
 
+// Windows ignores the case of paths, the sketch in arduino.json may be written in another case
+const sketchInOtherCase = () => {
+    const dir = createProjectDir({ board: 'arduino:avr:uno' });
+    const sketchFolder = process.platform === 'win32' ? 'CODE' : 'code';
+
+    state.activeFile = path.join(dir, sketchFolder, 'code.ino');
+    src('project/projects.js').rememberActiveProject();
+
+    const project = src('project/projects.js').loadActiveProject();
+
+    check('sketch path in another case: still its project', project?.dir === dir, project?.dir);
+};
+
 const existingProjectFileStays = async () => {
     const dir = createProjectDir({ board: 'arduino:avr:uno' });
     const projects = src('project/projects.js');
@@ -163,6 +176,7 @@ const existingProjectFileStays = async () => {
 module.exports = [
     ['project file', projectFile],
     ['second sketch in a project folder', secondSketchInProjectFolder],
+    ['sketch path in another case', sketchInOtherCase],
     ['existing project file stays', existingProjectFileStays],
     ['Arduino workspace detection', arduinoWorkspaceDetection],
     ['project after a restart', projectAfterRestart],

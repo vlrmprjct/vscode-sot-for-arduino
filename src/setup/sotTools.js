@@ -98,15 +98,21 @@ const validateBoardUrl = (text) => {
 
 // update-index also fails for other unreachable sources, so only the downloaded index file
 // of the new source tells whether it works. arduino-cli names it after the last part of the URL.
+// A file of the same name may exist already (same source added before), then it has to be new.
 const loadBoardIndex = async (url) => {
     const indexFile = path.join(cli.getDirs().data, path.basename(new URL(url).pathname));
+    const timeBefore = readChangeTime(indexFile);
     const updateError = await updateBoardIndexes();
 
-    if (fs.existsSync(indexFile)) {
+    if (readChangeTime(indexFile) !== timeBefore) {
         return '';
     }
 
     return updateError || l10n.t('No package index was found at this URL.');
+};
+
+const readChangeTime = (file) => {
+    return fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs;
 };
 
 const updateBoardIndexes = async () => {
