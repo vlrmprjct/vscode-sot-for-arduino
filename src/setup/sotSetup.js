@@ -4,8 +4,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
-const cliLock = require('../cli/cliLock');
-const portWatcher = require('../board/portWatcher');
+const { runInstallation } = require('../cli/installation');
 const { saveUserSetting } = require('../common/settings');
 const cliInstaller = require('./cliInstaller');
 const { writeDefaultCliConfig } = require('./cliConfig');
@@ -179,8 +178,7 @@ const installBasicPackages = async () => {
 };
 
 const runCliOrFail = async (args, title) => {
-    const runInstallation = () => cli.runWithProgress(args, { title });
-    const isSuccessful = await cliLock.runExclusively(title, () => portWatcher.runPaused(runInstallation));
+    const isSuccessful = await runInstallation(title, () => cli.runWithProgress(args, { title }));
 
     requireSuccess(isSuccessful, title);
 };

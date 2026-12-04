@@ -127,6 +127,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
 | `src/cli/cliLog.js` | every arduino-cli call with its duration in the log channel, shown with log level Debug |
 | `src/cli/cliLock.js` | lock against parallel arduino-cli tasks, background tasks give way, waiting is shown |
+| `src/cli/installation.js` | installations: under the lock, port watcher paused |
 | `src/cli/outputFilter.js` | filter the output line by line (`buildOutput: detailed`) |
 | `src/cli/progressMessage.js` | progress notification: last output line and elapsed time |
 | `src/project/projects.js` | active project, find and create projects |

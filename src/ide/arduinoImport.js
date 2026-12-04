@@ -4,8 +4,7 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
-const cliLock = require('../cli/cliLock');
-const portWatcher = require('../board/portWatcher');
+const { runInstallation } = require('../cli/installation');
 const arduinoIde = require('./arduinoIde');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
@@ -59,7 +58,7 @@ const copyAndReload = async (importKind, sourceDir) => {
 
     const copyPackages = () => copyWithProgress(importKind, sourceDir, targetDir);
 
-    await cliLock.runExclusively(importKind.title, () => portWatcher.runPaused(copyPackages));
+    await runInstallation(importKind.title, copyPackages);
     packagesImported.fire(importKind.viewKey);
 };
 

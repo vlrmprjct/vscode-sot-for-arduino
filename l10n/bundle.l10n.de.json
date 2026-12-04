@@ -91,7 +91,7 @@
     "The board source could not be loaded and was not added. {0}": "Die Board-Quelle ließ sich nicht laden und wurde nicht hinzugefügt. {0}",
     "Search": "Suchen",
     "Board source added. Search for its board package now?": "Board-Quelle hinzugefügt. Jetzt nach ihrem Board-Paket suchen?",
-    "Enter a URL starting with https://": "Eine URL eingeben, die mit https:// beginnt",
+    "Enter a URL starting with https:// or http://": "Eine URL eingeben, die mit https:// oder http:// beginnt",
     "No package index was found at this URL.": "Unter dieser URL wurde kein Paket-Index gefunden.",
     "Board options": "Board-Optionen",
     "Select board": "Board wählen",

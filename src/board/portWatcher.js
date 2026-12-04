@@ -34,6 +34,7 @@ let watcherProcess = null;
 let isReady = false;
 let isWanted = false;
 let isPaused = false;
+let haveQueriesWaited = false;
 let lastListedPorts = [];
 
 
@@ -77,6 +78,17 @@ const start = () => {
     startedProcess.on('close', whileCurrent(forgetPorts));
 
     setTimeout(whileCurrent(markReadyIfWaiting), FALLBACK_READY_MILLISECONDS);
+    delayQueriesOnFirstStart();
+};
+
+// Only at the start of the extension the port comes first.
+// After an installation the watcher starts again, then the user waits for the new package list, not for the port.
+const delayQueriesOnFirstStart = () => {
+    if (haveQueriesWaited) {
+        return;
+    }
+
+    haveQueriesWaited = true;
     cli.delayQueriesUntil(Promise.race([
         loadPorts(),
         waitMilliseconds(QUERY_DELAY_LIMIT_MILLISECONDS),
