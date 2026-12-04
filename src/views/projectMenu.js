@@ -1,10 +1,10 @@
 'use strict';
 
 const vscode = require('vscode');
-const boardData = require('../board/boardData');
 const monitor = require('../monitor/monitor');
 const { createSeparator, showQuickPickOrCancel } = require('../common/quickPick');
 const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
+const { formatBoardSelection, formatSelection } = require('./projectTexts');
 
 const { l10n } = vscode;
 
@@ -16,18 +16,18 @@ const showProjectMenu = async (project) => {
 };
 
 const getMenuItems = (project) => {
-    const { board, port, programmer } = project.config;
+    const { port, programmer } = project.config;
     const monitorAction = monitor.isRunning() ? l10n.t('Stop serial monitor') : l10n.t('Start serial monitor');
 
     return [
         {
             label: `$(chip) ${l10n.t('Board')}`,
-            description: board ? boardData.getBoardName(board) : l10n.t('not selected'),
+            description: formatBoardSelection(project),
             command: 'arduinoSot.selectBoard',
         },
         {
             label: `$(plug) ${l10n.t('Port')}`,
-            description: port || l10n.t('not selected'),
+            description: formatSelection(port),
             command: 'arduinoSot.selectPort',
         },
         {
@@ -37,7 +37,7 @@ const getMenuItems = (project) => {
         },
         {
             label: `$(tools) ${l10n.t('Programmer')}`,
-            description: programmer || l10n.t('not selected'),
+            description: formatSelection(programmer),
             command: 'arduinoSot.selectProgrammer',
         },
         createSeparator(),

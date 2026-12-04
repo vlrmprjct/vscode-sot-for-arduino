@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const projects = require('../project/projects');
 const boardData = require('./boardData');
+const portWatcher = require('./portWatcher');
 const { createSeparator, showQuickPickOrCancel, showLiveQuickPick } = require('../common/quickPick');
 
 const { l10n } = vscode;
@@ -22,7 +23,7 @@ const selectBoard = async (project) => {
     const choice = await showLiveQuickPick({
         title: l10n.t('{0}: Board', project.name),
         matchOnDescription: true,
-        items: createBoardItems(boardData.getCachedBoards(), boardData.getLastDetectedPorts()),
+        items: createBoardItems(boardData.getCachedBoards(), portWatcher.getLastDetectedPorts()),
         loadItems: loadBoardItems,
         loadingText: l10n.t('Searching for connected boards…'),
         isCurrent: (item) => isCurrentBoard(item, project.config),
@@ -44,7 +45,7 @@ const loadBoardItems = async () => {
 
 const detectPortsOrNone = async () => {
     try {
-        return await boardData.detectPorts();
+        return await portWatcher.detectPorts();
     } catch {
         return [];
     }

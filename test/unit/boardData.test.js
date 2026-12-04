@@ -52,7 +52,7 @@ const queriesWaitForCatalogUpdate = async () => {
         events.push('query done');
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => setImmediate(resolve));
     events.push('catalog done');
     catalogSignals.shift()();
     await Promise.all([

@@ -54,6 +54,7 @@ const ERROR_EVENT = [
 
 
 // The test runner switches the watcher off, a fresh module has the real one
+// Only the waiting times of the watcher are collected, the quick pick of the VS Code fake answers at once
 const createWatcherTest = () => {
     restartExtension();
     state.root = createTempDir('sot-root');
@@ -65,7 +66,15 @@ const createWatcherTest = () => {
 
     fs.mkdirSync(path.dirname(cli.getDirs().cli), { recursive: true });
     fs.writeFileSync(cli.getDirs().cli, '');
+    const { setTimeout: runLater } = global;
+
     stub(global, 'setTimeout', (callback, milliseconds) => {
+        const isAnswerOfQuickPick = milliseconds === 0;
+
+        if (isAnswerOfQuickPick) {
+            return runLater(callback, 0);
+        }
+
         timers.push({
             callback,
             milliseconds,
@@ -399,16 +408,12 @@ const portSelectionUsesWatchedPorts = async () => {
         board: 'arduino:avr:nano',
         port: 'COM3',
     });
-    const { port: watchedPort } = JSON.parse(PLUGGED_IN_EVENT);
+    const { portWatcher, spawnedProcesses } = createWatcherTest();
     const cliQueries = [];
     const selectedPorts = [];
 
-    const watchedPorts = [
-        { port: watchedPort },
-    ];
-
-    stub(src('board/portWatcher.js'), 'getPorts', () => watchedPorts);
-    stub(src('board/portWatcher.js'), 'loadPorts', async () => watchedPorts);
+    portWatcher.setProjectActive(true);
+    spawnedProcesses[0].stdout.emit('data', PLUGGED_IN_EVENT);
     stub(src('cli/cli.js'), 'runJson', async (args) => {
         cliQueries.push(args.join(' '));
         return {};

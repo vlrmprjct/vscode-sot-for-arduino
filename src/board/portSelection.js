@@ -1,7 +1,6 @@
 'use strict';
 
 const vscode = require('vscode');
-const boardData = require('./boardData');
 const portWatcher = require('./portWatcher');
 const { showLiveQuickPick } = require('../common/quickPick');
 
@@ -14,9 +13,9 @@ const selectPort = async (project) => {
 
     const choice = await showLiveQuickPick({
         title: l10n.t('{0}: Port', project.name),
-        items: createPortItems(boardData.getLastDetectedPorts(), project),
+        items: createPortItems(portWatcher.getLastDetectedPorts(), project),
         loadItems: async () => {
-            const ports = await boardData.detectPorts();
+            const ports = await portWatcher.detectPorts();
 
             return createPortItems(ports, project);
         },
