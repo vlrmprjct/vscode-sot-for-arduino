@@ -3,108 +3,37 @@
 const { state, stub, check, src, createContext } = require('../support/toolkit');
 const { readExtensionJson } = require('../support/helpers');
 
-// Names and versions from "arduino-cli core list" and "lib list --all" of a real SoT folder
-const BOARD_GROUPS = [
-    {
-        key: 'installed',
-        label: 'Installed',
-        items: [
-            {
-                id: 'arduino:avr',
-                label: 'Arduino AVR Boards',
-                version: '1.8.8',
-                update: '',
-            },
-            {
-                id: 'ATTinyCore:avr',
-                label: 'ATTinyCore',
-                version: '1.5.2',
-                update: '',
-            },
-        ],
-    },
-];
-const LIBRARY_GROUPS = [
-    {
-        key: 'installed',
-        label: 'Installed',
-        items: [
-            {
-                id: 'Accessory Shield',
-                label: 'Accessory Shield',
-                version: '1.5.2',
-                update: '',
-            },
-        ],
-    },
-    {
-        key: 'builtin',
-        label: 'Built-in',
-        items: [
-            {
-                id: 'Arduino_BuiltIn',
-                label: 'Arduino_BuiltIn',
-                version: '1.0.0',
-                update: '',
-            },
-        ],
-    },
+// [case, installed board packages, installed libraries, expected: board part found, library part found]
+const MENU_CASES = [
+    ['both installed: both found', ['arduino:avr', 'ATTinyCore:avr'], ['Arduino_BuiltIn'], true, true],
+    ['AVR Boards removed: board part missing', ['ATTinyCore:avr'], ['Arduino_BuiltIn'], false, true],
+    ['standard libraries removed: library part missing', ['arduino:avr'], ['Accessory Shield'], true, false],
 ];
 
 
-const copyGroups = (groups) => {
-    return JSON.parse(JSON.stringify(groups));
-};
+const createGroups = (ids) => {
+    const items = ids.map((id) => ({ id, label: id, version: '1.0.0', update: '' }));
 
-const removePackage = (groups, id) => {
-    const remainingGroups = copyGroups(groups);
-
-    for (const group of remainingGroups) {
-        group.items = group.items.filter((pkg) => pkg.id !== id);
-    }
-
-    return remainingGroups;
-};
-
-const showInstalledPackages = ({ boardGroups, libraryGroups }) => {
-    const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
-
-    views.core.showGroups(copyGroups(boardGroups));
-    views.lib.showGroups(copyGroups(libraryGroups));
-
-    return {
-        hasBoards: state.contextKeys['arduinoSot.core.hasBasicPackage'],
-        hasLibraries: state.contextKeys['arduinoSot.lib.hasBasicPackage'],
-    };
+    return [{ key: 'installed', label: 'Installed', items }];
 };
 
 const menuFollowsInstalledPackages = () => {
-    const complete = showInstalledPackages({
-        boardGroups: BOARD_GROUPS,
-        libraryGroups: LIBRARY_GROUPS,
-    });
-    const withoutAvr = showInstalledPackages({
-        boardGroups: removePackage(BOARD_GROUPS, 'arduino:avr'),
-        libraryGroups: LIBRARY_GROUPS,
-    });
-    const withoutStandardLibraries = showInstalledPackages({
-        boardGroups: BOARD_GROUPS,
-        libraryGroups: removePackage(LIBRARY_GROUPS, 'Arduino_BuiltIn'),
-    });
-
-    check('AVR Boards and standard libraries installed: both found', complete.hasBoards && complete.hasLibraries);
-    check('AVR Boards removed: board part missing', !withoutAvr.hasBoards && withoutAvr.hasLibraries);
-    check(
-        'standard libraries removed: library part missing',
-        withoutStandardLibraries.hasBoards && !withoutStandardLibraries.hasLibraries,
-    );
-};
-
-const menuConditionUsesTheKeys = () => {
     const { menus } = readExtensionJson('package.json').contributes;
     const menuEntry = menus['view/title'].find((entry) => entry.command === 'arduinoSot.installBasics');
     const viewKeys = Object.keys(src('setup/sotSetup.js').BASIC_PACKAGE_IDS);
     const usesEveryKey = viewKeys.every((viewKey) => menuEntry.when.includes(`!arduinoSot.${viewKey}.hasBasicPackage`));
+
+    for (const [caseName, boardIds, libraryIds, hasBoards, hasLibraries] of MENU_CASES) {
+        const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+
+        views.core.showGroups(createGroups(boardIds));
+        views.lib.showGroups(createGroups(libraryIds));
+
+        const isBoardPartFound = state.contextKeys['arduinoSot.core.hasBasicPackage'] === hasBoards;
+        const isLibraryPartFound = state.contextKeys['arduinoSot.lib.hasBasicPackage'] === hasLibraries;
+
+        check(caseName, isBoardPartFound && isLibraryPartFound);
+    }
 
     check('menu entry only while a basic package is missing', usesEveryKey, menuEntry.when);
 };
@@ -147,7 +76,6 @@ const failedBasicSetupResetsViews = async () => {
 
 module.exports = [
     ['basic setup menu follows the installed packages', menuFollowsInstalledPackages],
-    ['basic setup menu condition', menuConditionUsesTheKeys],
     ['basic setup keeps installed versions', basicSetupKeepsInstalledVersions],
     ['failed basic setup resets the views', failedBasicSetupResetsViews],
 ];

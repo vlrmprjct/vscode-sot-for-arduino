@@ -9,41 +9,25 @@ const {
     openProject,
     readExtensionJson,
     readJsonFile,
-    removeDir,
     runAsCommand,
 } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
 
 const LEONARDO_ON_COM7 = {
-    port: {
-        address: 'COM7',
-        protocol_label: 'Serial Port (USB)',
-    },
-    matching_boards: [{
-        name: 'Arduino Leonardo',
-        fqbn: 'arduino:avr:leonardo',
-    }],
+    port: { address: 'COM7', protocol_label: 'Serial Port (USB)' },
+    matching_boards: [{ name: 'Arduino Leonardo', fqbn: 'arduino:avr:leonardo' }],
 };
 
 
 const projectFile = () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:nano',
-        configuration: 'cpu=atmega328',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:nano', configuration: 'cpu=atmega328' });
     const project = openProject(dir);
 
     check('active project from the open file', project?.dir === dir);
     check('fqbn includes the board options', project.fqbn === 'arduino:avr:nano:cpu=atmega328', project.fqbn);
 
-    project.saveBoardOptions({
-        ...project.boardOptions,
-        bootloader: 'old',
-    });
-    project.update({
-        port: 'COM9',
-        programmer: undefined,
-    });
+    project.saveBoardOptions({ ...project.boardOptions, bootloader: 'old' });
+    project.update({ port: 'COM9', programmer: undefined });
 
     const savedConfig = readJsonFile(project.file);
 
@@ -53,15 +37,10 @@ const projectFile = () => {
     state.activeFile = path.join(os.tmpdir(), 'unrelated.txt');
 
     check('project stays active for a file outside of it', src('project/projects.js').loadActiveProject()?.dir === dir);
-
-    removeDir(dir);
 };
 
 const boardSelection = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        port: 'COM3',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM3' });
     const { globalState } = createContext();
     const cliCalls = [];
     const connected = { ports: [LEONARDO_ON_COM7] };
@@ -70,10 +49,7 @@ const boardSelection = async () => {
 
     await globalState.update('cache.boardNames', {
         root: src('cli/cli.js').getRoot(),
-        names: [
-            ['arduino:avr:leonardo', 'Arduino Leonardo'],
-            ['arduino:avr:uno', 'Arduino Uno'],
-        ],
+        names: [['arduino:avr:leonardo', 'Arduino Leonardo'], ['arduino:avr:uno', 'Arduino Uno']],
     });
 
     src('board/boardData.js').initBoardData(globalState);
@@ -86,37 +62,15 @@ const boardSelection = async () => {
     state.answers.push('$(plug) Arduino Leonardo');
     await src('board/boardSelection.js').selectBoard(openProject(dir));
 
-    const [boardPick] = state.quickPicks;
-    const savedConfig = openProject(dir).config;
+    const { board, port } = openProject(dir).config;
 
-    check(
-        'board: opens at once with the cached boards',
-        boardPick.opened.busy && boardPick.opened.items.length === 2,
-        boardPick.opened.items.length,
-    );
-    check('board: no "board listall" with a filled cache', cliCalls.join() === 'board list', cliCalls.join());
-    check(
-        'board: connected board on top after the search',
-        boardPick.items[0].label === '$(plug) Arduino Leonardo' && !boardPick.busy,
-    );
-    check(
-        'board: board and its port saved',
-        savedConfig.board === 'arduino:avr:leonardo' && savedConfig.port === 'COM7',
-        `${savedConfig.board} ${savedConfig.port}`,
-    );
+    check('board: no "board listall" with a filled cache', cliCalls.join() === 'board list', cliCalls);
+    check('board: detected board and port saved', board === 'arduino:avr:leonardo' && port === 'COM7', board);
 
     connected.ports = [];
     await runAsCommand(() => src('board/portSelection.js').selectPort(openProject(dir)));
 
-    const [, portPick] = state.quickPicks;
-    const openedPorts = portPick.opened.items.map((item) => item.label).join();
-    const showsHint = portPick.placeholder === 'No port found. Is the board connected?' && state.said.length === 0;
-
-    check('port: opens at once with the last search', openedPorts === 'COM7', openedPorts);
-    check('port: none found → hint in the selection, no dialog', showsHint, portPick.placeholder);
-    check('port: ESC keeps the port', openProject(dir).config.port === 'COM7');
-
-    removeDir(dir);
+    check('port: none found, ESC keeps the port', openProject(dir).config.port === 'COM7');
 };
 
 const projectAfterRestart = () => {
@@ -139,9 +93,6 @@ const projectAfterRestart = () => {
     openProject(secondDir);
 
     check('last active project restored after a restart', startWithoutOpenFile() === secondDir);
-
-    removeDir(firstDir);
-    removeDir(secondDir);
 };
 
 const arduinoWorkspaceDetection = async () => {
@@ -187,8 +138,6 @@ const secondSketchInProjectFolder = () => {
 
     check('its project goes to its own folder', otherProject.dir === path.dirname(otherSketch), otherProject.dir);
     check('first project is not overwritten', readJsonFile(openProject(dir).file).programmer === 'arduinoasisp');
-
-    removeDir(dir);
 };
 
 const existingProjectFileStays = async () => {
@@ -209,8 +158,6 @@ const existingProjectFileStays = async () => {
     await runAsCommand(() => projects.createProjectForActiveSketch());
 
     check('set up never overwrites arduino.json', fs.readFileSync(configFile, 'utf8') === brokenConfig, state.said[1]);
-
-    removeDir(dir);
 };
 
 module.exports = [

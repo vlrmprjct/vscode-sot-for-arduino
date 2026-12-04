@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const childProcess = require('child_process');
 const { stub, check, src } = require('../support/toolkit');
-const { createTempDir, removeDir } = require('../support/helpers');
+const { createTempDir } = require('../support/helpers');
 
 
 // Started from the VS Code debugger, the child process also reports "Debugger attached." on stderr
@@ -26,8 +26,6 @@ const splitCharacterStaysWhole = async () => {
     const isWhole = outputText.includes('ä') && !outputText.includes('�');
 
     check('ä split between two chunks stays whole', isWhole, outputTexts.join('|'));
-
-    removeDir(dir);
 };
 
 const isProcessRunning = (pid) => {
@@ -53,10 +51,7 @@ const stopEndsTheWholeTree = async () => {
         'console.log(child.pid);',
         'setInterval(() => { }, 1000);',
     ];
-    const parentArgs = [
-        '-e',
-        parentScript.join('\n'),
-    ];
+    const parentArgs = ['-e', parentScript.join('\n')];
     const parentProcess = childProcess.spawn(process.execPath, parentArgs);
     const pidOutput = await new Promise((resolve) => parentProcess.stdout.once('data', resolve));
     const childPid = Number.parseInt(String(pidOutput), 10);
@@ -75,12 +70,7 @@ const stopEndsTheWholeTree = async () => {
 
 // On Linux and macOS arduino-cli ends its own tools when it is stopped
 const WINDOWS_ONLY_TESTS = process.platform === 'win32'
-    ? [
-        ['stop ends the whole process tree', stopEndsTheWholeTree],
-    ]
+    ? [['stop ends the whole process tree', stopEndsTheWholeTree]]
     : [];
 
-module.exports = [
-    ['split character stays whole', splitCharacterStaysWhole],
-    ...WINDOWS_ONLY_TESTS,
-];
+module.exports = [['split character stays whole', splitCharacterStaysWhole], ...WINDOWS_ONLY_TESTS];

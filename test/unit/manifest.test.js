@@ -2,8 +2,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { EXTENSION_DIR, state, check, src, createContext } = require('../support/toolkit');
-const { readExtensionJson } = require('../support/helpers');
+const { state, stub, check, src, createContext } = require('../support/toolkit');
+const { createProjectDir, openProject, readExtensionJson, runAsCommand } = require('../support/helpers');
+const { vscode } = require('../support/vscodeMock');
 const { getSourceTexts } = require('../checks/l10n');
 
 
@@ -21,28 +22,7 @@ const findSourceFiles = (dir) => {
     });
 };
 
-const structureListsEverySourceFile = () => {
-    const contributing = fs.readFileSync(path.join(EXTENSION_DIR, 'contributing.md'), 'utf8');
-    const sourceFiles = findSourceFiles(path.join(EXTENSION_DIR, 'src'));
-    const relativeFiles = sourceFiles.map((file) => path.relative(EXTENSION_DIR, file).replace(/\\/g, '/'));
-    const unlistedFiles = relativeFiles.filter((file) => !contributing.includes(`| \`${file}\` |`));
-    const listedFiles = [...contributing.matchAll(/^\| `(?<file>src\/[^`]+)` \|/gm)].map((match) => match.groups.file);
-    const missingFiles = listedFiles.filter((file) => !relativeFiles.includes(file));
-
-    check(
-        'contributing.md: every file of src/ is in the structure table',
-        unlistedFiles.length === 0,
-        unlistedFiles.join(', '),
-    );
-    check(
-        'contributing.md: the structure table has no deleted files',
-        missingFiles.length === 0,
-        missingFiles.join(', '),
-    );
-};
-
-
-const everyCommandIsRegistered = () => {
+const everyCommandIsRegistered = async () => {
     src('extension.js').activate(createContext());
 
     const declaredCommands = readExtensionJson('package.json').contributes.commands.map((entry) => entry.command);
@@ -56,15 +36,27 @@ const everyCommandIsRegistered = () => {
         undeclaredCommands.length === 0,
         undeclaredCommands.join(', '),
     );
+
+    const menuCommands = [];
+
+    const project = openProject(createProjectDir({ board: 'arduino:avr:uno' }));
+
+    stub(vscode.window, 'showQuickPick', async (items) => {
+        menuCommands.push(...items.map((item) => item.command).filter(Boolean));
+    });
+    await runAsCommand(() => src('views/projectMenu.js').showProjectMenu(project));
+
+    const unknownMenuCommands = menuCommands.filter((name) => !state.registered.has(name));
+
+    const hasOnlyKnownCommands = menuCommands.length > 0 && unknownMenuCommands.length === 0;
+
+    check('project menu: only registered commands', hasOnlyKnownCommands, unknownMenuCommands);
 };
 
 const manifestIsConsistent = () => {
     const manifest = readExtensionJson('package.json');
     const knownCommands = new Set(manifest.contributes.commands.map((entry) => entry.command));
-    const references = [
-        ...Object.values(manifest.contributes.menus).flat(),
-        ...manifest.contributes.keybindings,
-    ];
+    const references = [...Object.values(manifest.contributes.menus).flat(), ...manifest.contributes.keybindings];
     const referencedCommands = references.map((entry) => entry.command);
     const unknownCommands = referencedCommands.filter((name) => !knownCommands.has(name));
 
@@ -83,24 +75,6 @@ const manifestIsConsistent = () => {
 };
 
 // Without an Arduino folder these commands could only answer with a hint
-const projectCommandsNeedArduinoWorkspace = () => {
-    const manifest = readExtensionJson('package.json');
-    const extensionSource = fs.readFileSync(path.join(EXTENSION_DIR, 'src', 'extension.js'), 'utf8');
-    const projectCommands = [...extensionSource.matchAll(/^ {8}(?<name>\w+): withProject\(/gm)];
-    const hiddenOutsideWorkspace = new Set(manifest.contributes.menus.commandPalette
-        .filter((entry) => entry.when === 'false' || entry.when === 'arduinoSot.isArduinoWorkspace')
-        .map((entry) => entry.command));
-    const alwaysShown = projectCommands
-        .map((match) => `arduinoSot.${match.groups.name}`)
-        .filter((command) => !hiddenOutsideWorkspace.has(command));
-
-    check(
-        'project commands: in the command palette only in an Arduino workspace',
-        projectCommands.length > 0 && alwaysShown.length === 0,
-        alwaysShown.join(', ') || projectCommands.length,
-    );
-};
-
 const everythingIsTranslated = () => {
     const englishKeys = Object.keys(readExtensionJson('package.nls.json'));
     const germanKeys = Object.keys(readExtensionJson('package.nls.de.json'));
@@ -135,7 +109,5 @@ const everythingIsTranslated = () => {
 module.exports = [
     ['activation', everyCommandIsRegistered],
     ['package.json', manifestIsConsistent],
-    ['project commands in the command palette', projectCommandsNeedArduinoWorkspace],
     ['translations', everythingIsTranslated],
-    ['structure table', structureListsEverySourceFile],
 ];

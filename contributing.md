@@ -37,7 +37,6 @@ Besides behavior, the tests check:
 
 - **translations**: every text has a German translation, no leftovers, placeholders kept
 - **manifest**: every command, menu and keybinding in `package.json` exists
-- **structure**: every file of `src/` is listed in the table below
 
 ## Package
 

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, check, src } = require('../support/toolkit');
-const { createTempDir, readJsonFile, removeDir, writeJsonFile } = require('../support/helpers');
+const { createTempDir, readJsonFile, writeJsonFile } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
 
 
@@ -41,11 +41,7 @@ const cppPropertiesFromBuild = () => {
         },
     ]);
 
-    const project = {
-        dir,
-        buildDir: path.join(dir, 'build'),
-        sketchDir: path.join(dir, 'sketch'),
-    };
+    const project = { dir, buildDir: path.join(dir, 'build'), sketchDir: path.join(dir, 'sketch') };
 
     src('build/intellisense.js').updateCppProperties(project);
 
@@ -74,16 +70,11 @@ const cppPropertiesFromBuild = () => {
 
     check('file with comments: error instead of overwriting', throwsError(updateWithComments));
     check('file with comments stays unchanged', fs.readFileSync(propertiesFile, 'utf8') === commentedProperties);
-
-    removeDir(dir);
 };
 
 const sketchesShareWorkspaceFolder = () => {
     const workspaceDir = createTempDir('sot-is-ws-');
-    const sketchNames = [
-        'blink',
-        'serial',
-    ];
+    const sketchNames = ['blink', 'serial'];
 
     state.workspaceFolders.push({ uri: vscode.Uri.file(workspaceDir) });
 
@@ -92,19 +83,11 @@ const sketchesShareWorkspaceFolder = () => {
         const compileEntry = {
             directory: dir,
             file: path.join(dir, 'build', 'sketch', `${name}.ino.cpp`),
-            arguments: [
-                'g++',
-                `-D${name.toUpperCase()}`,
-                'x.cpp',
-            ],
+            arguments: ['g++', `-D${name.toUpperCase()}`, 'x.cpp'],
         };
 
         writeJsonFile(path.join(dir, 'build', 'compile_commands.json'), [compileEntry]);
-        src('build/intellisense.js').updateCppProperties({
-            dir,
-            buildDir: path.join(dir, 'build'),
-            sketchDir: dir,
-        });
+        src('build/intellisense.js').updateCppProperties({ dir, buildDir: path.join(dir, 'build'), sketchDir: dir });
     }
 
     const properties = readJsonFile(path.join(workspaceDir, '.vscode', 'c_cpp_properties.json'));
@@ -115,28 +98,18 @@ const sketchesShareWorkspaceFolder = () => {
         entries.join(' | ') === 'Arduino: blink=BLINK | Arduino: serial=SERIAL',
         entries.join(' | '),
     );
-
-    removeDir(workspaceDir);
 };
 
 const unchangedBuildKeepsFile = () => {
     const dir = createTempDir('sot-is-same-');
     const compileCommandsFile = path.join(dir, 'build', 'compile_commands.json');
     const propertiesFile = path.join(dir, '.vscode', 'c_cpp_properties.json');
-    const project = {
-        dir,
-        buildDir: path.join(dir, 'build'),
-        sketchDir: dir,
-    };
+    const project = { dir, buildDir: path.join(dir, 'build'), sketchDir: dir };
     const buildWithDefine = (define) => {
         const compileEntry = {
             directory: dir,
             file: path.join(dir, 'build', 'sketch', 'blink.ino.cpp'),
-            arguments: [
-                'g++',
-                `-D${define}`,
-                'x.cpp',
-            ],
+            arguments: ['g++', `-D${define}`, 'x.cpp'],
         };
 
         writeJsonFile(compileCommandsFile, [compileEntry]);
@@ -162,8 +135,6 @@ const unchangedBuildKeepsFile = () => {
         configuration.defines.join() === 'ARDUINO_AVR_LEONARDO',
         configuration.defines.join(),
     );
-
-    removeDir(dir);
 };
 
 module.exports = [
