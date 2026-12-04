@@ -70,8 +70,12 @@ const createWatcherTest = () => {
         spawnedProcesses,
         stoppedProcesses,
         report: (text) => spawnedProcesses[0].stdout.emit('data', text),
+        // A timer fires once, like a real one
         letTimePass: (passed) => {
-            timers.filter((timer) => timer.milliseconds <= passed).forEach((timer) => timer.callback());
+            const dueTimers = timers.filter((timer) => timer.milliseconds <= passed);
+
+            timers.splice(0, Infinity, ...timers.filter((timer) => !dueTimers.includes(timer)));
+            dueTimers.forEach((timer) => timer.callback());
         },
     };
 };

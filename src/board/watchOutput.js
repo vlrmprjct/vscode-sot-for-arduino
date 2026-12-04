@@ -8,6 +8,14 @@ const DISCOVERY_RUNNING = 'Received message type: start_sync, message: OK';
 const EVENT_START = '{';
 const EVENT_END = '}';
 
+// A broken piece of output is skipped, the reports after it still count
+const parseOrSkip = (text) => {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return null;
+    }
+};
 
 // Reads "arduino-cli board list --watch" with "--log --log-format json": port reports and the start of the discoveries
 class WatchOutput {
@@ -32,7 +40,7 @@ class WatchOutput {
 
     readLine(line) {
         if (LOG_LINE.test(line)) {
-            this.readLogEntry(JSON.parse(line));
+            this.readLogEntry(parseOrSkip(line) ?? {});
             return;
         }
 
@@ -44,10 +52,15 @@ class WatchOutput {
 
         this.eventLines.push(line);
 
-        if (line === EVENT_END) {
-            const event = JSON.parse(this.eventLines.join('\n'));
+        if (line !== EVENT_END) {
+            return;
+        }
 
-            this.eventLines = [];
+        const event = parseOrSkip(this.eventLines.join('\n'));
+
+        this.eventLines = [];
+
+        if (event) {
             this.onEvent(event);
         }
     }

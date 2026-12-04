@@ -216,7 +216,7 @@ const isPartOfProject = (projectDir, file) => {
         return true;
     }
 
-    return path.dirname(file) === path.dirname(path.resolve(projectDir, sketch));
+    return isSameDir(path.dirname(file), path.dirname(path.resolve(projectDir, sketch)));
 };
 
 const getNewProjectDir = (sketchFile) => {

@@ -2,8 +2,7 @@
 
 const vscode = require('vscode');
 const cli = require('../cli/cli');
-const cliLock = require('../cli/cliLock');
-const portWatcher = require('../board/portWatcher');
+const { runInstallation } = require('../cli/installation');
 const { confirmOrCancel, requireSuccess } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 
@@ -118,7 +117,7 @@ const runPackageCli = async (view, pkg, { args, title, busyText, onSuccess = () 
 
     view.setBusy(pkg, busyText);
 
-    const isSuccessful = await cliLock.runExclusively(title, () => portWatcher.runPaused(runCli));
+    const isSuccessful = await runInstallation(title, runCli);
 
     requireSuccess(isSuccessful, title);
     onSuccess();

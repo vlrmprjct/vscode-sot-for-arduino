@@ -93,7 +93,7 @@ const findPathKey = (env) => {
 const validateBoardUrl = (text) => {
     const isUrl = /^https?:\/\/\S+$/.test(text.trim());
 
-    return isUrl ? undefined : l10n.t('Enter a URL starting with https://');
+    return isUrl ? undefined : l10n.t('Enter a URL starting with https:// or http://');
 };
 
 // update-index also fails for other unreachable sources, so only the downloaded index file
