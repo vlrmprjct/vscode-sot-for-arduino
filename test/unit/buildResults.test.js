@@ -7,7 +7,6 @@ const {
     AVR_SIZE_OUTPUT,
     createProjectDir,
     openProject,
-    removeDir,
     createGccOutput,
     runAsCommand,
 } = require('../support/helpers');
@@ -42,14 +41,8 @@ const problemsView = async () => {
     check('message without the file prefix', helperMessage === "'x' was not declared in this scope");
 
     const otherSketch = path.join(os.tmpdir(), 'other-project', 'other.ino');
-    const compilerOutputs = [
-        createGccOutput(dir, libraryDir),
-        '',
-    ];
-    const otherProjectOutput = [
-        `${otherSketch}:1:1: error: other`,
-        `${headerFile}:1:1: error: other project`,
-    ];
+    const compilerOutputs = [createGccOutput(dir, libraryDir), ''];
+    const otherProjectOutput = [`${otherSketch}:1:1: error: other`, `${headerFile}:1:1: error: other project`];
 
     src('build/problems.js').reportProblems({ dir: path.dirname(otherSketch) }, otherProjectOutput.join('\n'));
 
@@ -78,25 +71,12 @@ const problemsView = async () => {
     check('next build without errors clears them', !state.problems.has(sketchFile));
     check('problems of another project stay', state.problems.has(otherSketch));
     check('library file of both projects: the problem of the other project stays', state.problems.get(headerFile)?.length === 1);
-
-    removeDir(dir);
 };
 
 const memoryUsage = async () => {
     const { parseUsage, isCritical } = src('build/memoryUsage.js');
     const parsedUsage = parseUsage(AVR_SIZE_OUTPUT);
-    const expectedUsage = {
-        flash: {
-            used: 3960,
-            percent: 13,
-            max: 28672,
-        },
-        ram: {
-            used: 156,
-            percent: 6,
-            max: 2560,
-        },
-    };
+    const expectedUsage = { flash: { used: 3960, percent: 13, max: 28672 }, ram: { used: 156, percent: 6, max: 2560 } };
 
     check(
         'both lines read',
@@ -112,11 +92,7 @@ const memoryUsage = async () => {
     const dir = createProjectDir({ board: 'arduino:avr:leonardo' });
     const project = openProject(dir);
     const received = { options: {} };
-    const outputChunks = [
-        AVR_SIZE_OUTPUT.slice(0, 40),
-        AVR_SIZE_OUTPUT.slice(40, 150),
-        AVR_SIZE_OUTPUT.slice(150),
-    ];
+    const outputChunks = [AVR_SIZE_OUTPUT.slice(0, 40), AVR_SIZE_OUTPUT.slice(40, 150), AVR_SIZE_OUTPUT.slice(150)];
 
     stub(src('cli/cli.js'), 'runWithProgress', async (args, options) => {
         received.options = options;
@@ -152,11 +128,6 @@ const memoryUsage = async () => {
         'after a restart: usage of the last build still known',
         src('build/memoryUsage.js').getUsage(project).flash?.used === 3960,
     );
-
-    removeDir(dir);
 };
 
-module.exports = [
-    ['problems view', problemsView],
-    ['memory usage', memoryUsage],
-];
+module.exports = [['problems view', problemsView], ['memory usage', memoryUsage]];

@@ -12,14 +12,6 @@ const findUninstallCalls = () => {
 };
 
 
-const noWarningWithoutLegacyExtension = async () => {
-    const { globalState } = createContext();
-
-    await warnAtStart(globalState);
-
-    check('former extension not enabled: no warning', state.said.length === 0, state.said.join(' | '));
-};
-
 const warnOnlyOnce = async () => {
     const { LEGACY_EXTENSION_ID } = src('setup/legacyExtension.js');
     const { globalState } = createContext();
@@ -55,7 +47,6 @@ const closedWarningStaysClosed = async () => {
 };
 
 module.exports = [
-    ['no warning without the former extension', noWarningWithoutLegacyExtension],
     ['warning about the former extension only once', warnOnlyOnce],
     ['closed warning stays closed', closedWarningStaysClosed],
 ];

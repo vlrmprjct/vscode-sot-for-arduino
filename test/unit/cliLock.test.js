@@ -1,15 +1,12 @@
 'use strict';
 
 const { state, stub, check, src } = require('../support/toolkit');
-const { createProjectDir, openProject, removeDir, runAsCommand } = require('../support/helpers');
+const { createProjectDir, openProject, runAsCommand } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
 
 
 const secondBuildIsRefused = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        port: 'COM3',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM3' });
     const runningCompilers = [];
     const cliCalls = [];
 
@@ -55,8 +52,6 @@ const secondBuildIsRefused = async () => {
     await nextBuild;
 
     check('after the first build the next one runs', cliCalls.length === 2, cliCalls.join());
-
-    removeDir(dir);
 };
 
 const backgroundTasksGiveWay = async () => {
@@ -90,10 +85,7 @@ const backgroundTasksGiveWay = async () => {
     setTimeout(() => {
         catalog.finish();
     }, 0);
-    await Promise.all([
-        catalogUpdate,
-        libraryUpdate,
-    ]);
+    await Promise.all([catalogUpdate, libraryUpdate]);
 
     check(
         'task of the user waits for the catalog update instead of failing',

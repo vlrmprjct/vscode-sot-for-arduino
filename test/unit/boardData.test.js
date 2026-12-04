@@ -3,14 +3,7 @@
 const { state, stub, check, src, createContext } = require('../support/toolkit');
 const { createTempDir } = require('../support/helpers');
 
-const UNO_LIST = {
-    boards: [
-        {
-            fqbn: 'arduino:avr:uno',
-            name: 'Arduino Uno',
-        },
-    ],
-};
+const UNO_LIST = { boards: [{ fqbn: 'arduino:avr:uno', name: 'Arduino Uno' }] };
 
 
 const folderChangeWhileReadingNames = async () => {
@@ -36,10 +29,7 @@ const queriesWaitForCatalogUpdate = async () => {
     const cli = src('cli/cli.js');
     const events = [];
     const catalogSignals = [];
-    const detailsArgs = [
-        'board',
-        'details',
-    ];
+    const detailsArgs = ['board', 'details'];
 
     state.root = createTempDir('sot-root-');
 
@@ -55,10 +45,7 @@ const queriesWaitForCatalogUpdate = async () => {
     await new Promise((resolve) => setImmediate(resolve));
     events.push('catalog done');
     catalogSignals.shift()();
-    await Promise.all([
-        catalogUpdate,
-        query,
-    ]);
+    await Promise.all([catalogUpdate, query]);
 
     check(
         'arduino-cli queries wait until the catalog update is done',
@@ -75,9 +62,7 @@ const failedDetailsAreReadAgain = async () => {
     state.root = 'C:\sot';
     await context.globalState.update('cache.boardNames', {
         root: state.root,
-        names: [
-            ['arduino:avr:mega', 'Arduino Mega'],
-        ],
+        names: [['arduino:avr:mega', 'Arduino Mega']],
     });
     boardData.initBoardData(context.globalState);
     const cliAnswers = [

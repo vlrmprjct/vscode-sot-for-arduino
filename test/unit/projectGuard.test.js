@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { createProjectDir, openProject, readJsonFile, removeDir, runAsCommand } = require('../support/helpers');
+const { createProjectDir, openProject, readJsonFile, runAsCommand } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
 
 const CHANGES_PROJECT = { changesProject: true };
@@ -21,10 +21,7 @@ const createTwoProjects = () => {
     state.arduinoFiles.push(createConfigUri(firstDir), createConfigUri(secondDir));
     openProject(firstDir);
 
-    return [
-        firstDir,
-        secondDir,
-    ];
+    return [firstDir, secondDir];
 };
 
 const openFileOfNoProject = (fileName) => {
@@ -71,9 +68,6 @@ const guessedProjectIsAsked = async () => {
     state.answers.push(undefined);
 
     check('tab without a file, later again: asked again', await requireProjectToChange() === undefined);
-
-    removeDir(firstDir);
-    removeDir(secondDir);
 };
 
 const knownProjectIsNotAsked = async () => {
@@ -88,9 +82,6 @@ const knownProjectIsNotAsked = async () => {
     openFileOfNoProject('settings.json');
 
     check('only one project in the workspace: no question', await requireProjectToChange() === firstDir);
-
-    removeDir(firstDir);
-    removeDir(secondDir);
 };
 
 const projectListWithoutDoubles = async () => {
@@ -128,9 +119,6 @@ const projectListWithoutDoubles = async () => {
         listWithoutLastProject === expectedList,
         listWithoutLastProject,
     );
-
-    removeDir(firstDir);
-    removeDir(secondDir);
 };
 
 const missingBoardAsksForTheProject = async () => {
@@ -155,9 +143,6 @@ const missingBoardAsksForTheProject = async () => {
         boardSelectedFor.join() === otherDir,
         `${boardSelectedFor.join()} | ${state.said.join(' | ')}`,
     );
-
-    removeDir(dirWithoutBoard);
-    removeDir(otherDir);
 };
 
 const useCachedBoards = async (root) => {
@@ -166,10 +151,7 @@ const useCachedBoards = async (root) => {
     state.root = root;
     await globalState.update('cache.boardNames', {
         root: src('cli/cli.js').getRoot(),
-        names: [
-            ['arduino:avr:leonardo', 'Arduino Leonardo'],
-            ['arduino:avr:uno', 'Arduino Uno'],
-        ],
+        names: [['arduino:avr:leonardo', 'Arduino Leonardo'], ['arduino:avr:uno', 'Arduino Uno']],
     });
     src('board/boardData.js').initBoardData(globalState);
     stub(src('cli/cli.js'), 'runJson', async () => {
@@ -195,9 +177,6 @@ const setUpLeavesTheLastProjectAlone = async () => {
         board,
     );
     check('set up with a file of no project: hint to open the sketch', isSketchHintShown, state.said.join(' | '));
-
-    removeDir(firstDir);
-    removeDir(secondDir);
 };
 
 const boardOfAChangedFileIsWritten = async () => {
@@ -218,17 +197,12 @@ const boardOfAChangedFileIsWritten = async () => {
 
     check('board chosen after the file was changed: the chosen board is written', board === 'arduino:avr:uno', board);
     check('board chosen after the file was changed: options of the other board removed', !configuration, configuration);
-
-    removeDir(dir);
 };
 
 const updateReadsTheFileAgain = () => {
     const dir = createProjectDir({ board: 'arduino:avr:uno' });
     const project = openProject(dir);
-    const changedMeanwhile = {
-        ...readJsonFile(project.file),
-        prebuild: 'node version.js',
-    };
+    const changedMeanwhile = { ...readJsonFile(project.file), prebuild: 'node version.js' };
 
     fs.writeFileSync(project.file, JSON.stringify(changedMeanwhile));
     project.update({ port: 'COM3' });
@@ -240,31 +214,17 @@ const updateReadsTheFileAgain = () => {
         savedConfig.prebuild === 'node version.js' && savedConfig.port === 'COM3',
         JSON.stringify(savedConfig),
     );
-
-    removeDir(dir);
 };
 
 const liveListKeepsTheHighlight = async () => {
     const { showLiveQuickPick } = src('common/quickPick.js');
     const createItems = () => {
         return [
-            {
-                label: 'Arduino Uno',
-                description: 'arduino:avr:uno',
-            },
-            {
-                label: 'LOLIN(WEMOS) D1 mini',
-                description: 'esp8266:esp8266:d1_mini',
-            },
+            { label: 'Arduino Uno', description: 'arduino:avr:uno' },
+            { label: 'LOLIN(WEMOS) D1 mini', description: 'esp8266:esp8266:d1_mini' },
         ];
     };
-    const loadedItems = [
-        {
-            label: '$(plug) Arduino Uno',
-            description: 'detected on COM3',
-        },
-        ...createItems(),
-    ];
+    const loadedItems = [{ label: '$(plug) Arduino Uno', description: 'detected on COM3' }, ...createItems()];
 
     state.answers.push('LOLIN(WEMOS) D1 mini');
     await showLiveQuickPick({

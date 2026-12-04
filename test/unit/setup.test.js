@@ -121,15 +121,6 @@ const cliDownloadChecksum = async () => {
 
 const legacyBoardUrls = () => {
     const homeDir = createTempDir('sot-home-');
-    const changedVariables = [
-        'LOCALAPPDATA',
-        'USERPROFILE',
-        'HOME',
-    ];
-    const originalValues = changedVariables.map((name) => [
-        name,
-        process.env[name],
-    ]);
     const legacyConfigFile = path.join(homeDir, 'Arduino15', 'arduino-cli.yaml');
     const legacyYaml = [
         'board_manager:',
@@ -142,26 +133,16 @@ const legacyBoardUrls = () => {
 
     state.root = homeDir;
     state.oldExtensionUrls = 'https://example.com/package_two_index.json, https://example.com/package_three_index.json';
-    for (const name of changedVariables) {
-        process.env[name] = homeDir;
-    }
+    ['LOCALAPPDATA', 'USERPROFILE', 'HOME'].forEach((name) => stub(process.env, name, homeDir));
 
     fs.mkdirSync(path.dirname(legacyConfigFile), { recursive: true });
     fs.writeFileSync(legacyConfigFile, legacyYaml.join('\n'));
 
-    try {
-        src('setup/cliConfig.js').writeDefaultCliConfig();
-    } finally {
-        restoreVariables(originalValues);
-    }
+    src('setup/cliConfig.js').writeDefaultCliConfig();
 
     const writtenYaml = fs.readFileSync(path.join(homeDir, 'arduino-cli.yaml'), 'utf8');
     const writtenUrls = writtenYaml.match(/https?:\S+/g) ?? [];
-    const packageNames = [
-        'one',
-        'two',
-        'three',
-    ];
+    const packageNames = ['one', 'two', 'three'];
     const expectedUrls = packageNames.map((name) => `https://example.com/package_${name}_index.json`);
 
     check(
@@ -170,19 +151,6 @@ const legacyBoardUrls = () => {
         writtenUrls.join(' | '),
     );
     check('no folder paths in the new configuration', !writtenYaml.includes(homeDir));
-
-    removeDir(homeDir);
-};
-
-// A variable that did not exist before has to be deleted, assigning undefined would store the text "undefined"
-const restoreVariables = (originalValues) => {
-    for (const [name, value] of originalValues) {
-        if (value === undefined) {
-            delete process.env[name];
-        } else {
-            process.env[name] = value;
-        }
-    }
 };
 
 const testedCliVersion = async () => {
@@ -224,10 +192,7 @@ const testedCliVersion = async () => {
 };
 
 const cliTerminal = () => {
-    const systemDirs = [
-        'C:\\Windows',
-        'C:\\Tools',
-    ];
+    const systemDirs = ['C:\\Windows', 'C:\\Tools'];
     const systemPath = systemDirs.join(path.delimiter);
 
     state.root = 'C:\\sot';

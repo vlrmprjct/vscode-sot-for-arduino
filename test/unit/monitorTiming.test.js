@@ -2,16 +2,13 @@
 
 const { EventEmitter } = require('events');
 const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { createProjectDir, openProject, removeDir } = require('../support/helpers');
+const { createProjectDir, openProject } = require('../support/helpers');
 const { createFakeProcess, createMonitorTest } = require('../support/monitorFakes');
 const { vscode } = require('../support/vscodeMock');
 
 
 const uploadWaitsForMonitorEnd = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        port: 'COM7',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM7' });
     const monitor = src('monitor/monitor.js');
     const processEvents = new EventEmitter();
     const endingProcess = {
@@ -37,7 +34,6 @@ const uploadWaitsForMonitorEnd = async () => {
     );
 
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 const stopBeforeTerminalOpens = async () => {
@@ -65,8 +61,6 @@ const stopBeforeTerminalOpens = async () => {
         'stopped before the terminal opened: no monitor process, the port stays free for the upload',
         spawnedProcesses.length === 0 && projectToReopen?.dir === dir,
     );
-
-    removeDir(dir);
 };
 
 const manualStartBeforeReopen = async () => {
@@ -90,7 +84,6 @@ const manualStartBeforeReopen = async () => {
     );
 
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 const stubSlowlyEndingProcesses = (events) => {
@@ -124,7 +117,6 @@ const quickOffAndOn = async () => {
     check('off and on at once: the new process starts after the old one has ended', events.join() === 'start,end,start', events.join());
 
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 const uploadOrSecondClickWhileWaiting = async () => {
@@ -134,10 +126,7 @@ const uploadOrSecondClickWhileWaiting = async () => {
     stubSlowlyEndingProcesses(events);
     await monitor.toggleMonitor(project);
     await monitor.toggleMonitor(project);
-    await Promise.all([
-        monitor.toggleMonitor(project),
-        monitor.toggleMonitor(project),
-    ]);
+    await Promise.all([monitor.toggleMonitor(project), monitor.toggleMonitor(project)]);
 
     check('second click while waiting: only one new monitor', events.join() === 'start,end,start', events.join());
 
@@ -156,7 +145,6 @@ const uploadOrSecondClickWhileWaiting = async () => {
 
     monitor.resumeMonitor(projectToReopen);
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 const closedDuringUpload = async () => {
@@ -177,8 +165,6 @@ const closedDuringUpload = async () => {
     timers.forEach((callback) => callback());
 
     check('terminal closed during the upload: it stays closed afterwards', spawnedProcesses.length === 1, spawnedProcesses.length);
-
-    removeDir(dir);
 };
 
 const restartWhileUploadStarts = async () => {
@@ -197,7 +183,6 @@ const restartWhileUploadStarts = async () => {
 
     monitor.resumeMonitor(projectToReopen);
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 module.exports = [

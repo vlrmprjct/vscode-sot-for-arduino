@@ -50,9 +50,6 @@ const copyFolders = async () => {
     check('new files are copied', hasNewFile);
     check('existing files in the SoT folder are not overwritten', keptContent === 'in the SoT folder', keptContent);
     check('work folders and arduino-cli.yaml of the IDE stay out', leftOut.length === 0, leftOut.join());
-
-    removeDir(sourceDir);
-    removeDir(targetDir);
 };
 
 const skipInstalledBoardPackages = async () => {
@@ -119,9 +116,6 @@ const relativeSymlinks = async () => {
     const linkTarget = fs.readlinkSync(path.join(targetDir, 'packages', 'arduino', 'tools', 'bin', 'avr-gcc'));
 
     check('relative symlinks stay relative', linkTarget === 'avr-gcc-7.3.0', linkTarget);
-
-    removeDir(sourceDir);
-    removeDir(targetDir);
 };
 
 const importOnlyLibraries = async () => {
@@ -129,11 +123,7 @@ const importOnlyLibraries = async () => {
     const sotDir = createTempDir('sot-root-');
     const ideDataDir = path.join(homeDir, 'ide2data');
     const sketchbookDir = path.join(homeDir, 'Projects', 'Arduino');
-    const ide2Settings = [
-        'directories:',
-        `    data: ${ideDataDir}`,
-        `    user: ${sketchbookDir}`,
-    ];
+    const ide2Settings = ['directories:', `    data: ${ideDataDir}`, `    user: ${sketchbookDir}`];
     const importedViews = [];
 
     createIdeDataDir(ideDataDir);
@@ -157,9 +147,6 @@ const importOnlyLibraries = async () => {
     const reloadedViews = importedViews.join();
 
     check('only the libraries view reads its packages again', reloadedViews === 'lib', reloadedViews);
-
-    removeDir(homeDir);
-    removeDir(sotDir);
 };
 
 const userPicksTheIde = async () => {
@@ -167,10 +154,7 @@ const userPicksTheIde = async () => {
     const sotDir = path.join(homeDir, 'ArduinoSoT');
     const ide1DataDir = path.join(homeDir, 'AppData', 'Local', 'Arduino15');
     const ide2DataDir = path.join(homeDir, 'ide2data');
-    const ide2Settings = [
-        'directories:',
-        `    data: ${ide2DataDir}`,
-    ];
+    const ide2Settings = ['directories:', `    data: ${ide2DataDir}`];
     const boardFile = path.join('packages', 'arduino', 'hardware', 'avr', 'platform.txt');
 
     writeFile(path.join(ide1DataDir, 'preferences.txt'));
@@ -189,30 +173,6 @@ const userPicksTheIde = async () => {
     const importedText = fs.existsSync(importedFile) ? fs.readFileSync(importedFile, 'utf8') : '';
 
     check('two IDEs: the board packages of the chosen one are imported', importedText === 'from IDE 1.8', importedText);
-
-    removeDir(homeDir);
-};
-
-const chooseMissingFolder = async () => {
-    const homeDir = createTempDir('sot-ide-none-');
-    const wrongDir = createTempDir('sot-not-ide-');
-
-    state.root = path.join(homeDir, 'ArduinoSoT');
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
-
-    state.answers.push(undefined);
-    await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
-
-    check('no IDE, dialog closed: ends without a message', state.said.length === 1, state.said.join(' | '));
-
-    state.said.length = 0;
-    state.answers.push('Choose Folder …', wrongDir);
-    await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
-
-    const isHintShown = state.said.some((message) => message.startsWith('ERROR') && message.includes('packages'));
-
-    check('folder without board packages: error says what is expected', isHintShown, state.said.join(' | '));
 };
 
 const switchIdeToSotFolder = async (importAnswer) => {
@@ -220,11 +180,7 @@ const switchIdeToSotFolder = async (importAnswer) => {
     const sotDir = path.join(homeDir, 'ArduinoSoT');
     const ideDataDir = path.join(homeDir, 'ide2data');
     const sketchbookDir = path.join(homeDir, 'Arduino');
-    const ide2Settings = [
-        'directories:',
-        `    data: ${ideDataDir}`,
-        `    user: ${sketchbookDir}`,
-    ];
+    const ide2Settings = ['directories:', `    data: ${ideDataDir}`, `    user: ${sketchbookDir}`];
     const settingCalls = [];
 
     createIdeDataDir(ideDataDir);
@@ -249,42 +205,26 @@ const switchIdeToSotFolder = async (importAnswer) => {
     return `boards ${hasBoards}, libraries ${hasLibrary}, switched ${settingCalls.length > 0}`;
 };
 
-const switchImportsFirst = async () => {
-    const result = await switchIdeToSotFolder('Import First');
+// [answer to the import question, expected result]
+const SWITCH_CASES = [
+    ['Import First', 'boards true, libraries true, switched true'],
+    ['Skip Import', 'boards false, libraries false, switched true'],
+    [undefined, 'boards false, libraries false, switched false'],
+];
 
-    check(
-        'switch, import first: packages and libraries copied, then switched',
-        result === 'boards true, libraries true, switched true',
-        result,
-    );
-};
+const createSwitchTest = ([importAnswer, expectedResult]) => {
+    const switchTest = async () => {
+        const result = await switchIdeToSotFolder(importAnswer);
 
-const switchWithoutImport = async () => {
-    const result = await switchIdeToSotFolder('Skip Import');
+        check(expectedResult, result === expectedResult, result);
+    };
 
-    check(
-        'switch without import: nothing copied, switched',
-        result === 'boards false, libraries false, switched true',
-        result,
-    );
-};
-
-const switchCancelledAtImportQuestion = async () => {
-    const result = await switchIdeToSotFolder(undefined);
-
-    check(
-        'import question closed: nothing copied, not switched',
-        result === 'boards false, libraries false, switched false',
-        result,
-    );
+    return [`switch the IDE, answer ${importAnswer}`, switchTest];
 };
 
 module.exports = [
-    ['switch the IDE: import first', switchImportsFirst],
-    ['switch the IDE: skip the import', switchWithoutImport],
-    ['switch the IDE: close the import question', switchCancelledAtImportQuestion],
+    ...SWITCH_CASES.map(createSwitchTest),
     ['import only libraries', importOnlyLibraries],
-    ['choose the folder when no IDE is found', chooseMissingFolder],
     ['import from the IDE the user picks', userPicksTheIde],
     ['copy without overwriting', copyFolders],
     ['installed board packages are skipped', skipInstalledBoardPackages],

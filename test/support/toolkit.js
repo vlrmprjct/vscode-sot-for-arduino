@@ -48,19 +48,20 @@ const resetState = () => {
 };
 
 const stub = (target, key, replacement) => {
-    stubs.push([
-        target,
-        key,
-        target[key],
-    ]);
+    stubs.push({ target, key, original: target[key], hadKey: key in target });
     target[key] = replacement;
 };
 
+// An environment variable set to undefined would hold the text "undefined", a missing one has to be deleted again
 const restoreStubs = () => {
     while (stubs.length > 0) {
-        const [target, key, original] = stubs.pop();
+        const { target, key, original, hadKey } = stubs.pop();
 
-        target[key] = original;
+        if (hadKey) {
+            target[key] = original;
+        } else {
+            delete target[key];
+        }
     }
 };
 

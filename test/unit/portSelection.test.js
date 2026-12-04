@@ -1,7 +1,7 @@
 'use strict';
 
 const { state, stub, check, src } = require('../support/toolkit');
-const { createProjectDir, openProject, runAsCommand, removeDir } = require('../support/helpers');
+const { createProjectDir, openProject, runAsCommand } = require('../support/helpers');
 
 // Real output of "arduino-cli board list --format json" 1.6.0 on Windows (two CH340 adapters, unknown boards)
 const CH340_BOARD_LIST = {
@@ -12,11 +12,7 @@ const CH340_BOARD_LIST = {
                 label: 'COM14',
                 protocol: 'serial',
                 protocol_label: 'Serial Port (USB)',
-                properties: {
-                    pid: '0x7523',
-                    serialNumber: '',
-                    vid: '0x1A86',
-                },
+                properties: { pid: '0x7523', serialNumber: '', vid: '0x1A86' },
             },
         },
         {
@@ -25,11 +21,7 @@ const CH340_BOARD_LIST = {
                 label: 'COM23',
                 protocol: 'serial',
                 protocol_label: 'Serial Port (USB)',
-                properties: {
-                    pid: '0x7523',
-                    serialNumber: '',
-                    vid: '0x1A86',
-                },
+                properties: { pid: '0x7523', serialNumber: '', vid: '0x1A86' },
             },
         },
     ],
@@ -58,10 +50,6 @@ const unknownBoardShowsUsbId = async () => {
         firstItem?.description,
     );
     check('port selection: port saved', openProject(dir).config.port === 'COM23');
-
-    removeDir(dir);
 };
 
-module.exports = [
-    ['port of an unknown board shows its USB id', unknownBoardShowsUsbId],
-];
+module.exports = [['port of an unknown board shows its USB id', unknownBoardShowsUsbId]];

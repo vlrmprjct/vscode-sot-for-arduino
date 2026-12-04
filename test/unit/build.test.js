@@ -8,7 +8,6 @@ const {
     createProjectDir,
     openProject,
     readJsonFile,
-    removeDir,
     runAsCommand,
 } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
@@ -16,9 +15,7 @@ const buildArguments = async () => {
     const dir = createProjectDir({
         board: 'arduino:avr:leonardo',
         port: 'COM10',
-        buildPreferences: [
-            ['build.usb_product', '"X"'],
-        ],
+        buildPreferences: [['build.usb_product', '"X"']],
     });
     const cliCalls = [];
 
@@ -51,8 +48,6 @@ const buildArguments = async () => {
         compileArgs.join(' '),
     );
     check('upload: additionally -u -p COM10', uploadArgs.includes('-u') && uploadPort === 'COM10');
-
-    removeDir(dir);
 };
 
 const sketchRename = async () => {
@@ -75,8 +70,6 @@ const sketchRename = async () => {
     check('main.ino renamed to code.ino, with the unsaved change', sketchText === 'unsaved change', sketchText);
     check('no second sketch under the old name', !fs.existsSync(oldFile));
     check('arduino.json points to code.ino, with "/" for every system', savedConfig.sketch === 'code/code.ino', savedConfig.sketch);
-
-    removeDir(dir);
 };
 
 const buildOutputModes = async () => {
@@ -84,18 +77,11 @@ const buildOutputModes = async () => {
     const cliCalls = {};
 
     stub(src('cli/cli.js'), 'runWithProgress', async (args, options) => {
-        cliCalls[state.buildOutput] = {
-            args,
-            showLine: options.showLine,
-        };
+        cliCalls[state.buildOutput] = { args, showLine: options.showLine };
         return true;
     });
 
-    const outputModes = [
-        'normal',
-        'detailed',
-        'verbose',
-    ];
+    const outputModes = ['normal', 'detailed', 'verbose'];
 
     for (const mode of outputModes) {
         state.buildOutput = mode;
@@ -111,11 +97,7 @@ const buildOutputModes = async () => {
     const uploadLines = VERBOSE_UPLOAD_OUTPUT.split('\n');
     const shownLines = uploadLines.filter(detailed.showLine);
     const hiddenLines = uploadLines.filter((line) => !detailed.showLine(line));
-    const keepsSteps = [
-        'Compiling library "SPI"',
-        'Linking everything together...',
-        'Upload port found on COM21',
-    ]
+    const keepsSteps = ['Compiling library "SPI"', 'Linking everything together...', 'Upload port found on COM21']
         .every((line) => shownLines.includes(line));
     const keepsUploadTool = shownLines.some((line) => line.startsWith('Writing | ####'));
 
@@ -125,18 +107,12 @@ const buildOutputModes = async () => {
         hiddenLines.join(' | '),
     );
     check('detailed: keeps the build steps, memory usage and upload tool', keepsSteps && keepsUploadTool);
-
-    removeDir(dir);
 };
 
 const outputFilterAcrossChunks = () => {
     const showLine = (line) => !line.startsWith('hide');
     const outputFilter = new (src('cli/outputFilter.js').OutputFilter)(showLine);
-    const chunks = [
-        'first li',
-        'ne\nhide th',
-        'is\nlast line',
-    ];
+    const chunks = ['first li', 'ne\nhide th', 'is\nlast line'];
     const shownText = chunks.map(outputFilter.filterText).join('') + outputFilter.flush();
     const passThrough = new (src('cli/outputFilter.js').OutputFilter)(undefined);
 
@@ -159,10 +135,7 @@ const burnBootloader = async () => {
     const resumedMonitors = [];
 
     stub(src('cli/cli.js'), 'runJson', async () => {
-        const arduinoAsIsp = {
-            id: 'arduinoasisp',
-            name: 'Arduino as ISP',
-        };
+        const arduinoAsIsp = { id: 'arduinoasisp', name: 'Arduino as ISP' };
 
         return { programmers: [arduinoAsIsp] };
     });
@@ -213,8 +186,6 @@ const burnBootloader = async () => {
         resumedMonitors.join() === 'monitor,monitor',
         resumedMonitors.join(),
     );
-
-    removeDir(dir);
 };
 
 module.exports = [

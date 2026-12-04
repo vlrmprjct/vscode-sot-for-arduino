@@ -15,13 +15,7 @@ const TAR_PATH = process.platform === 'win32' ? path.join(WINDOWS_DIR, 'System32
 const createCliArchive = (cliExeName, content) => {
     const sourceDir = createTempDir('sot-cli-src-');
     const archiveFile = path.join(sourceDir, 'archive.tar');
-    const tarArgs = [
-        '-cf',
-        archiveFile,
-        '-C',
-        sourceDir,
-        cliExeName,
-    ];
+    const tarArgs = ['-cf', archiveFile, '-C', sourceDir, cliExeName];
 
     fs.writeFileSync(path.join(sourceDir, cliExeName), content);
     childProcess.execFileSync(TAR_PATH, tarArgs, { windowsHide: true });
@@ -69,8 +63,6 @@ const installReplacesTheCli = async () => {
     check('new arduino-cli from the archive in place', fs.readFileSync(dirs.cli, 'utf8') === 'new cli');
     check('archive and extracted files removed', leftovers.length === 0, leftovers.join());
     check('message with old and new version', state.said.includes(installedText), state.said.join(' | '));
-
-    removeDir(state.root);
 };
 
 const queriesAreTracked = async () => {
@@ -132,10 +124,7 @@ const queryTimeLimit = async () => {
     });
     restartExtension();
 
-    const boardListArgs = [
-        'board',
-        'list',
-    ];
+    const boardListArgs = ['board', 'list'];
     const query = src('cli/cli.js').runCommand(boardListArgs).catch((timeoutError) => timeoutError);
 
     timers.forEach((callback) => callback());

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
-const { createProjectDir, openProject, removeDir, runAsCommand } = require('../support/helpers');
+const { createProjectDir, openProject, runAsCommand } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
 
 const HOOK_SCRIPT = [
@@ -15,10 +15,7 @@ const HOOK_SCRIPT = [
 
 
 const createHookProject = (hooks) => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        ...hooks,
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', ...hooks });
 
     fs.writeFileSync(path.join(dir, 'hook.js'), HOOK_SCRIPT.join('\n'));
 
@@ -43,25 +40,17 @@ const stubCompiler = (dir) => {
 };
 
 const hooksRunAroundTheBuild = async () => {
-    const dir = createHookProject({
-        prebuild: hookCommand('pre'),
-        postbuild: hookCommand('post'),
-    });
+    const dir = createHookProject({ prebuild: hookCommand('pre'), postbuild: hookCommand('post') });
 
     stubCompiler(dir);
     await runAsCommand(() => src('build/build.js').build(openProject(dir)));
 
     check('prebuild, compiler, postbuild in this order, in the project folder', readSteps(dir) === 'pre,compile,post,', readSteps(dir));
     check('no message after a successful build', state.said.length === 0, state.said.join(' | '));
-
-    removeDir(dir);
 };
 
 const failedHookStopsTheBuild = async () => {
-    const dir = createHookProject({
-        prebuild: hookCommand('fail'),
-        postbuild: hookCommand('post'),
-    });
+    const dir = createHookProject({ prebuild: hookCommand('fail'), postbuild: hookCommand('post') });
 
     stubCompiler(dir);
     await runAsCommand(() => src('build/build.js').build(openProject(dir)));
@@ -70,8 +59,6 @@ const failedHookStopsTheBuild = async () => {
 
     check('failed prebuild: no compiler, no postbuild', readSteps(dir) === 'fail,', readSteps(dir));
     check('failed prebuild: message names the failure', isFailureShown, state.said.join(' | '));
-
-    removeDir(dir);
 };
 
 const cancelHangingHook = async () => {
@@ -98,8 +85,6 @@ const cancelHangingHook = async () => {
     check('hanging hook: cancel stops it, no compiler', readSteps(dir) === 'hang,', readSteps(dir));
     check('hanging hook: cancel is silent', state.said.length === 0, state.said.join(' | '));
     check('hanging hook: lock is free again', nextTask === 'runs');
-
-    removeDir(dir);
 };
 
 module.exports = [

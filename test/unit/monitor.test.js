@@ -2,15 +2,12 @@
 
 const { EventEmitter } = require('events');
 const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { createProjectDir, openProject, removeDir } = require('../support/helpers');
+const { createProjectDir, openProject } = require('../support/helpers');
 const { createFakeProcess, createMonitorTest } = require('../support/monitorFakes');
 
 
 const startFailure = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        port: 'COM7',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM7' });
     const monitor = src('monitor/monitor.js');
     const failingProcess = new EventEmitter();
 
@@ -33,14 +30,10 @@ const startFailure = async () => {
     check('write to an ended process: shown in the terminal, no crash', terminal.shownText.includes('write EPIPE'));
 
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 const switchOffAndOn = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        port: 'COM7',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM7' });
     const processes = [];
     const monitor = src('monitor/monitor.js');
     const project = openProject(dir);
@@ -81,14 +74,10 @@ const switchOffAndOn = async () => {
     );
 
     monitor.closeMonitor();
-    removeDir(dir);
 };
 
 const timestamp = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:uno',
-        port: 'COM7',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM7' });
     const monitorCalls = [];
     const monitor = src('monitor/monitor.js');
 
@@ -120,8 +109,6 @@ const timestamp = async () => {
         withTimestamp,
     );
     check('closed monitor is not reopened by a restart', monitorCalls.length === 2, monitorCalls.join(' | '));
-
-    removeDir(dir);
 };
 
 const baudrateOfAnotherProject = async () => {
@@ -140,8 +127,6 @@ const baudrateOfAnotherProject = async () => {
     check('baud rate of its own project: the monitor restarts with it', spawnedProcesses.length === 2, spawnedProcesses.length);
 
     monitor.closeMonitor();
-    removeDir(dir);
-    removeDir(otherDir);
 };
 
 module.exports = [

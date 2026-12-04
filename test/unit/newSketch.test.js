@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
 const { vscode } = require('../support/vscodeMock');
-const { createTempDir, removeDir, readJsonFile, runAsCommand } = require('../support/helpers');
+const { createTempDir, readJsonFile, runAsCommand } = require('../support/helpers');
 
 
 const createSketch = (projectDir) => {
@@ -55,8 +55,6 @@ const newSketchInWorkspace = async () => {
         addedFolder,
     );
     check('sketch opened in the editor', state.openedFiles.includes(sketchFile), state.openedFiles.join());
-
-    removeDir(parentDir);
 };
 
 const newSketchWithoutWorkspace = async () => {
@@ -85,8 +83,6 @@ const newSketchWithoutWorkspace = async () => {
         opensProjectFolder && opensNewWindow,
         JSON.stringify(openFolder),
     );
-
-    removeDir(parentDir);
 };
 
 const newSketchOnExistingPath = async () => {
@@ -106,8 +102,6 @@ const newSketchOnExistingPath = async () => {
     check('existing folder: refused with a message', isFolderRefused, folderError);
     check('existing file confirmed in the dialog: refused too', isFileRefused, fileError);
     check('nothing written into the existing folder or file', isFolderUntouched && isFileUntouched);
-
-    removeDir(parentDir);
 };
 
 const newSketchCancelled = async () => {

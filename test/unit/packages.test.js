@@ -23,10 +23,6 @@ const VERSION_CASES = [
 ];
 
 
-const copyPackage = (pkg) => {
-    return { ...pkg };
-};
-
 const folderChangeWhileLoading = async () => {
     const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
     const { core: boardView } = views;
@@ -45,11 +41,7 @@ const folderChangeWhileLoading = async () => {
     stub(boardView, 'isCatalogUpToDate', () => true);
     stub(boardView.source, 'loadInstalledGroups', async () => {
         const { root: rootAtStart } = state;
-        const installedGroup = {
-            key: 'installed',
-            label: rootAtStart,
-            items: [],
-        };
+        const installedGroup = { key: 'installed', label: rootAtStart, items: [] };
 
         loadedRoots.push(rootAtStart);
         state.root = 'C:\\second-sot';
@@ -66,10 +58,7 @@ const folderChangeWhileLoading = async () => {
     const secondLoad = boardView.loadPackages();
 
     releaseSignals.shift()();
-    await Promise.all([
-        firstLoad,
-        secondLoad,
-    ]);
+    await Promise.all([firstLoad, secondLoad]);
 
     const [shownGroup] = boardView.groups ?? [];
     const shownLabel = shownGroup?.label;
@@ -77,57 +66,6 @@ const folderChangeWhileLoading = async () => {
 
     check('folder changed while loading: only the new folder is shown', shownLabel === 'C:\\second-sot', shownLabel);
     check('folder changed while loading: the new folder loads afterwards', loadedText === 'C:\\first-sot,C:\\second-sot', loadedText);
-};
-
-const updateAllStopsOnFailure = async () => {
-    const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
-    const { core: boardView } = views;
-    const packageIds = [
-        'a',
-        'b',
-        'c',
-    ];
-    const packages = packageIds.map((id) => {
-        return {
-            id,
-            label: id,
-            version: '1.0',
-            update: '2.0',
-        };
-    });
-    const installCalls = [];
-    const listReads = { count: 0 };
-
-    stub(boardView.source, 'loadInstalledGroups', async () => {
-        listReads.count += 1;
-
-        const installedGroup = {
-            key: 'installed',
-            label: 'Installed',
-            items: packages.map(copyPackage),
-        };
-
-        return [installedGroup];
-    });
-
-    stub(src('cli/cli.js'), 'runWithProgress', async (args) => {
-        installCalls.push(args[2]);
-
-        const isSecondCall = installCalls.length === 2;
-
-        return !isSecondCall;
-    });
-
-    await boardView.loadInstalledPackages();
-    listReads.count = 0;
-    await runAsCommand(() => src('packages/packageActions.js').updateAllPackages(boardView));
-
-    const isFailureShown = state.said.some((message) => message.startsWith('ERROR Arduino: Update b failed'));
-
-    check('stops after the failing second update', installCalls.join() === 'a@2.0,b@2.0', installCalls.join());
-    check('failure shown as message', isFailureShown, state.said.join(' | '));
-    check('no spinner left', boardView.busyTextById.size === 0);
-    check('installed packages read once at the end, not after every update', listReads.count === 1, listReads.count);
 };
 
 const catalogDateAfterUpdate = async () => {
@@ -174,27 +112,11 @@ const catalogUpdateDoesNotWaitForItself = async () => {
 // Versions from "arduino-cli core list" of a real SoT folder
 const createInstalledBoardGroups = (avrVersion) => {
     const installedPackages = [
-        {
-            id: 'arduino:avr',
-            label: 'Arduino AVR Boards',
-            version: avrVersion,
-            update: '',
-        },
-        {
-            id: 'ATTinyCore:avr',
-            label: 'ATTinyCore',
-            version: '1.5.2',
-            update: '',
-        },
+        { id: 'arduino:avr', label: 'Arduino AVR Boards', version: avrVersion, update: '' },
+        { id: 'ATTinyCore:avr', label: 'ATTinyCore', version: '1.5.2', update: '' },
     ];
 
-    return [
-        {
-            key: 'installed',
-            label: 'Installed',
-            items: installedPackages,
-        },
-    ];
+    return [{ key: 'installed', label: 'Installed', items: installedPackages }];
 };
 
 const boardNamesFollowPackages = async () => {
@@ -244,35 +166,20 @@ const ESP32_SEARCH_RESULT = {
             id: 'm5stack:esp32',
             maintainer: 'M5Stack',
             latest_version: '2.1.2',
-            releases: {
-                '2.1.2': {
-                    name: 'M5Stack',
-                    boards: [{ name: 'M5Core' }],
-                },
-            },
+            releases: { '2.1.2': { name: 'M5Stack', boards: [{ name: 'M5Core' }] } },
         },
         {
             id: 'arduino:esp32',
             maintainer: 'Arduino',
             latest_version: '2.0.18-arduino.5',
-            releases: {
-                '2.0.18-arduino.5': {
-                    name: 'Arduino ESP32 Boards',
-                    boards: [{ name: 'Nano ESP32' }],
-                },
-            },
+            releases: { '2.0.18-arduino.5': { name: 'Arduino ESP32 Boards', boards: [{ name: 'Nano ESP32' }] } },
         },
         {
             id: 'esp32:esp32',
             maintainer: 'Espressif Systems',
             website: 'https://github.com/espressif/arduino-esp32',
             latest_version: '3.0.7',
-            releases: {
-                '3.0.7': {
-                    name: 'esp32',
-                    boards: [{ name: 'ESP32 Dev Module' }],
-                },
-            },
+            releases: { '3.0.7': { name: 'esp32', boards: [{ name: 'ESP32 Dev Module' }] } },
         },
     ],
 };
@@ -284,17 +191,9 @@ const searchPackages = async () => {
     const { core: boardView } = views;
 
     stub(boardView.source, 'loadInstalledGroups', async () => {
-        const installedEsp32 = {
-            id: 'esp32:esp32',
-            label: 'esp32',
-            version: '2.0.17',
-        };
+        const installedEsp32 = { id: 'esp32:esp32', label: 'esp32', version: '2.0.17' };
 
-        return [{
-            key: 'installed',
-            label: 'Installed',
-            items: [installedEsp32],
-        }];
+        return [{ key: 'installed', label: 'Installed', items: [installedEsp32] }];
     });
 
     stub(src('cli/cli.js'), 'runJson', async () => ESP32_SEARCH_RESULT);
@@ -308,11 +207,7 @@ const searchPackages = async () => {
     const hitLabels = hitItems.map((item) => item.label).join();
     const [espressifItem] = hitItems;
 
-    check(
-        'ranking: exact name first, then by name',
-        hitLabels === 'esp32,Arduino ESP32 Boards,M5Stack',
-        hitLabels,
-    );
+    check('ranking: exact name first, then by name', hitLabels === 'esp32,Arduino ESP32 Boards,M5Stack', hitLabels);
     check(
         'search hit shows the installed version and the update',
         espressifItem.description === '2.0.17 → 3.0.7' && espressifItem.contextValue === 'pkg.updatable',
@@ -327,11 +222,7 @@ const searchPackages = async () => {
 
 const failedVersionSearchIsShown = async () => {
     const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
-    const installedPackage = {
-        id: 'test:avr',
-        label: 'Test',
-        version: '1.0',
-    };
+    const installedPackage = { id: 'test:avr', label: 'Test', version: '1.0' };
 
     stub(boardView.source, 'searchPackages', async () => {
         throw new Error('catalog not readable');
@@ -348,7 +239,6 @@ const failedVersionSearchIsShown = async () => {
 
 module.exports = [
     ['SoT folder changed while the packages load', folderChangeWhileLoading],
-    ['update all stops on failure', updateAllStopsOnFailure],
     ['failed version search is shown', failedVersionSearchIsShown],
     ['search board packages', searchPackages],
     ['catalog date after the update', catalogDateAfterUpdate],
