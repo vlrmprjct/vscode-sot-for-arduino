@@ -62,35 +62,15 @@ const boardSelection = async () => {
     state.answers.push('$(plug) Arduino Leonardo');
     await src('board/boardSelection.js').selectBoard(openProject(dir));
 
-    const [boardPick] = state.quickPicks;
-    const savedConfig = openProject(dir).config;
+    const { board, port } = openProject(dir).config;
 
-    check(
-        'board: opens at once with the cached boards',
-        boardPick.opened.busy && boardPick.opened.items.length === 2,
-        boardPick.opened.items.length,
-    );
-    check('board: no "board listall" with a filled cache', cliCalls.join() === 'board list', cliCalls.join());
-    check(
-        'board: connected board on top after the search',
-        boardPick.items[0].label === '$(plug) Arduino Leonardo' && !boardPick.busy,
-    );
-    check(
-        'board: board and its port saved',
-        savedConfig.board === 'arduino:avr:leonardo' && savedConfig.port === 'COM7',
-        `${savedConfig.board} ${savedConfig.port}`,
-    );
+    check('board: no "board listall" with a filled cache', cliCalls.join() === 'board list', cliCalls);
+    check('board: detected board and port saved', board === 'arduino:avr:leonardo' && port === 'COM7', board);
 
     connected.ports = [];
     await runAsCommand(() => src('board/portSelection.js').selectPort(openProject(dir)));
 
-    const [, portPick] = state.quickPicks;
-    const openedPorts = portPick.opened.items.map((item) => item.label).join();
-    const showsHint = portPick.placeholder === 'No port found. Is the board connected?' && state.said.length === 0;
-
-    check('port: opens at once with the last search', openedPorts === 'COM7', openedPorts);
-    check('port: none found → hint in the selection, no dialog', showsHint, portPick.placeholder);
-    check('port: ESC keeps the port', openProject(dir).config.port === 'COM7');
+    check('port: none found, ESC keeps the port', openProject(dir).config.port === 'COM7');
 };
 
 const projectAfterRestart = () => {

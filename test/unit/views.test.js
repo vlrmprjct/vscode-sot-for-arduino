@@ -38,8 +38,8 @@ const projectView = async () => {
 
     const isThisOption = processorRow.command.arguments.join() === 'cpu';
 
-    check('board option with the value from arduino.json', formatRow(processorRow) === 'Processor=ATmega328P (Old Bootloader)');
-    check('click changes exactly this option', processorRow.command.command === 'arduinoSot.boardOption' && isThisOption);
+    check('board option value from arduino.json', formatRow(processorRow) === 'Processor=ATmega328P (Old Bootloader)');
+    check('click changes this option', processorRow.command.command === 'arduinoSot.boardOption' && isThisOption);
 
     state.answers.push('ATmega328P');
     await src('board/boardSelection.js').selectBoardOption(openProject(dir), 'cpu');
@@ -50,7 +50,7 @@ const projectView = async () => {
 
     await provider.getChildren(optionsRow);
 
-    check('board details once per board', cliCalls.join() === 'board details -b arduino:avr:nano', cliCalls.join(' | '));
+    check('board details once per board', cliCalls.join() === 'board details -b arduino:avr:nano', cliCalls);
 
     state.activeFile = '';
     removeDir(dir);
@@ -82,7 +82,7 @@ const projectReadOncePerChange = async () => {
     src('views/projectChanges.js').notifyChange();
     await provider.getChildren();
 
-    check('one change: project read once for status bar and project view', projectLoads.count === 1, projectLoads.count);
+    check('one change: project read once for all views', projectLoads.count === 1, projectLoads.count);
 };
 
 module.exports = [['project view', projectView], ['project read once per change', projectReadOncePerChange]];

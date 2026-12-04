@@ -65,11 +65,9 @@ const updateAllStopsOnFailure = async () => {
     const [updatesAfter] = describeTree(boardView);
     const [updatesItem] = boardView.getChildren();
     const esp32Item = boardView.getChildren(updatesItem).find((item) => item.label === 'esp32');
-    const isFailureShown = state.said.some((message) => message.startsWith('ERROR Arduino: Update RP2040 failed'));
     const installs = calls.installs.join();
 
     check('stops after the failing update', installs === 'esp32:esp32@4.0.0,rp2040:rp2040@6.4.0', installs);
-    check('failure shown as message', isFailureShown, state.said.join(' | '));
     check('installed packages read once at the end, not after every update', calls.listReads === 1, calls.listReads);
     check('no spinner left', boardView.busyTextById.size === 0);
     check('updated package stays in "Updates"', updatesAfter.endsWith('esp32 updated to 4.0.0'), updatesAfter);

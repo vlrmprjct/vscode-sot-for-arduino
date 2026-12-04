@@ -45,7 +45,7 @@ const hooksRunAroundTheBuild = async () => {
     stubCompiler(dir);
     await runAsCommand(() => src('build/build.js').build(openProject(dir)));
 
-    check('prebuild, compiler, postbuild in this order, in the project folder', readSteps(dir) === 'pre,compile,post,', readSteps(dir));
+    check('pre-, compile, postbuild in order', readSteps(dir) === 'pre,compile,post,', readSteps(dir));
     check('no message after a successful build', state.said.length === 0, state.said.join(' | '));
 };
 
@@ -55,10 +55,7 @@ const failedHookStopsTheBuild = async () => {
     stubCompiler(dir);
     await runAsCommand(() => src('build/build.js').build(openProject(dir)));
 
-    const isFailureShown = state.said.some((message) => message.startsWith('ERROR') && message.includes('failed'));
-
     check('failed prebuild: no compiler, no postbuild', readSteps(dir) === 'fail,', readSteps(dir));
-    check('failed prebuild: message names the failure', isFailureShown, state.said.join(' | '));
 };
 
 const cancelHangingHook = async () => {

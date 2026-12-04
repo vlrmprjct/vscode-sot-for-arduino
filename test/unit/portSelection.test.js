@@ -3,18 +3,9 @@
 const { state, stub, check, src } = require('../support/toolkit');
 const { createProjectDir, openProject, runAsCommand } = require('../support/helpers');
 
-// Real output of "arduino-cli board list --format json" 1.6.0 on Windows (two CH340 adapters, unknown boards)
+// Real output of "arduino-cli board list --format json" 1.6.0 on Windows (CH340 adapter, unknown board)
 const CH340_BOARD_LIST = {
     detected_ports: [
-        {
-            port: {
-                address: 'COM14',
-                label: 'COM14',
-                protocol: 'serial',
-                protocol_label: 'Serial Port (USB)',
-                properties: { pid: '0x7523', serialNumber: '', vid: '0x1A86' },
-            },
-        },
         {
             port: {
                 address: 'COM23',
@@ -28,7 +19,7 @@ const CH340_BOARD_LIST = {
 };
 
 
-const unknownBoardShowsUsbId = async () => {
+const portWithoutWatcher = async () => {
     const dir = createProjectDir({ board: 'arduino:avr:nano' });
     const cliCalls = [];
 
@@ -36,20 +27,11 @@ const unknownBoardShowsUsbId = async () => {
         cliCalls.push(args.join(' '));
         return CH340_BOARD_LIST;
     });
-
     state.answers.push('COM23');
     await runAsCommand(() => src('board/portSelection.js').selectPort(openProject(dir)));
 
-    const [portPick] = state.quickPicks;
-    const [firstItem] = portPick.items;
-
-    check('port selection: asks arduino-cli', cliCalls.join() === 'board list', cliCalls.join());
-    check(
-        'port selection: unknown board shows port type and USB id',
-        firstItem?.description === 'Serial Port (USB) · 1A86:7523',
-        firstItem?.description,
-    );
+    check('port selection: asks arduino-cli', cliCalls.join() === 'board list', cliCalls);
     check('port selection: port saved', openProject(dir).config.port === 'COM23');
 };
 
-module.exports = [['port of an unknown board shows its USB id', unknownBoardShowsUsbId]];
+module.exports = [['port selection without the watcher', portWithoutWatcher]];

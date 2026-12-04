@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
-const { createTempDir, removeDir, runAsCommand } = require('../support/helpers');
+const { createTempDir, runAsCommand } = require('../support/helpers');
 
 
 const writeFile = (file, content = '') => {
@@ -15,12 +15,25 @@ const writeFile = (file, content = '') => {
 
 const PLATFORM_FILE = path.join('packages', 'arduino', 'hardware', 'avr', 'platform.txt');
 
-const createIdeDataDir = (dataDir) => {
-    writeFile(path.join(dataDir, PLATFORM_FILE));
-};
+// Home folder with an IDE 2: settings file, one board package, one library
+const createIde2Home = (prefix) => {
+    const homeDir = createTempDir(prefix);
+    const ideDataDir = path.join(homeDir, 'ide2data');
+    const sketchbookDir = path.join(homeDir, 'Arduino');
+    const ide2Settings = [
+        'directories:',
+        `    data: ${ideDataDir}`,
+        `    user: ${sketchbookDir}`,
+    ];
 
-const createSketchbook = (sketchbookDir) => {
+    writeFile(path.join(ideDataDir, PLATFORM_FILE));
     writeFile(path.join(sketchbookDir, 'libraries', 'Bounce2', 'library.properties'));
+    writeFile(path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml'), ide2Settings.join('\n'));
+    stub(os, 'homedir', () => homeDir);
+    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
+    state.root = path.join(homeDir, 'ArduinoSoT');
+
+    return state.root;
 };
 
 const copyFolders = async () => {
@@ -106,8 +119,6 @@ const relativeSymlinks = async () => {
         fs.symlinkSync('avr-gcc-7.3.0', path.join(binDir, 'avr-gcc'));
     } catch {
         check('relative symlinks stay relative (skipped: no symlinks on this system)', true);
-        removeDir(sourceDir);
-        removeDir(targetDir);
         return;
     }
 
@@ -119,23 +130,10 @@ const relativeSymlinks = async () => {
 };
 
 const importOnlyLibraries = async () => {
-    const homeDir = createTempDir('sot-ide-home-');
-    const sotDir = createTempDir('sot-root-');
-    const ideDataDir = path.join(homeDir, 'ide2data');
-    const sketchbookDir = path.join(homeDir, 'Projects', 'Arduino');
-    const ide2Settings = ['directories:', `    data: ${ideDataDir}`, `    user: ${sketchbookDir}`];
+    const sotDir = createIde2Home('sot-ide-home-');
     const importedViews = [];
 
-    createIdeDataDir(ideDataDir);
-    createSketchbook(sketchbookDir);
-    writeFile(path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml'), ide2Settings.join('\n'));
-
-    state.root = sotDir;
-    stub(os, 'homedir', () => homeDir);
-
-    src('ide/arduinoImport.js').onDidImport((viewKey) => {
-        importedViews.push(viewKey);
-    });
+    src('ide/arduinoImport.js').onDidImport((viewKey) => importedViews.push(viewKey));
 
     await runAsCommand(() => src('ide/arduinoImport.js').importLibraries());
 
@@ -144,9 +142,7 @@ const importOnlyLibraries = async () => {
 
     check('libraries copied into the SoT folder', hasLibrary, state.said.join(' | '));
     check('board packages left alone', !hasBoardPackages);
-    const reloadedViews = importedViews.join();
-
-    check('only the libraries view reads its packages again', reloadedViews === 'lib', reloadedViews);
+    check('only the libraries view reads its packages again', importedViews.join() === 'lib', importedViews);
 };
 
 const userPicksTheIde = async () => {
@@ -176,22 +172,11 @@ const userPicksTheIde = async () => {
 };
 
 const switchIdeToSotFolder = async (importAnswer) => {
-    const homeDir = createTempDir('sot-ide-switch-');
-    const sotDir = path.join(homeDir, 'ArduinoSoT');
-    const ideDataDir = path.join(homeDir, 'ide2data');
-    const sketchbookDir = path.join(homeDir, 'Arduino');
-    const ide2Settings = ['directories:', `    data: ${ideDataDir}`, `    user: ${sketchbookDir}`];
+    const sotDir = createIde2Home('sot-ide-switch-');
     const settingCalls = [];
 
-    createIdeDataDir(ideDataDir);
-    createSketchbook(sketchbookDir);
-    writeFile(path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml'), ide2Settings.join('\n'));
     writeFile(path.join(sotDir, 'arduino-cli.yaml'));
-
-    state.root = sotDir;
     state.answers.push('Use SoT Folder', importAnswer);
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
     stub(childProcess, 'execFile', (file, args, options, callback) => {
         settingCalls.push(args);
         callback(null, '', '');

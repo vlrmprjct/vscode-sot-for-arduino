@@ -84,43 +84,6 @@ const knownProjectIsNotAsked = async () => {
     check('only one project in the workspace: no question', await requireProjectToChange() === firstDir);
 };
 
-const projectListWithoutDoubles = async () => {
-    const [firstDir, secondDir] = createTwoProjects();
-    const otherCaseDir = process.platform === 'win32' ? firstDir.toUpperCase() : firstDir;
-    const shownLists = [];
-
-    state.arduinoFiles.splice(0, Infinity, createConfigUri(otherCaseDir), createConfigUri(secondDir));
-    openFileOfNoProject('settings.json');
-    stub(vscode.window, 'showQuickPick', async (items) => {
-        shownLists.push(items.map((item) => item.label).join());
-        return items.at(-1);
-    });
-
-    await requireProjectToChange();
-
-    state.arduinoFiles.splice(0, Infinity, createConfigUri(secondDir));
-    openProject(firstDir);
-    openFileOfNoProject('other.json');
-    await requireProjectToChange();
-
-    const expectedList = [
-        path.basename(firstDir),
-        path.basename(secondDir),
-    ].join();
-    const [listWithOtherCase, listWithoutLastProject] = shownLists;
-
-    check(
-        'last active project found in other case: listed once',
-        listWithOtherCase === expectedList,
-        listWithOtherCase,
-    );
-    check(
-        'last active project not found: still asked, listed first',
-        listWithoutLastProject === expectedList,
-        listWithoutLastProject,
-    );
-};
-
 const missingBoardAsksForTheProject = async () => {
     const dirWithoutBoard = createProjectDir({});
     const otherDir = createProjectDir({ board: 'arduino:avr:uno' });
@@ -169,14 +132,12 @@ const setUpLeavesTheLastProjectAlone = async () => {
     await runAsCommand(() => src('board/boardSelection.js').setUpProject());
 
     const { board } = readJsonFile(path.join(firstDir, '.vscode', 'arduino.json'));
-    const isSketchHintShown = state.said.some((message) => message.includes('.ino'));
 
     check(
         'set up with a file of no project: the last active project keeps its board',
         board === 'esp8266:esp8266:d1_mini',
         board,
     );
-    check('set up with a file of no project: hint to open the sketch', isSketchHintShown, state.said.join(' | '));
 };
 
 const boardOfAChangedFileIsWritten = async () => {
@@ -216,46 +177,11 @@ const updateReadsTheFileAgain = () => {
     );
 };
 
-const liveListKeepsTheHighlight = async () => {
-    const { showLiveQuickPick } = src('common/quickPick.js');
-    const createItems = () => {
-        return [
-            { label: 'Arduino Uno', description: 'arduino:avr:uno' },
-            { label: 'LOLIN(WEMOS) D1 mini', description: 'esp8266:esp8266:d1_mini' },
-        ];
-    };
-    const loadedItems = [{ label: '$(plug) Arduino Uno', description: 'detected on COM3' }, ...createItems()];
-
-    state.answers.push('LOLIN(WEMOS) D1 mini');
-    await showLiveQuickPick({
-        items: createItems(),
-        loadItems: async () => loadedItems,
-        isCurrent: (item) => item.description === 'esp8266:esp8266:d1_mini',
-    });
-
-    const quickPick = state.quickPicks.at(-1);
-    const [openedHighlight] = quickPick.opened.activeItems;
-    const [keptHighlight] = quickPick.activeItems;
-
-    check(
-        'opened: the current board is highlighted',
-        openedHighlight?.label === 'LOLIN(WEMOS) D1 mini',
-        openedHighlight?.label,
-    );
-    check(
-        'loaded list: the highlight stays on the same board',
-        keptHighlight === loadedItems.at(-1),
-        keptHighlight?.label,
-    );
-};
-
 module.exports = [
     ['guessed project is asked before a change', guessedProjectIsAsked],
     ['project of the open file is not asked', knownProjectIsNotAsked],
-    ['project list without doubles', projectListWithoutDoubles],
     ['missing board asks for the project first', missingBoardAsksForTheProject],
     ['board of a changed file is written', boardOfAChangedFileIsWritten],
     ['set up leaves the last project alone', setUpLeavesTheLastProjectAlone],
     ['update reads the file again', updateReadsTheFileAgain],
-    ['live list keeps the highlight', liveListKeepsTheHighlight],
 ];

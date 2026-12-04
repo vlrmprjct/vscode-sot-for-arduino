@@ -2,8 +2,9 @@
 
 const fs = require('fs');
 const path = require('path');
-const { state, check, src, createContext } = require('../support/toolkit');
-const { readExtensionJson } = require('../support/helpers');
+const { state, stub, check, src, createContext } = require('../support/toolkit');
+const { createProjectDir, openProject, readExtensionJson, runAsCommand } = require('../support/helpers');
+const { vscode } = require('../support/vscodeMock');
 const { getSourceTexts } = require('../checks/l10n');
 
 
@@ -21,7 +22,7 @@ const findSourceFiles = (dir) => {
     });
 };
 
-const everyCommandIsRegistered = () => {
+const everyCommandIsRegistered = async () => {
     src('extension.js').activate(createContext());
 
     const declaredCommands = readExtensionJson('package.json').contributes.commands.map((entry) => entry.command);
@@ -35,6 +36,21 @@ const everyCommandIsRegistered = () => {
         undeclaredCommands.length === 0,
         undeclaredCommands.join(', '),
     );
+
+    const menuCommands = [];
+
+    const project = openProject(createProjectDir({ board: 'arduino:avr:uno' }));
+
+    stub(vscode.window, 'showQuickPick', async (items) => {
+        menuCommands.push(...items.map((item) => item.command).filter(Boolean));
+    });
+    await runAsCommand(() => src('views/projectMenu.js').showProjectMenu(project));
+
+    const unknownMenuCommands = menuCommands.filter((name) => !state.registered.has(name));
+
+    const hasOnlyKnownCommands = menuCommands.length > 0 && unknownMenuCommands.length === 0;
+
+    check('project menu: only registered commands', hasOnlyKnownCommands, unknownMenuCommands);
 };
 
 const manifestIsConsistent = () => {

@@ -41,7 +41,7 @@ const linkArduinoIde = async () => {
 
     const backupText = fs.readFileSync(`${ideConfigFile}.bak`, 'utf8');
 
-    check('IDE link: the original settings stay in the backup, also after a second run', backupText === 'locale: en\n', backupText);
+    check('IDE link: original settings kept in the backup, also on a rerun', backupText === 'locale: en\n', backupText);
     check('IDE link: only the settings file of the IDE is written', settingCalls.length > 0 && writesIdeFile);
     check(
         'IDE link: boards and downloads of the SoT folder',
@@ -52,4 +52,28 @@ const linkArduinoIde = async () => {
     check('IDE link: board sources of the SoT folder', boardUrls.join() === BOARD_URLS.join(), boardUrls.join());
 };
 
-module.exports = [['let the Arduino IDE use the SoT folder', linkArduinoIde]];
+const cleanDownloadCache = async () => {
+    const cli = src('cli/cli.js');
+    const cliCalls = [];
+    const clean = () => runAsCommand(() => src('setup/sotTools.js').cleanDownloadCache());
+
+    state.root = createTempDir('sot-root-');
+    fs.mkdirSync(cli.getDirs().downloads, { recursive: true });
+    fs.writeFileSync(path.join(cli.getDirs().downloads, 'avr-gcc.tar.bz2'), 'archive');
+    stub(cli, 'runCommand', async (args) => cliCalls.push(args.join(' ')));
+
+    state.answers.push(undefined);
+    await clean();
+
+    check('download cache: nothing deleted without "Delete"', cliCalls.length === 0, cliCalls);
+
+    state.answers.push('Delete');
+    await clean();
+
+    check('download cache: "Delete" lets arduino-cli clean it', cliCalls.join() === 'cache clean', cliCalls);
+};
+
+module.exports = [
+    ['let the Arduino IDE use the SoT folder', linkArduinoIde],
+    ['clean the download cache', cleanDownloadCache],
+];

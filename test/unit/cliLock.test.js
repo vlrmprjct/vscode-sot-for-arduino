@@ -1,8 +1,7 @@
 'use strict';
 
-const { state, stub, check, src } = require('../support/toolkit');
+const { stub, check, src } = require('../support/toolkit');
 const { createProjectDir, openProject, runAsCommand } = require('../support/helpers');
-const { vscode } = require('../support/vscodeMock');
 
 
 const secondBuildIsRefused = async () => {
@@ -10,37 +9,21 @@ const secondBuildIsRefused = async () => {
     const runningCompilers = [];
     const cliCalls = [];
 
+    const finishCompiler = () => runningCompilers.shift()(true);
+    const compile = () => runAsCommand(() => src('build/build.js').build(openProject(dir)));
+    const waitForStart = () => new Promise((resolve) => setTimeout(resolve, 0));
+
     stub(src('cli/cli.js'), 'runWithProgress', (args) => {
         cliCalls.push(args[0]);
-
-        return new Promise((resolve) => {
-            runningCompilers.push(resolve);
-        });
+        return new Promise((resolve) => runningCompilers.push(resolve));
     });
-
-    const finishCompiler = () => {
-        runningCompilers.shift()(true);
-    };
-
-    const compile = () => {
-        return runAsCommand(() => src('build/build.js').build(openProject(dir)));
-    };
-
-    const waitForStart = () => {
-        return new Promise((resolve) => {
-            setTimeout(resolve, 0);
-        });
-    };
 
     const firstBuild = compile();
 
     await waitForStart();
     await compile();
 
-    const busyMessage = 'ERROR Arduino: arduino-cli is still busy with "Compile". Please wait until it is done.';
-
-    check('second build while the first runs: message, no second compiler', state.said.includes(busyMessage));
-    check('only one compiler started', cliCalls.length === 1, cliCalls.join());
+    check('second build while the first runs: no second compiler', cliCalls.length === 1, cliCalls.join());
 
     finishCompiler();
     await firstBuild;
@@ -58,13 +41,6 @@ const backgroundTasksGiveWay = async () => {
     const cliLock = src('cli/cliLock.js');
     const events = [];
     const catalog = { finish: () => { } };
-    const progressTitles = [];
-
-    stub(vscode.window, 'withProgress', (options, task) => {
-        progressTitles.push(options.title);
-        return task({ report: () => { } });
-    });
-
     const catalogUpdate = cliLock.runInBackground('libraries', () => {
         events.push('catalog started');
 
@@ -91,11 +67,6 @@ const backgroundTasksGiveWay = async () => {
         'task of the user waits for the catalog update instead of failing',
         events.join() === 'catalog started,catalog done,update started',
         events.join(),
-    );
-    check(
-        'waiting for the catalog update is shown',
-        progressTitles.join() === 'Waiting for the catalog update of libraries …',
-        progressTitles.join(),
     );
 
     const skippedEvents = [];

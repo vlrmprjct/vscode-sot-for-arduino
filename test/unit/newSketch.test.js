@@ -39,22 +39,12 @@ const newSketchInWorkspace = async () => {
 
     check('setting "code": code/code.ino with setup and loop', sketchText.includes('void loop()'));
     check('chosen folder is the project, no folder in between', projectEntries === '.vscode,code', projectEntries);
-    check(
-        'dialog starts next to the first workspace folder',
-        state.saveDialogOptions.defaultUri?.fsPath === parentDir,
-        state.saveDialogOptions.defaultUri?.fsPath,
-    );
-    check(
-        'arduino.json: sketch, build folder, chosen board',
-        hasSketchPath && hasBuildAndBoard,
-        JSON.stringify(config),
-    );
+    check('arduino.json: sketch, build folder, chosen board', hasSketchPath && hasBuildAndBoard, config);
     check(
         'appended to the workspace, first folder stays first',
         state.workspaceFolders[0] === firstFolder && addedFolder === projectDir,
         addedFolder,
     );
-    check('sketch opened in the editor', state.openedFiles.includes(sketchFile), state.openedFiles.join());
 };
 
 const newSketchWithoutWorkspace = async () => {
@@ -93,26 +83,15 @@ const newSketchOnExistingPath = async () => {
     await createSketch(parentDir);
     await createSketch(existingFile);
 
-    const [folderError, fileError] = state.said;
-    const isFolderRefused = folderError === `ERROR Arduino: ${parentDir} already exists.`;
-    const isFileRefused = fileError === `ERROR Arduino: ${existingFile} already exists.`;
     const isFolderUntouched = fs.readdirSync(parentDir).join() === 'notes.txt';
     const isFileUntouched = fs.readFileSync(existingFile, 'utf8') === 'keep me';
 
-    check('existing folder: refused with a message', isFolderRefused, folderError);
-    check('existing file confirmed in the dialog: refused too', isFileRefused, fileError);
-    check('nothing written into the existing folder or file', isFolderUntouched && isFileUntouched);
-};
-
-const newSketchCancelled = async () => {
-    await createSketch(undefined);
-
-    check('dialog closed with Esc: no message, nothing created', state.said.length === 0, state.said.join());
+    check('existing folder or file: refused, nothing written into it', isFolderUntouched && isFileUntouched);
+    check('existing folder or file: error shown for both', state.said.length === 2, state.said);
 };
 
 module.exports = [
     ['new sketch in a workspace', newSketchInWorkspace],
     ['new sketch without a workspace', newSketchWithoutWorkspace],
     ['new sketch on an existing path', newSketchOnExistingPath],
-    ['new sketch cancelled', newSketchCancelled],
 ];

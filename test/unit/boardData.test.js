@@ -22,7 +22,7 @@ const folderChangeWhileReadingNames = async () => {
     const savedNames = context.globalState.get('cache.boardNames');
 
     check('folder changed while reading: the names are not saved for the new folder', savedNames === undefined);
-    check('folder changed while reading: the names of the old folder are not shown', boardData.getBoardName('arduino:avr:uno') === 'arduino:avr:uno');
+    check('folder changed: old names not shown', boardData.getBoardName('arduino:avr:uno') === 'arduino:avr:uno');
 };
 
 const queriesWaitForCatalogUpdate = async () => {

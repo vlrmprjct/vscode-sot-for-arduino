@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, stub, restoreStubs, check, src, restartExtension, createContext } = require('../support/toolkit');
-const { createProjectDir, createTempDir, openProject, removeDir } = require('../support/helpers');
+const { createProjectDir, createTempDir, openProject } = require('../support/helpers');
 
 
 const PLATFORM_TEXT = [
@@ -50,16 +50,11 @@ const createPlatform = () => {
 };
 
 const needsProgrammer = async (board) => {
-    const dir = createProjectDir({ board });
-    const needs = await src('board/uploadMethod.js').needsProgrammerForUpload(openProject(dir));
-
-    removeDir(dir);
-
-    return needs;
+    return src('board/uploadMethod.js').needsProgrammerForUpload(openProject(createProjectDir({ board })));
 };
 
 const programmerOnlyForBoardsWithoutBootloader = async () => {
-    const root = createPlatform();
+    createPlatform();
 
     check('board with upload protocol (Uno): normal upload', !await needsProgrammer('test:avr:uno'));
     check('no protocol anywhere (ATtiny85 no bootloader): programmer', await needsProgrammer('test:avr:attinyx5'));
@@ -68,7 +63,7 @@ const programmerOnlyForBoardsWithoutBootloader = async () => {
 };
 
 const uploadUsesProgrammerWhenNeeded = async () => {
-    const root = createPlatform();
+    createPlatform();
     const dir = createProjectDir({ board: 'test:avr:attinyx5', port: 'COM3', programmer: 'arduinoasisp' });
     const cliCalls = [];
     const arduinoAsIsp = { id: 'arduinoasisp', name: 'Arduino as ISP' };
@@ -92,7 +87,7 @@ const uploadUsesProgrammerWhenNeeded = async () => {
 };
 
 const askedOncePerBoard = async () => {
-    const root = createPlatform();
+    createPlatform();
     const platformReads = [];
     const detailCalls = [];
     const { readFileSync } = fs;
@@ -122,7 +117,7 @@ const askedOncePerBoard = async () => {
     await needsProgrammerForUpload(missingProject);
     await needsProgrammerForUpload(missingProject);
 
-    check('board that is not installed: arduino-cli is asked once, not on every refresh', detailCalls.length === 1, detailCalls.join(' | '));
+    check('board not installed: arduino-cli asked once, not on every refresh', detailCalls.length === 1, detailCalls);
 };
 
 const startWithSavedBoardNames = (context, detailCalls) => {

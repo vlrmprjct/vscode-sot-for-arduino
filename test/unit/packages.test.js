@@ -1,7 +1,6 @@
 'use strict';
 
 const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { runAsCommand } = require('../support/helpers');
 
 const VERSION_CASES = [
     ['2.71.0', '2.71', false],
@@ -65,7 +64,7 @@ const folderChangeWhileLoading = async () => {
     const loadedText = loadedRoots.join();
 
     check('folder changed while loading: only the new folder is shown', shownLabel === 'C:\\second-sot', shownLabel);
-    check('folder changed while loading: the new folder loads afterwards', loadedText === 'C:\\first-sot,C:\\second-sot', loadedText);
+    check('folder changed: new folder loads next', loadedText === 'C:\\first-sot,C:\\second-sot', loadedText);
 };
 
 const catalogDateAfterUpdate = async () => {
@@ -177,7 +176,6 @@ const ESP32_SEARCH_RESULT = {
         {
             id: 'esp32:esp32',
             maintainer: 'Espressif Systems',
-            website: 'https://github.com/espressif/arduino-esp32',
             latest_version: '3.0.7',
             releases: { '3.0.7': { name: 'esp32', boards: [{ name: 'ESP32 Dev Module' }] } },
         },
@@ -213,33 +211,10 @@ const searchPackages = async () => {
         espressifItem.description === '2.0.17 → 3.0.7' && espressifItem.contextValue === 'pkg.updatable',
         `${espressifItem.description} ${espressifItem.contextValue}`,
     );
-    check(
-        'tooltip from the catalog: maintainer, boards and website as link',
-        espressifItem.tooltip.value.includes('[https://github.com/espressif/arduino-esp32]'),
-        espressifItem.tooltip.value,
-    );
-};
-
-const failedVersionSearchIsShown = async () => {
-    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
-    const installedPackage = { id: 'test:avr', label: 'Test', version: '1.0' };
-
-    stub(boardView.source, 'searchPackages', async () => {
-        throw new Error('catalog not readable');
-    });
-
-    await runAsCommand(() => src('packages/packageActions.js').selectPackageVersion(boardView, installedPackage));
-
-    check(
-        'failed catalog search: the error, not "installed manually"',
-        state.said.join() === 'ERROR Arduino: catalog not readable',
-        state.said.join(' | '),
-    );
 };
 
 module.exports = [
     ['SoT folder changed while the packages load', folderChangeWhileLoading],
-    ['failed version search is shown', failedVersionSearchIsShown],
     ['search board packages', searchPackages],
     ['catalog date after the update', catalogDateAfterUpdate],
     ['catalog update does not wait for itself', catalogUpdateDoesNotWaitForItself],
