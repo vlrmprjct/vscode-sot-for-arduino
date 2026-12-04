@@ -32,8 +32,12 @@ const folderChangeWhileLoading = async () => {
     const { core: boardView } = views;
     const loadedRoots = [];
     const startSignals = [];
+    const releaseSignals = [];
     const firstLoadStarted = new Promise((resolve) => {
         startSignals.push(resolve);
+    });
+    const firstLoadReleased = new Promise((resolve) => {
+        releaseSignals.push(resolve);
     });
 
     state.root = 'C:\\first-sot';
@@ -50,7 +54,7 @@ const folderChangeWhileLoading = async () => {
         loadedRoots.push(rootAtStart);
         state.root = 'C:\\second-sot';
         startSignals.shift()?.();
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await firstLoadReleased;
 
         return [installedGroup];
     });
@@ -61,6 +65,7 @@ const folderChangeWhileLoading = async () => {
 
     const secondLoad = boardView.loadPackages();
 
+    releaseSignals.shift()();
     await Promise.all([
         firstLoad,
         secondLoad,
@@ -91,8 +96,11 @@ const updateAllStopsOnFailure = async () => {
         };
     });
     const installCalls = [];
+    const listReads = { count: 0 };
 
     stub(boardView.source, 'loadInstalledGroups', async () => {
+        listReads.count += 1;
+
         const installedGroup = {
             key: 'installed',
             label: 'Installed',
@@ -111,6 +119,7 @@ const updateAllStopsOnFailure = async () => {
     });
 
     await boardView.loadInstalledPackages();
+    listReads.count = 0;
     await runAsCommand(() => src('packages/packageActions.js').updateAllPackages(boardView));
 
     const isFailureShown = state.said.some((message) => message.startsWith('ERROR Arduino: Update b failed'));
@@ -118,6 +127,7 @@ const updateAllStopsOnFailure = async () => {
     check('stops after the failing second update', installCalls.join() === 'a@2.0,b@2.0', installCalls.join());
     check('failure shown as message', isFailureShown, state.said.join(' | '));
     check('no spinner left', boardView.busyTextById.size === 0);
+    check('installed packages read once at the end, not after every update', listReads.count === 1, listReads.count);
 };
 
 const catalogDateAfterUpdate = async () => {

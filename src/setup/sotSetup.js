@@ -9,6 +9,8 @@ const portWatcher = require('../board/portWatcher');
 const { saveUserSetting } = require('../common/settings');
 const cliInstaller = require('./cliInstaller');
 const { writeDefaultCliConfig } = require('./cliConfig');
+const { boardSource } = require('../packages/boardSource');
+const { librarySource } = require('../packages/librarySource');
 const { cancelCommand, requireAnswer, requireSuccess, showErrorUnlessCancelled } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -133,17 +135,8 @@ const hasCatalogs = () => {
 
 // Without catalogs arduino-cli downloads them silently on its first call (~30 s without any sign).
 const loadCatalogs = async () => {
-    const updateBoardIndex = [
-        'core',
-        'update-index',
-    ];
-    const updateLibraryIndex = [
-        'lib',
-        'update-index',
-    ];
-
-    await runCliOrFail(updateBoardIndex, l10n.t('Loading board catalog (once)'));
-    await runCliOrFail(updateLibraryIndex, l10n.t('Loading library catalog (once)'));
+    await runCliOrFail(boardSource.updateIndexArgs, l10n.t('Loading board catalog (once)'));
+    await runCliOrFail(librarySource.updateIndexArgs, l10n.t('Loading library catalog (once)'));
 };
 
 const showBasicSetupQuestion = async () => {

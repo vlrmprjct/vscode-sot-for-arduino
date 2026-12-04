@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
+const { boardSource } = require('../packages/boardSource');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -110,10 +111,7 @@ const loadBoardIndex = async (url) => {
 
 const updateBoardIndexes = async () => {
     try {
-        await cli.runCommand([
-            'core',
-            'update-index',
-        ]);
+        await cli.runCommand(boardSource.updateIndexArgs);
         return '';
     } catch (error) {
         return error.message;

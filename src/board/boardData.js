@@ -3,7 +3,6 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const cli = require('../cli/cli');
-const portWatcher = require('./portWatcher');
 const { showNotificationProgress } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -18,7 +17,6 @@ let boardNames = new Map();
 let boardNamesRoot = '';
 let needsProgrammerByFqbn = new Map();
 let globalStorage = null;
-let lastDetectedPorts = [];
 const boardDetailsCache = new Map();
 const boardNamesChanged = new vscode.EventEmitter();
 
@@ -131,28 +129,6 @@ const loadAllBoards = async () => {
     return getCachedBoards();
 };
 
-const getLastDetectedPorts = () => {
-    return portWatcher.getPorts() ?? lastDetectedPorts;
-};
-
-// Without a running watcher (no project, installation) the discoveries have to run once
-const detectPorts = async () => {
-    const watchedPorts = await portWatcher.loadPorts();
-
-    if (watchedPorts) {
-        return watchedPorts;
-    }
-
-    const boardList = await cli.runJson([
-        'board',
-        'list',
-    ]);
-
-    lastDetectedPorts = boardList.detected_ports ?? [];
-
-    return lastDetectedPorts;
-};
-
 const loadBoardDetails = (project) => {
     const { board: fqbn } = project.config;
 
@@ -220,8 +196,6 @@ module.exports = {
     rememberNeedsProgrammer,
     getCachedBoards,
     loadAllBoards,
-    getLastDetectedPorts,
-    detectPorts,
     loadBoardDetails,
     loadBoardOptions,
     loadProgrammers,

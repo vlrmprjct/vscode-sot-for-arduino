@@ -166,10 +166,11 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/build/problems.js` | compiler errors and warnings in the Problems view, per project |
 | `src/build/intellisense.js` | `c_cpp_properties.json` from `compile_commands.json` |
 | `src/build/compileCommand.js` | parse one `compile_commands.json` entry: compiler, include paths, defines |
-| `src/views/projectChanges.js` | one "active project changed" event for status bar and project view |
+| `src/views/projectChanges.js` | one "active project changed" event with the project, read once for status bar and project view |
 | `src/views/statusBar.js` | status bar (`full`/`compact`, left/right, color) |
 | `src/views/projectMenu.js` | project menu: all project actions in one list |
 | `src/views/buildActions.js` | icon and shortcut of Compile and Upload, shared by status bar and project menu |
+| `src/views/projectTexts.js` | board, port, programmer and monitor icon as status bar, project view and project menu show them |
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |

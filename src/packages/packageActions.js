@@ -21,12 +21,16 @@ const installPackage = (view, pkg) => {
 };
 
 const updatePackage = (view, pkg) => {
-    return runPackageAction(view, pkg, {
+    return runPackageAction(view, pkg, createUpdateAction(view, pkg));
+};
+
+const createUpdateAction = (view, pkg) => {
+    return {
         args: view.source.getInstallArgs(pkg, pkg.update),
         title: l10n.t('Update {0}', pkg.label),
         busyText: l10n.t('updating …'),
         onSuccess: () => view.rememberUpdate(pkg),
-    });
+    };
 };
 
 const removePackage = async (view, pkg) => {
@@ -85,28 +89,39 @@ const updateAllPackages = async (view) => {
         l10n.t('Update'),
     );
 
-    for (const pkg of updatablePackages) {
-        await updatePackage(view, pkg);
+    try {
+        for (const pkg of updatablePackages) {
+            await runPackageCli(view, pkg, createUpdateAction(view, pkg));
+            view.setBusy(pkg, l10n.t('updated to {0}', pkg.update));
+        }
+    } finally {
+        await view.reloadInstalledPackages();
+        updatablePackages.forEach((pkg) => view.clearBusy(pkg));
     }
 };
 
 
-const runPackageAction = async (view, pkg, { args, title, busyText, onSuccess = () => { } }) => {
-    view.setBusy(pkg, busyText);
-
+const runPackageAction = async (view, pkg, action) => {
     try {
-        const runPackageCli = () => {
-            return view.showProgress(() => cli.runWithProgress(args, { title }));
-        };
-
-        const isSuccessful = await cliLock.runExclusively(title, () => portWatcher.runPaused(runPackageCli));
-
-        requireSuccess(isSuccessful, title);
-        onSuccess();
+        await runPackageCli(view, pkg, action);
     } finally {
         await view.reloadInstalledPackages();
         view.clearBusy(pkg);
     }
+};
+
+// Reading the installed packages loads all platforms in arduino-cli, "update all" reads them once at the end
+const runPackageCli = async (view, pkg, { args, title, busyText, onSuccess = () => { } }) => {
+    const runCli = () => {
+        return view.showProgress(() => cli.runWithProgress(args, { title }));
+    };
+
+    view.setBusy(pkg, busyText);
+
+    const isSuccessful = await cliLock.runExclusively(title, () => portWatcher.runPaused(runCli));
+
+    requireSuccess(isSuccessful, title);
+    onSuccess();
 };
 
 const loadAvailableVersions = async (view, pkg) => {

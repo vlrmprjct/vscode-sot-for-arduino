@@ -34,6 +34,7 @@ let watcherProcess = null;
 let isReady = false;
 let isWanted = false;
 let isPaused = false;
+let lastListedPorts = [];
 
 
 // Only these calls start a watcher again, a crashed one does not restart itself in a loop
@@ -159,6 +160,28 @@ const loadPorts = async () => {
     return getPorts();
 };
 
+const getLastDetectedPorts = () => {
+    return getPorts() ?? lastListedPorts;
+};
+
+// Without a running watcher (no project, installation) the discoveries have to run once
+const detectPorts = async () => {
+    const watchedPorts = await loadPorts();
+
+    if (watchedPorts) {
+        return watchedPorts;
+    }
+
+    const boardList = await cli.runJson([
+        'board',
+        'list',
+    ]);
+
+    lastListedPorts = boardList.detected_ports ?? [];
+
+    return lastListedPorts;
+};
+
 const waitForChange = () => {
     return new Promise((resolve) => {
         const subscription = portsChanged.event(() => {
@@ -176,4 +199,6 @@ module.exports = {
     isPortMissing,
     getPorts,
     loadPorts,
+    getLastDetectedPorts,
+    detectPorts,
 };

@@ -62,6 +62,10 @@ const formatBytes = (memoryType, typeUsage) => {
     return l10n.t('{0}: {1} of {2} bytes', memoryName, typeUsage.used, typeUsage.max);
 };
 
+const formatByteLines = (lastUsage) => {
+    return Object.entries(lastUsage).map(([memoryType, typeUsage]) => formatBytes(memoryType, typeUsage));
+};
+
 const parseUsage = (compilerOutput) => {
     const lastUsage = {};
 
@@ -88,5 +92,6 @@ module.exports = {
     getUsage,
     isCritical,
     formatBytes,
+    formatByteLines,
     parseUsage,
 };

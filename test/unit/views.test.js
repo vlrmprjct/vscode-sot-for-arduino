@@ -292,8 +292,34 @@ const statusBarWithoutPort = () => {
     check('compact tooltip: port not selected', isPortNotSelected, summaryItem.tooltip);
 };
 
+const projectReadOncePerChange = async () => {
+    const dir = createProjectDir({ board: 'arduino:avr:nano' });
+    const projects = src('project/projects.js');
+    const { loadActiveProject } = projects;
+    const projectLoads = { count: 0 };
+
+    openProject(dir);
+    src('board/boardData.js').initBoardData(createContext().globalState);
+    src('monitor/monitor.js').initMonitor(createContext().workspaceState);
+    src('views/statusBar.js').createStatusBar(createContext());
+
+    const provider = src('views/projectView.js').register(createContext());
+
+    stub(projects, 'loadActiveProject', () => {
+        projectLoads.count += 1;
+        return loadActiveProject();
+    });
+    src('views/projectChanges.js').notifyChange();
+    await provider.getChildren();
+
+    check('one change: project read once for status bar and project view', projectLoads.count === 1, projectLoads.count);
+
+    removeDir(dir);
+};
+
 module.exports = [
     ['project view', projectView],
+    ['project read once per change', projectReadOncePerChange],
     ['status bar', statusBar],
     ['status bar without a port', statusBarWithoutPort],
     ['upload tooltip after a quick project switch', uploadTooltipOfShownProject],

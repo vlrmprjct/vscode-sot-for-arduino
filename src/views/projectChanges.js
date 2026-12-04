@@ -33,8 +33,9 @@ const switchActiveProject = () => {
     notifyProjectChange();
 };
 
+// Status bar and project view get the project of the event, so it is read once and not by every listener
 const notifyChange = () => {
-    projectChanged.fire();
+    projectChanged.fire(projects.loadActiveProject());
 };
 
 const notifyProjectChange = () => {

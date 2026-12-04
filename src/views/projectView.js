@@ -6,6 +6,7 @@ const boardData = require('../board/boardData');
 const monitor = require('../monitor/monitor');
 const memoryUsage = require('../build/memoryUsage');
 const projectChanges = require('./projectChanges');
+const { formatBoardSelection, formatSelection, getMonitorIcon } = require('./projectTexts');
 
 const { l10n } = vscode;
 const { None, Collapsed } = vscode.TreeItemCollapsibleState;
@@ -15,13 +16,14 @@ const WARNING_COLOR = new vscode.ThemeColor('list.warningForeground');
 
 const treeChanged = new vscode.EventEmitter();
 
+let shownProject = null;
+
 
 const register = (context) => {
     const view = vscode.window.createTreeView(VIEW_ID, { treeDataProvider });
 
-    const refresh = () => {
-        const project = projects.loadActiveProject();
-
+    const refresh = (project = projects.loadActiveProject()) => {
+        shownProject = project;
         view.description = project ? project.name : '';
         treeChanged.fire();
     };
@@ -40,7 +42,7 @@ const treeDataProvider = {
     },
 
     getChildren: async (boardOptionsRow) => {
-        const project = projects.loadActiveProject();
+        const project = shownProject;
 
         if (!project) {
             return [];
@@ -108,14 +110,11 @@ const getRootRows = (project) => {
 };
 
 const getBoardRow = (project) => {
-    const { board: fqbn } = project.config;
-    const boardName = fqbn ? boardData.getBoardName(fqbn) : '';
-
     return {
         id: 'board',
         label: l10n.t('Board'),
         icon: 'chip',
-        value: formatValueOrNotSelected(boardName),
+        value: formatBoardSelection(project),
         command: 'arduinoSot.selectBoard',
     };
 };
@@ -125,7 +124,7 @@ const getPortRow = (project) => {
         id: 'port',
         label: l10n.t('Port'),
         icon: 'plug',
-        value: formatValueOrNotSelected(project.config.port),
+        value: formatSelection(project.config.port),
         command: 'arduinoSot.selectPort',
     };
 };
@@ -135,7 +134,7 @@ const getProgrammerRow = (project) => {
         id: 'programmer',
         label: l10n.t('Programmer'),
         icon: 'tools',
-        value: formatValueOrNotSelected(project.config.programmer),
+        value: formatSelection(project.config.programmer),
         command: 'arduinoSot.selectProgrammer',
     };
 };
@@ -174,15 +173,11 @@ const getMonitorRow = (project) => {
     return {
         id: 'monitor',
         label: l10n.t('Monitor'),
-        icon: monitor.isRunning() ? 'debug-disconnect' : 'terminal',
+        icon: getMonitorIcon(),
         value: monitor.formatMonitorState(project),
         command: 'arduinoSot.monitor',
         contextValue: 'monitor',
     };
-};
-
-const formatValueOrNotSelected = (value) => {
-    return value || l10n.t('not selected');
 };
 
 
