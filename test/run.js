@@ -9,12 +9,10 @@ const { check, stub, src, resetState, restoreStubs, restartExtension, getFailure
 const { removeTempDirs } = require('./support/helpers');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
-const STYLE_TEST = path.join(UNIT_DIR, 'style.test.js');
 const TEST_TIME_LIMIT_MILLISECONDS = 3 * 60 * 1000;
 
 const SUITES = {
-    style: () => [STYLE_TEST],
-    unit: () => findTestFiles(UNIT_DIR).filter((file) => file !== STYLE_TEST),
+    unit: () => findTestFiles(UNIT_DIR),
     cli: () => [
         path.join(__dirname, 'integration', 'cli.test.js'),
         path.join(__dirname, 'integration', 'portWatcher.test.js'),
@@ -24,7 +22,6 @@ const SUITES = {
 };
 
 const DEFAULT_SUITES = [
-    'style',
     'unit',
     'cli',
 ];
