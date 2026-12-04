@@ -14,8 +14,7 @@ stands in for the VS Code API (dialogs, terminals and quick picks in `test/suppo
 throws fails alone, the others still run.
 
 ```
-node test/run.js              style + unit + cli
-node test/run.js style        code style only
+node test/run.js              unit + cli
 node test/run.js unit         without arduino-cli (~4 s)
 node test/run.js cli          with the arduino-cli of the SoT folder, read-only
 node test/run.js projects     compiles the projects in test/projects (~1 min)
@@ -36,11 +35,6 @@ try the extension by hand.
 
 Besides behavior, the tests check:
 
-- **style** (`test/checks/style.js`): max. 120 characters per line, no single-letter names, braces for every block,
-  no nested ternaries, one entry per line in object and array literals (`test/checks/literalFinder.js`),
-  destructuring instead of copying properties, no condition inside a condition and at most two control blocks
-  inside each other (`test/checks/nestingFinder.js`), comments above a function instead of inside its body
-  (`test/checks/commentFinder.js`), no object from a short arrow function, no index on a result
 - **translations**: every text has a German translation, no leftovers, placeholders kept
 - **manifest**: every command, menu and keybinding in `package.json` exists
 - **structure**: every file of `src/` is listed in the table below
@@ -84,7 +78,7 @@ main ─────────────────────────
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | style and unit tests; for `main` also: only `release/*`, version raised |
+| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests; for `main` also: only `release/*`, version raised |
 | `integration.yml` | pull requests to `main`, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | builds the VSIX, tag and GitHub release |
 | `publish.yml` | after a successful `release.yml`, by hand with a tag | after approval in the environment `marketplace`: uploads the VSIX of the GitHub release to the Marketplace (trusted publishing, no token) |
