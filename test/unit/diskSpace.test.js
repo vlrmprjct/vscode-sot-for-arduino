@@ -13,19 +13,30 @@ const BOARD_URLS = ['https://example.com/package_one_index.json', 'https://examp
 const linkArduinoIde = async () => {
     const homeDir = createTempDir('sot-home-');
     const ideConfigFile = path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml');
+    const ideOnlyUrl = 'https://example.com/package_three_index.json';
+    const ideConfig = `locale: en\nboard_manager:\n  additional_urls:\n    - ${ideOnlyUrl}\n`;
     const settingCalls = [];
+    const sotConfigCalls = [];
 
     state.root = path.join(homeDir, 'ArduinoSoT');
     HOME_VARIABLES.forEach((name) => stub(process.env, name, homeDir));
     stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
     fs.mkdirSync(path.dirname(ideConfigFile), { recursive: true });
     fs.mkdirSync(state.root, { recursive: true });
-    fs.writeFileSync(ideConfigFile, 'locale: en\n');
+    fs.writeFileSync(ideConfigFile, ideConfig);
     fs.writeFileSync(path.join(state.root, 'arduino-cli.yaml'), `board_manager:\n    additional_urls:\n        - ${BOARD_URLS.join('\n        - ')}\n`);
 
     stub(childProcess, 'execFile', (file, args, options, callback) => {
         settingCalls.push(args);
         callback(null, '', '');
+    });
+    stub(src('cli/cli.js'), 'runCommand', async (args) => {
+        const [, , , ...addedUrls] = args;
+        const addedLines = addedUrls.map((url) => `        - ${url}\n`);
+
+        sotConfigCalls.push(args.join(' '));
+        fs.appendFileSync(path.join(state.root, 'arduino-cli.yaml'), addedLines.join(''));
+        return '';
     });
 
     await runAsCommand(() => src('ide/arduinoIdeLink.js').linkArduinoIde());
@@ -41,7 +52,13 @@ const linkArduinoIde = async () => {
 
     const backupText = fs.readFileSync(`${ideConfigFile}.bak`, 'utf8');
 
-    check('IDE link: original settings kept in the backup, also on a rerun', backupText === 'locale: en\n', backupText);
+    const allUrls = [
+        ...BOARD_URLS,
+        ideOnlyUrl,
+    ];
+    const sotConfigText = sotConfigCalls.join(' | ');
+
+    check('IDE link: original settings kept in the backup, also on a rerun', backupText === ideConfig, backupText);
     check('IDE link: only the settings file of the IDE is written', settingCalls.length > 0 && writesIdeFile);
     check(
         'IDE link: boards and downloads of the SoT folder',
@@ -49,7 +66,12 @@ const linkArduinoIde = async () => {
         JSON.stringify([...settings]),
     );
     check('IDE link: sketchbook and libraries in the SoT folder', userDir === state.root);
-    check('IDE link: board sources of the SoT folder', boardUrls.join() === BOARD_URLS.join(), boardUrls.join());
+    check('IDE link: board sources of both in the IDE', boardUrls.join() === allUrls.join(), boardUrls.join());
+    check(
+        'IDE link: board source of the IDE added to the SoT folder',
+        sotConfigText === `config add board_manager.additional_urls ${ideOnlyUrl}`,
+        sotConfigText,
+    );
 };
 
 const cleanDownloadCache = async () => {
