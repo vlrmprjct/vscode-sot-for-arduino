@@ -7,6 +7,7 @@ const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
 const { boardSource } = require('../packages/boardSource');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
+const { parseYamlList } = require('../common/yamlText');
 
 const { l10n } = vscode;
 
@@ -48,15 +49,25 @@ const addBoardUrl = async () => {
 
 // arduino-cli loads the index only from the configuration, so the URL goes in first and out again on failure
 const addAndLoadBoardUrl = async (url) => {
+    const isNewUrl = !loadBoardUrls().includes(url);
+
     await changeBoardUrls('add', url);
 
     const errorMessage = await showNotificationProgress(l10n.t('Loading board source …'), () => loadBoardIndex(url));
+    const isAddedInVain = Boolean(errorMessage) && isNewUrl;
 
-    if (errorMessage) {
+    if (isAddedInVain) {
         await changeBoardUrls('remove', url);
     }
 
     return errorMessage;
+};
+
+const loadBoardUrls = () => {
+    const configFile = cli.getDirs().config;
+    const configText = fs.existsSync(configFile) ? fs.readFileSync(configFile, 'utf8') : '';
+
+    return parseYamlList(configText, 'additional_urls');
 };
 
 const changeBoardUrls = (action, url) => {

@@ -16,49 +16,90 @@ const ARCHIVE_CASES = [
 ];
 
 
-const addBoardUrl = async () => {
+// arduino-cli is replaced by a fake that keeps the board URLs in arduino-cli.yaml like the real one
+const startBoardUrlFake = () => {
     state.root = createTempDir('sot-root-');
 
-    const indexFile = path.join(state.root, 'boards', 'package_example_index.json');
-    const cliCalls = [];
-    const server = { isReachable: true };
-    const addSource = () => runAsCommand(() => src('setup/sotTools.js').addBoardUrl());
+    const configFile = path.join(state.root, 'arduino-cli.yaml');
+    const boardsDir = path.join(state.root, 'boards');
+    const fake = {
+        calls: [],
+        urls: [],
+        isReachable: true,
+    };
 
-    stub(src('setup/sotSetup.js'), 'ensureSetup', async () => { });
-    stub(src('cli/cli.js'), 'runCommand', async (args) => {
-        const isIndexUpdate = args.join(' ') === 'core update-index';
+    const writeConfig = () => {
+        const urlLines = fake.urls.map((url) => `    - ${url}`);
 
-        cliCalls.push(args.join(' '));
+        fs.writeFileSync(configFile, ['board_manager:', '  additional_urls:', ...urlLines].join('\n'));
+    };
 
-        if (isIndexUpdate && !server.isReachable) {
+    const loadIndexes = () => {
+        if (!fake.isReachable) {
             throw new Error('Error updating index: 404 Not Found');
         }
 
-        if (isIndexUpdate) {
-            fs.mkdirSync(path.dirname(indexFile), { recursive: true });
-            fs.writeFileSync(indexFile, '{}');
+        fs.mkdirSync(boardsDir, { recursive: true });
+
+        for (const url of fake.urls) {
+            fs.writeFileSync(path.join(boardsDir, path.basename(url)), '{}');
         }
+    };
+
+    const commands = {
+        'config add': (url) => {
+            fake.urls = [...new Set([...fake.urls, url])];
+            writeConfig();
+        },
+        'config remove': (url) => {
+            fake.urls = fake.urls.filter((configuredUrl) => configuredUrl !== url);
+            writeConfig();
+        },
+        'core update-index': loadIndexes,
+    };
+
+    stub(src('setup/sotSetup.js'), 'ensureSetup', async () => { });
+    stub(src('cli/cli.js'), 'runCommand', async (args) => {
+        const [command, action, , url] = args;
+
+        fake.calls.push(args.join(' '));
+        commands[`${command} ${action}`](url);
 
         return '';
     });
 
-    state.answers.push(` ${BOARD_URL} `, undefined);
-    await addSource();
+    return fake;
+};
 
-    const addedCalls = cliCalls.join(' | ');
+const addBoardUrl = async () => {
+    const fake = startBoardUrlFake();
+    const otherUrl = 'https://example.org/package_other_index.json';
+    const addSource = (url) => {
+        state.answers.push(url);
+        return runAsCommand(() => src('setup/sotTools.js').addBoardUrl());
+    };
+
+    state.answers.push(` ${BOARD_URL} `, undefined);
+    await runAsCommand(() => src('setup/sotTools.js').addBoardUrl());
+
+    const addedCalls = fake.calls.join(' | ');
     const expectedCalls = `config add board_manager.additional_urls ${BOARD_URL} | core update-index`;
 
     check('reachable: URL added, index loaded', addedCalls === expectedCalls, addedCalls);
 
+    fake.isReachable = false;
+    await addSource(otherUrl);
+
+    check('unreachable new URL: removed again', !fake.urls.includes(otherUrl), fake.urls);
+
     // The index file of the first try stays, it must not count as loaded
-    cliCalls.length = 0;
-    server.isReachable = false;
-    state.answers.push(BOARD_URL);
-    await addSource();
+    state.said.length = 0;
+    await addSource(BOARD_URL);
 
-    const isRemoved = cliCalls.at(-1) === `config remove board_manager.additional_urls ${BOARD_URL}`;
+    const isErrorShown = state.said.some((text) => text.includes('could not be loaded'));
 
-    check('unreachable, old index file of the same name: URL removed again', isRemoved, cliCalls);
+    check('unreachable, old index file of the same name: error shown', isErrorShown, state.said);
+    check('unreachable URL that was configured before: stays', fake.urls.includes(BOARD_URL), fake.urls);
 };
 
 const cliArchiveNames = () => {
