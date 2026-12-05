@@ -228,8 +228,31 @@ const cliTerminal = () => {
     check('CLI terminal: opens in the project folder', cwd === 'C:\\project');
 };
 
+// The setting can be typed by hand, arduino-cli needs an absolute folder
+const sotFolderTypedByHand = () => {
+    const homeDir = createTempDir('sot-home-');
+    const { getRoot } = src('cli/cli.js');
+    const sotDir = path.join(homeDir, 'ArduinoSoT');
+    const absoluteDir = path.join(createTempDir('sot-root-'), 'SoT');
+
+    ['USERPROFILE', 'HOME'].forEach((name) => stub(process.env, name, homeDir));
+
+    state.root = `~${path.sep}ArduinoSoT`;
+    check('"~" is the home folder', getRoot() === sotDir, getRoot());
+
+    state.root = 'ArduinoSoT';
+    check('relative path: inside the home folder', getRoot() === sotDir, getRoot());
+
+    state.root = absoluteDir;
+    check('absolute path stays', getRoot() === absoluteDir, getRoot());
+
+    state.root = '';
+    check('not set: empty', getRoot() === '', getRoot());
+};
+
 module.exports = [
     ['add board source', addBoardUrl],
+    ['SoT folder typed by hand', sotFolderTypedByHand],
     ['CLI terminal', cliTerminal],
     ['tested arduino-cli version', testedCliVersion],
     ['arduino-cli download names', cliArchiveNames],

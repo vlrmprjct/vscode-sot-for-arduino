@@ -59,7 +59,7 @@ const failedDetailsAreReadAgain = async () => {
     const project = { config: { board: 'arduino:avr:mega' } };
     const context = createContext();
 
-    state.root = 'C:\sot';
+    state.root = 'C:\\sot';
     await context.globalState.update('cache.boardNames', {
         root: state.root,
         names: [['arduino:avr:mega', 'Arduino Mega']],
