@@ -38,7 +38,7 @@ const createPackageItem = (pkg, scope, itemState = {}) => {
     const appearance = getAppearance(pkg, itemState);
     const item = new vscode.TreeItem(pkg.label);
 
-    item.id = `${scope}:${pkg.id}`;
+    item.id = `${scope}:${getPackageKey(pkg)}`;
     item.pkg = pkg;
     item.tooltip = createTooltip(pkg);
     item.description = appearance.description;
@@ -46,6 +46,11 @@ const createPackageItem = (pkg, scope, itemState = {}) => {
     item.contextValue = appearance.contextValue;
 
     return item;
+};
+
+// A library is installed by the user and can come with the IDE as well, under the same name (its id for arduino-cli)
+const getPackageKey = (pkg) => {
+    return pkg.location ? `${pkg.location}:${pkg.id}` : pkg.id;
 };
 
 const formatGroupDescription = (packages) => {
@@ -77,6 +82,7 @@ const mergeInstalledState = (searchHit, installedPackage) => {
         ...searchHit,
         version: installedPackage.version,
         builtin: installedPackage.builtin,
+        location: installedPackage.location,
         update: hasUpdate ? searchHit.latest : '',
     };
 };
@@ -210,6 +216,7 @@ module.exports = {
     UPDATES_GROUP_KEY,
     createGroupItem,
     createPackageItem,
+    getPackageKey,
     formatGroupDescription,
     formatUpdateCount,
     mergeInstalledState,

@@ -24,8 +24,8 @@ class PackageView {
         this.groups = null;
         this.searchResults = null;
         this.searchQuery = '';
-        this.busyTextById = new Map();
-        this.updatedVersionById = new Map();
+        this.busyTextByKey = new Map();
+        this.updatedVersionByKey = new Map();
         this.runningLoad = null;
         this.runningLoadRoot = '';
 
@@ -55,7 +55,7 @@ class PackageView {
     resetView({ isCatalogFresh = false } = {}) {
         this.groups = null;
         this.searchResults = null;
-        this.updatedVersionById.clear();
+        this.updatedVersionByKey.clear();
         this.globalStorage.update(this.catalogDateKey, isCatalogFresh ? Date.now() : 0);
         this.treeView.badge = undefined;
         this.treeChanged.fire();
@@ -67,7 +67,7 @@ class PackageView {
 
     refreshCatalog() {
         this.globalStorage.update(this.catalogDateKey, 0);
-        this.updatedVersionById.clear();
+        this.updatedVersionByKey.clear();
 
         return this.loadPackages();
     }
@@ -151,11 +151,11 @@ class PackageView {
 
     // Updated packages stay in "Updates" until the view is refreshed, so the success stays visible
     rememberUpdate(pkg) {
-        this.updatedVersionById.set(pkg.id, pkg.update);
+        this.updatedVersionByKey.set(packageItems.getPackageKey(pkg), pkg.update);
     }
 
     isUpdated(pkg) {
-        return this.updatedVersionById.get(pkg.id) === pkg.version;
+        return this.updatedVersionByKey.get(packageItems.getPackageKey(pkg)) === pkg.version;
     }
 
     isInUpdates(pkg) {
@@ -167,13 +167,17 @@ class PackageView {
     }
 
     setBusy(pkg, busyText) {
-        this.busyTextById.set(pkg.id, busyText);
+        this.busyTextByKey.set(packageItems.getPackageKey(pkg), busyText);
         this.treeChanged.fire();
     }
 
     clearBusy(pkg) {
-        this.busyTextById.delete(pkg.id);
+        this.busyTextByKey.delete(packageItems.getPackageKey(pkg));
         this.treeChanged.fire();
+    }
+
+    getBusyText(pkg) {
+        return this.busyTextByKey.get(packageItems.getPackageKey(pkg));
     }
 
     showProgress(task) {
