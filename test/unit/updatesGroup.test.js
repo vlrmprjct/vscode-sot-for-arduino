@@ -1,7 +1,7 @@
 'use strict';
 
 const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { runAsCommand } = require('../support/helpers');
+const { createTempDir, runAsCommand } = require('../support/helpers');
 
 const INSTALLED_PACKAGES = [
     { id: 'arduino:avr', label: 'Arduino AVR Boards', version: '1.8.8', update: '' },
@@ -16,7 +16,7 @@ const startBoardView = async ({ failingVersions = [] } = {}) => {
     const installed = { packages: INSTALLED_PACKAGES.map((pkg) => ({ ...pkg })) };
     const calls = { installs: [], listReads: 0 };
 
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
 
     stub(boardView.source, 'loadInstalledGroups', async () => {
         calls.listReads += 1;
@@ -69,7 +69,7 @@ const updateAllStopsOnFailure = async () => {
 
     check('stops after the failing update', installs === 'esp32:esp32@4.0.0,rp2040:rp2040@6.4.0', installs);
     check('installed packages read once at the end, not after every update', calls.listReads === 1, calls.listReads);
-    check('no spinner left', boardView.busyTextById.size === 0);
+    check('no spinner left', boardView.busyTextByKey.size === 0);
     check('updated package stays in "Updates"', updatesAfter.endsWith('esp32 updated to 4.0.0'), updatesAfter);
     check('updated package has the buttons of an installed one', esp32Item?.contextValue === 'pkg.installed');
     check('"update all" stays for the open ones', state.contextKeys['arduinoSot.core.hasUpdates'] === true);
@@ -92,7 +92,43 @@ const refreshMovesUpdatedPackages = async () => {
     check('after a refresh: the updated package is in "Installed"', isUpdatedInInstalled, installedGroup);
 };
 
+// The same library can be installed by the user and come with the IDE, both copies can have an update
+const sameLibraryInstalledAndBuiltin = async () => {
+    const { lib: libraryView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const userServo = { id: 'Servo', label: 'Servo', version: '1.3.0', update: '1.3.1', location: 'user' };
+    const builtinServo = { ...userServo, builtin: true, location: 'ide' };
+
+    state.root = createTempDir('sot-root-');
+
+    stub(libraryView.source, 'loadInstalledGroups', async () => {
+        return [
+            { key: 'installed', label: 'Installed', items: [{ ...userServo }] },
+            { key: 'builtin', label: 'Built-in', items: [{ ...builtinServo }] },
+        ];
+    });
+
+    await libraryView.loadInstalledPackages();
+
+    const [updatesGroup] = libraryView.getChildren();
+    const updateItems = libraryView.getChildren(updatesGroup);
+    const itemIds = updateItems.map((item) => item.id);
+    const hasUniqueIds = new Set(itemIds).size === itemIds.length;
+
+    check('both copies in "Updates"', updateItems.length === 2, itemIds.join());
+    check('tree item ids are unique', hasUniqueIds, itemIds.join());
+
+    const [, builtinPackage] = libraryView.getUpdatablePackages();
+
+    libraryView.setBusy(builtinPackage, 'updating …');
+
+    const spinningItems = libraryView.getChildren(updatesGroup).filter((item) => item.description === 'updating …');
+    const spinningLocations = spinningItems.map((item) => item.pkg.location);
+
+    check('spinner only on the copy being updated', spinningLocations.join() === 'ide', spinningLocations.join());
+};
+
 module.exports = [
     ['update all stops on failure', updateAllStopsOnFailure],
     ['a refresh moves updated packages to "Installed"', refreshMovesUpdatedPackages],
+    ['same library installed and built-in', sameLibraryInstalledAndBuiltin],
 ];

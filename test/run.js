@@ -4,11 +4,30 @@
 require('./support/vscodeMock');
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
-const { check, stub, src, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
-const { removeTempDirs } = require('./support/helpers');
+const {
+    state,
+    check,
+    stub,
+    src,
+    resetState,
+    restoreStubs,
+    restartExtension,
+    getFailureCount,
+    getCheckCount,
+} = require('./support/toolkit');
+const { createTempDir, removeTempDirs } = require('./support/helpers');
+const { guardWrites } = require('./support/writeGuard');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
+// Besides the temp folder: build folders and IntelliSense of the test projects,
+// and the SoT folder the integration tests were given on purpose (ARDUINO_SOT)
+const WRITABLE_DIRS = [
+    os.tmpdir(),
+    path.join(__dirname, 'projects'),
+    ...(process.env.ARDUINO_SOT ? [process.env.ARDUINO_SOT] : []),
+];
 const TEST_TIME_LIMIT_MILLISECONDS = 3 * 60 * 1000;
 
 const SUITES = {
@@ -60,28 +79,77 @@ const runSuite = async (suiteName) => {
     const startTime = Date.now();
 
     for (const testFile of getSuiteFiles()) {
-        await runTestFile(testFile);
+        await runTestFile(testFile, suiteName);
     }
 
     console.log(`  … ${Date.now() - startTime} ms`);
 };
 
-const runTestFile = async (testFile) => {
+const runTestFile = async (testFile, suiteName) => {
     for (const [title, test] of require(testFile)) {
         console.log(`  ${title}`);
 
         resetState();
         restartExtension();
         ignorePortWatcher();
+        blockNetworkInUnitTests(suiteName);
+        useEmptyHome();
+        guardWrites(WRITABLE_DIRS);
+
+        const checkCountBefore = getCheckCount();
 
         try {
             await runWithTimeLimit(test);
+            checkTreeViews();
+            requireChecks(checkCountBefore);
         } catch (error) {
             check('runs without an exception', false, error.stack);
         } finally {
             restoreStubs();
             removeTempDirsOfTest();
         }
+    }
+};
+
+// A unit test that reaches the real setup would download arduino-cli: on the CI runner it did, unnoticed locally.
+// A test that downloads on purpose stubs fetch itself.
+const blockNetworkInUnitTests = (suiteName) => {
+    if (suiteName !== 'unit') {
+        return;
+    }
+
+    stub(global, 'fetch', async (url) => {
+        throw new Error(`A unit test must not use the network: ${url}`);
+    });
+};
+
+// Every test gets an empty home folder: no Arduino IDE, no VS Code settings of the computer it runs on.
+// os.homedir() reads USERPROFILE on Windows and HOME elsewhere.
+const useEmptyHome = () => {
+    const homeDir = createTempDir('sot-home-');
+    const homeVariables = {
+        HOME: homeDir,
+        USERPROFILE: homeDir,
+        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
+        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
+    };
+
+    for (const [name, dir] of Object.entries(homeVariables)) {
+        stub(process.env, name, dir);
+    }
+};
+
+// Every test that changes a tree view also checks that VS Code could show it
+const checkTreeViews = () => {
+    if (state.treeErrors.length > 0) {
+        check('tree views render without errors', false, state.treeErrors.join(' | '));
+    }
+};
+
+// A test that returns before its first check would count as passed without testing anything
+const requireChecks = (checkCountBefore) => {
+    if (getCheckCount() === checkCountBefore) {
+        check('checks something', false, 'the test ended without a single check');
     }
 };
 

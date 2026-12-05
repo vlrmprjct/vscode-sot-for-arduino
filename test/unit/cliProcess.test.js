@@ -68,9 +68,59 @@ const stopEndsTheWholeTree = async () => {
     }
 };
 
-// On Linux and macOS arduino-cli ends its own tools when it is stopped
+// On Linux and macOS a hook "make && cp …" runs in /bin/sh, stopping only the shell would leave make running
+const processGroupOnLinux = () => {
+    const cliProcess = src('cli/cliProcess.js');
+    const spawnOptions = [];
+    const groupSignals = [];
+    const fakeStream = { setEncoding: () => { } };
+    const startedProcess = {
+        pid: 4321,
+        isKilled: false,
+        kill: () => {
+            startedProcess.isKilled = true;
+        },
+    };
+
+    stub(childProcess, 'spawn', (command, args, options) => {
+        spawnOptions.push(options);
+        return {
+            stdout: fakeStream,
+            stderr: fakeStream,
+        };
+    });
+    stub(process, 'kill', (pid) => {
+        groupSignals.push(pid);
+    });
+
+    cliProcess.spawnTextProcess('make', [], { shell: true }, 'linux');
+    cliProcess.spawnTextProcess('arduino-cli', [], {}, 'win32');
+
+    const [linuxOptions, windowsOptions] = spawnOptions;
+
+    check('Linux: own process group', linuxOptions.detached === true && linuxOptions.shell === true);
+    check('Windows: no own group, it would open a console window', windowsOptions.detached === false);
+
+    cliProcess.stopProcess(startedProcess, 'linux');
+
+    const isGroupStopped = groupSignals.join() === '-4321' && !startedProcess.isKilled;
+
+    check('Linux: stop ends the whole group', isGroupStopped, groupSignals);
+
+    stub(process, 'kill', () => {
+        throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' });
+    });
+    cliProcess.stopProcess(startedProcess, 'linux');
+
+    check('Linux: process without own group ends by itself', startedProcess.isKilled);
+};
+
 const WINDOWS_ONLY_TESTS = process.platform === 'win32'
     ? [['stop ends the whole process tree', stopEndsTheWholeTree]]
     : [];
 
-module.exports = [['split character stays whole', splitCharacterStaysWhole], ...WINDOWS_ONLY_TESTS];
+module.exports = [
+    ['split character stays whole', splitCharacterStaysWhole],
+    ['process group on Linux and macOS', processGroupOnLinux],
+    ...WINDOWS_ONLY_TESTS,
+];

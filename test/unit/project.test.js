@@ -5,6 +5,7 @@ const os = require('os');
 const path = require('path');
 const { state, stub, check, src, createContext, restartExtension } = require('../support/toolkit');
 const {
+    catchError,
     createProjectDir,
     openProject,
     readExtensionJson,
@@ -173,8 +174,39 @@ const existingProjectFileStays = async () => {
     check('set up never overwrites arduino.json', fs.readFileSync(configFile, 'utf8') === brokenConfig, state.said[1]);
 };
 
+// arduino.json is also written by hand, a wrong type has to name the field instead of "x is not a function"
+const wrongTypesInProjectFile = () => {
+    const { Project } = src('project/project.js');
+    const wrongConfigs = [
+        [{ buildPreferences: { 'build.extra_flags': '-DX' } }, 'buildPreferences'],
+        [{ buildPreferences: [['build.extra_flags']] }, 'buildPreferences'],
+        [{ configuration: ['cpu=atmega328old'] }, 'configuration'],
+        [{ port: 3 }, 'port'],
+    ];
+
+    for (const [wrongConfig, field] of wrongConfigs) {
+        const dir = createProjectDir(wrongConfig);
+        const error = catchError(() => new Project(dir));
+
+        check(`wrong type of "${field}": error names the field`, error?.message.includes(`"${field}"`), error?.message);
+    }
+
+    const listDir = createProjectDir({});
+
+    fs.writeFileSync(path.join(listDir, '.vscode', 'arduino.json'), '[]');
+
+    const listError = catchError(() => new Project(listDir));
+
+    check('a list instead of an object: clear error', Boolean(listError?.message.includes('{')), listError?.message);
+
+    const validDir = createProjectDir({ buildPreferences: [['build.extra_flags', '-DX']], configuration: 'cpu=a' });
+
+    check('valid file: no error', catchError(() => new Project(validDir)) === null);
+};
+
 module.exports = [
     ['project file', projectFile],
+    ['wrong types in the project file', wrongTypesInProjectFile],
     ['second sketch in a project folder', secondSketchInProjectFolder],
     ['sketch path in another case', sketchInOtherCase],
     ['existing project file stays', existingProjectFileStays],

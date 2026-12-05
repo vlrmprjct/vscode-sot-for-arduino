@@ -2,6 +2,7 @@
 
 const { state, stub, check } = require('../support/toolkit');
 const { createFakeProcess, createMonitorTest, holdTimers } = require('../support/monitorFakes');
+const { openProject } = require('../support/helpers');
 const { vscode } = require('../support/vscodeMock');
 
 
@@ -129,12 +130,46 @@ const restartWhileUploadStarts = async () => {
     await restart;
 
     check('restart while an upload starts: the monitor stays off', events.join() === 'start,end', events);
+
+    const runTimers = holdTimers();
+
     monitor.resumeMonitor(projectToReopen);
+    runTimers();
+
+    check(
+        'restart while an upload starts: the monitor is back after the upload',
+        events.join() === 'start,end,start',
+        events,
+    );
+    monitor.closeMonitor();
+};
+
+// The port can be chosen anew in the port selection of the upload, the monitor follows it
+const reopenWithPortChosenDuringUpload = async () => {
+    const { dir, monitor, project, spawnedArgs } = createMonitorTest();
+    const runTimers = holdTimers();
+
+    await monitor.toggleMonitor(project);
+
+    const projectToReopen = await monitor.suspendMonitor();
+
+    openProject(dir).update({ port: 'COM9' });
+    monitor.resumeMonitor(projectToReopen);
+    runTimers();
+
+    const reopenArgs = spawnedArgs.at(-1);
+
+    check(
+        'port changed during the upload: monitor reopens on the new port',
+        reopenArgs.includes('-p COM9'),
+        reopenArgs,
+    );
     monitor.closeMonitor();
 };
 
 module.exports = [
     ['restart while an upload starts', restartWhileUploadStarts],
+    ['monitor reopens on a port chosen during the upload', reopenWithPortChosenDuringUpload],
     ['upload waits for the monitor to end', uploadWaitsForMonitorEnd],
     ['monitor stopped before its terminal opens', stopBeforeTerminalOpens],
     ['monitor switched on before the reopen after an upload', manualStartBeforeReopen],

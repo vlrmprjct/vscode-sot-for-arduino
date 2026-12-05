@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src, restartExtension, createMemento, findSotFolder } = require('../support/toolkit');
+const { createSkippedTests } = require('../support/helpers');
 
 const SOT_FOLDER = findSotFolder();
 
@@ -158,7 +159,7 @@ const updateAll = async () => {
 
     stub(src('cli/cli.js'), 'runWithProgress', async (args) => {
         const installTarget = args[2];
-        const busyTexts = [...boardView.busyTextById.values()].join();
+        const busyTexts = [...boardView.busyTextByKey.values()].join();
 
         cliCalls.push(`${installTarget} [${busyTexts}]`);
 
@@ -186,14 +187,12 @@ const updateAll = async () => {
     await src('packages/packageActions.js').updateAllPackages(boardView);
 
     const eachWithSpinner = cliCalls.length === 2 && cliCalls.every((call) => call.includes('updating'));
-    const isFinished = state.contextKeys['arduinoSot.core.hasUpdates'] === false && boardView.busyTextById.size === 0;
+    const isFinished = state.contextKeys['arduinoSot.core.hasUpdates'] === false && boardView.busyTextByKey.size === 0;
 
     check('confirmation names the count', state.said[0] === 'Update 2 board packages?', state.said[0]);
     check('one after the other, each with a spinner', eachWithSpinner, cliCalls.join(' | '));
     check('afterwards hidden, no spinner left', isFinished);
 };
-
-const skipped = () => { };
 
 module.exports = isCliAvailable()
     ? [
@@ -202,6 +201,4 @@ module.exports = isCliAvailable()
         ['cache', cache],
         ['update all', updateAll],
     ]
-    : [
-        ['skipped: no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)', skipped],
-    ];
+    : createSkippedTests('no SoT folder given in ARDUINO_SOT');

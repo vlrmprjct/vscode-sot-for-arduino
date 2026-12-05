@@ -10,13 +10,14 @@ Open this folder in VS Code and press **Ctrl+F5** to start an Extension Developm
 ## Tests
 
 Plain Node, no framework, not part of the package. The tests load the real modules, `test/support/vscodeMock.js`
-stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`). A test that
-throws fails alone, the others still run.
+stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`),
+`test/support/writeGuard.js` stops writes outside the allowed folders. A test that throws fails alone, the others
+still run.
 
 ```
 node test/run.js              unit + cli
 node test/run.js unit         without arduino-cli (~4 s)
-node test/run.js cli          with the arduino-cli of the SoT folder, read-only
+node test/run.js cli          with the arduino-cli of the SoT folder in ARDUINO_SOT
 node test/run.js projects     compiles the projects in test/projects (~1 min)
 node test/run.js firststart   first start in an empty temp folder, downloads catalogs (~40 s)
 node test/run.js all          everything
@@ -24,8 +25,15 @@ node test/run.js all          everything
 
 Suites can be combined: `node test/run.js unit cli`.
 
-The SoT folder comes from the VS Code setting `arduinoSot.root` or the environment variable `ARDUINO_SOT`.
-Without it, `cli`, `projects` and `firststart` are skipped.
+The integration suites need a SoT folder in the environment variable `ARDUINO_SOT`, set up like
+`.github/workflows/integration.yml` does it. Take a folder only for the tests, not the one you work with: the tests
+write into it. Without it, `cli`, `projects` and `firststart` are skipped, in CI (environment variable `CI`) they
+fail instead.
+
+Tests do not depend on the computer they run on. Every test gets an empty home folder (no Arduino IDE, no VS Code
+settings of the computer) and may write only into the temp folder, `test/projects` and `ARDUINO_SOT`. Unit tests
+must not use the network. A test that breaks one of these rules fails, so does one that ends without a single
+check or whose tree view VS Code could not show.
 
 `test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
 serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.
@@ -78,7 +86,7 @@ main ─────────────────────────
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests, VSIX build; for `main` also: only `release/*`, version not released yet (no tag `v<version>`) |
+| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests on Windows and Linux; for `main` also: only `release/*`, version not released yet (no tag `v<version>`), VSIX build |
 | `integration.yml` | pull requests to `main`, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | builds the VSIX, tag and GitHub release |
 | `publish.yml` | after a successful `release.yml`, by hand with a tag | after approval in the environment `marketplace`: uploads the VSIX of the GitHub release to the Marketplace (trusted publishing, no token) |
@@ -133,6 +141,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/common/quickPick.js` | quick picks: cancel with Esc, list that updates while loading |
 | `src/common/yamlText.js` | parse single values and lists of `arduino-cli.yaml` |
 | `src/common/versions.js` | version comparison |
+| `src/common/folders.js` | compare folders, without case on Windows |
 | `src/cli/cli.js` | run arduino-cli: paths, environment, JSON with time limit, progress, shell commands |
 | `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
 | `src/cli/cliLog.js` | every arduino-cli call with its duration in the log channel, shown with log level Debug |

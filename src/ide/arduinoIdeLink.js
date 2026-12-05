@@ -36,6 +36,7 @@ const linkArduinoIde = async () => {
     await offerImportFirst(ide2);
 
     saveFirstBackup(settingsFile, backupFile);
+    await addIdeBoardUrlsToSot(settingsFile);
 
     for (const setting of loadIdeSettings()) {
         await setIdeSetting(settingsFile, setting);
@@ -76,9 +77,31 @@ const saveFirstBackup = (settingsFile, backupFile) => {
     }
 };
 
+// Both use the same board packages afterwards, so both need the sources of all of them
+const addIdeBoardUrlsToSot = async (settingsFile) => {
+    const sotUrls = loadBoardUrls(cli.getDirs().config);
+    const ideUrls = loadBoardUrls(settingsFile);
+    const missingUrls = ideUrls.filter((url) => !sotUrls.includes(url));
+
+    if (missingUrls.length === 0) {
+        return;
+    }
+
+    await cli.runCommand([
+        'config',
+        'add',
+        'board_manager.additional_urls',
+        ...missingUrls,
+    ]);
+};
+
+const loadBoardUrls = (configFile) => {
+    return parseYamlList(fs.readFileSync(configFile, 'utf8'), 'additional_urls');
+};
+
 const loadIdeSettings = () => {
     const dirs = cli.getDirs();
-    const boardUrls = parseYamlList(fs.readFileSync(dirs.config, 'utf8'), 'additional_urls');
+    const boardUrls = loadBoardUrls(dirs.config);
 
     const settings = [
         ['directories.data', dirs.data],

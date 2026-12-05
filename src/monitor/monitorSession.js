@@ -50,6 +50,7 @@ class MonitorSession {
 
     dispose() {
         this.terminal.dispose();
+        this.terminalOutput.dispose();
     }
 
     // Windows frees the port only when the process is gone, which is a moment after taskkill returns

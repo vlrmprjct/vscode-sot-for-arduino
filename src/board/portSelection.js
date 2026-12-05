@@ -7,22 +7,27 @@ const { showLiveQuickPick } = require('../common/quickPick');
 const { l10n } = vscode;
 
 
-// After a crash the watcher starts again here, not in a loop
-const selectPort = async (project) => {
+// After a crash the watcher starts again here, not in a loop.
+// A USB programmer (USBasp) needs no serial port, "Without port" is offered for it and not saved.
+const selectPort = async (project, { allowNoPort = false } = {}) => {
     portWatcher.setProjectActive(true);
 
     const choice = await showLiveQuickPick({
         title: l10n.t('{0}: Port', project.name),
-        items: createPortItems(portWatcher.getLastDetectedPorts(), project),
+        items: createPortItems(portWatcher.getLastDetectedPorts(), project, allowNoPort),
         loadItems: async () => {
             const ports = await portWatcher.detectPorts();
 
-            return createPortItems(ports, project);
+            return createPortItems(ports, project, allowNoPort);
         },
         loadingText: l10n.t('Searching for ports…'),
         emptyText: l10n.t('No port found. Is the board connected?'),
         isCurrent: (item) => item.label === project.config.port,
     });
+
+    if (choice.isWithoutPort) {
+        return '';
+    }
 
     const { label: port } = choice;
 
@@ -31,8 +36,22 @@ const selectPort = async (project) => {
     return port;
 };
 
-const createPortItems = (ports, project) => {
-    return ports.map((detectedPort) => createPortItem(detectedPort, project));
+const createPortItems = (ports, project, allowNoPort) => {
+    const portItems = ports.map((detectedPort) => createPortItem(detectedPort, project));
+
+    if (allowNoPort) {
+        portItems.push(createWithoutPortItem());
+    }
+
+    return portItems;
+};
+
+const createWithoutPortItem = () => {
+    return {
+        label: l10n.t('Without port'),
+        description: l10n.t('USB programmer, e.g. USBasp'),
+        isWithoutPort: true,
+    };
 };
 
 const createPortItem = (detectedPort, project) => {

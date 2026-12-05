@@ -148,10 +148,15 @@ const importOnlyLibraries = async () => {
 const userPicksTheIde = async () => {
     const homeDir = createTempDir('sot-ide-two-');
     const sotDir = path.join(homeDir, 'ArduinoSoT');
-    const ide1DataDir = path.join(homeDir, 'AppData', 'Local', 'Arduino15');
     const ide2DataDir = path.join(homeDir, 'ide2data');
     const ide2Settings = ['directories:', `    data: ${ide2DataDir}`];
     const boardFile = path.join('packages', 'arduino', 'hardware', 'avr', 'platform.txt');
+
+    stub(os, 'homedir', () => homeDir);
+    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
+
+    // Where IDE 1.8 keeps its data differs between the systems (Arduino15, ~/.arduino15, ~/Library/Arduino15)
+    const [{ dataDir: ide1DataDir }] = src('ide/arduinoIde.js').getIdeLocations().ide1Installations;
 
     writeFile(path.join(ide1DataDir, 'preferences.txt'));
     writeFile(path.join(ide1DataDir, boardFile), 'from IDE 1.8');
@@ -160,8 +165,6 @@ const userPicksTheIde = async () => {
 
     state.root = sotDir;
     state.answers.push('Arduino IDE 1.8');
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
 
     await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
 
@@ -207,8 +210,29 @@ const createSwitchTest = ([importAnswer, expectedResult]) => {
     return [`switch the IDE, answer ${importAnswer}`, switchTest];
 };
 
+// The sketchbook of the IDE chosen as SoT folder: its libraries are already there, a copy onto itself fails
+const sotFolderIsTheSketchbook = async () => {
+    const sotDir = createIde2Home('sot-ide-home-');
+    const sketchbookDir = path.join(path.dirname(sotDir), 'Arduino');
+    const arduinoImport = src('ide/arduinoImport.js');
+
+    state.root = sketchbookDir;
+
+    const ide2 = src('ide/arduinoIde.js').loadArduinoIdes().find((ide) => ide.settingsFile);
+    const importKinds = arduinoImport.findImportsOfIde(ide2).map((importKind) => importKind.viewKey);
+
+    check('libraries in the SoT folder already: not offered for import', importKinds.join() === 'core', importKinds);
+
+    await runAsCommand(() => arduinoImport.importEverythingFromIde(ide2));
+
+    const hasBoardPackages = fs.existsSync(path.join(sketchbookDir, 'boards', PLATFORM_FILE));
+
+    check('board packages still imported, no error', hasBoardPackages && state.said.length === 0, state.said);
+};
+
 module.exports = [
     ...SWITCH_CASES.map(createSwitchTest),
+    ['SoT folder is the sketchbook of the IDE', sotFolderIsTheSketchbook],
     ['import only libraries', importOnlyLibraries],
     ['import from the IDE the user picks', userPicksTheIde],
     ['copy without overwriting', copyFolders],

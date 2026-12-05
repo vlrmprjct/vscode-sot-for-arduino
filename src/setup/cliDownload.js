@@ -14,6 +14,13 @@ const ARCHIVE_PLATFORM_NAMES = {
     darwin: 'macOS',
     linux: 'Linux',
 };
+// "arm" is taken as ARMv7 (Raspberry Pi 2 and newer), the ARMv6 build is not told apart
+const ARCHIVE_ARCHITECTURE_NAMES = {
+    x64: '64bit',
+    arm64: 'ARM64',
+    arm: 'ARMv7',
+    ia32: '32bit',
+};
 
 
 const loadLatestCliVersion = async () => {
@@ -57,12 +64,17 @@ const parseChecksums = (checksumText) => {
     return new Map(pairs);
 };
 
+// Windows on ARM runs the 64-bit build, older arduino-cli versions have no Windows ARM64 build
 const getArchiveName = (version, platform = process.platform, processorArchitecture = process.arch) => {
     const isWindows = platform === 'win32';
     const platformName = ARCHIVE_PLATFORM_NAMES[platform] ?? ARCHIVE_PLATFORM_NAMES.linux;
-    const isArm = processorArchitecture === 'arm64' && !isWindows;
-    const architecture = isArm ? 'ARM64' : '64bit';
+    const isWindowsOnArm = isWindows && processorArchitecture === 'arm64';
+    const architecture = isWindowsOnArm ? '64bit' : ARCHIVE_ARCHITECTURE_NAMES[processorArchitecture];
     const extension = isWindows ? 'zip' : 'tar.gz';
+
+    if (!architecture) {
+        throw new Error(l10n.t('arduino-cli is not available for {0} {1}.', platformName, processorArchitecture));
+    }
 
     return `arduino-cli_${version}_${platformName}_${architecture}.${extension}`;
 };

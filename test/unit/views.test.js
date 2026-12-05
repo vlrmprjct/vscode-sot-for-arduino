@@ -1,7 +1,9 @@
 'use strict';
 
-const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { createProjectDir, openProject, removeDir } = require('../support/helpers');
+const fs = require('fs');
+const path = require('path');
+const { state, stub, check, src, createContext, fileChanged } = require('../support/toolkit');
+const { createProjectDir, openProject, removeDir, writeJsonFile } = require('../support/helpers');
 
 const PROCESSOR_OPTION = {
     option: 'cpu',
@@ -85,4 +87,35 @@ const projectReadOncePerChange = async () => {
     check('one change: project read once for all views', projectLoads.count === 1, projectLoads.count);
 };
 
-module.exports = [['project view', projectView], ['project read once per change', projectReadOncePerChange]];
+// arduino.json changed outside (by hand, by git): status bar and project view follow it
+const projectFileChangedOutside = () => {
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM7' });
+    const configFile = path.join(dir, '.vscode', 'arduino.json');
+    const projectChanges = src('views/projectChanges.js');
+    const shownProjects = [];
+    const watcherStates = [];
+
+    openProject(dir);
+    stub(src('board/portWatcher.js'), 'setProjectActive', (isProjectActive) => watcherStates.push(isProjectActive));
+    projectChanges.watchForChanges(createContext());
+    projectChanges.onDidChange((project) => shownProjects.push(project));
+
+    writeJsonFile(configFile, { sketch: 'code/code.ino', board: 'arduino:avr:uno', port: 'COM9' });
+    fileChanged('change', configFile);
+
+    const shownPort = shownProjects.at(-1)?.config.port;
+
+    check('changed by hand: the new port is shown', shownPort === 'COM9', shownPort);
+
+    fs.rmSync(configFile);
+    fileChanged('delete', configFile);
+
+    check('deleted: no project shown', shownProjects.at(-1) === null, shownProjects.at(-1));
+    check('deleted: port watcher stopped', watcherStates.at(-1) === false, watcherStates);
+};
+
+module.exports = [
+    ['project view', projectView],
+    ['project read once per change', projectReadOncePerChange],
+    ['project file changed outside', projectFileChangedOutside],
+];

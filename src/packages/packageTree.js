@@ -69,7 +69,7 @@ const createPackageItems = (view, groupKey) => {
 
     return packages.map((pkg) => {
         const itemState = {
-            busyText: view.busyTextById.get(pkg.id),
+            busyText: view.getBusyText(pkg),
             isUpdated: view.isUpdated(pkg),
         };
 

@@ -84,7 +84,7 @@ All commands are in the Command Palette under **Arduino:**.
 
 | Setting | Default | Description |
 |---|---|---|
-| `arduinoSot.root` | | The SoT folder. |
+| `arduinoSot.root` | | The SoT folder. `~` and relative paths start in the home folder. |
 | `arduinoSot.buildOutput` | `normal` | `detailed` adds build steps and libraries, `verbose` shows everything. |
 | `arduinoSot.newSketchFolder` | | Empty: `Name/Name.ino`. `code`: `Name/code/code.ino`. |
 | `arduinoSot.defaultBaudrate` | `115200` | Serial monitor, until one is chosen per project. |

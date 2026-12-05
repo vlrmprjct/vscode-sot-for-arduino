@@ -5,6 +5,7 @@ const path = require('path');
 const util = require('util');
 const childProcess = require('child_process');
 const { state, check, src, restartExtension, findSotFolder } = require('../support/toolkit');
+const { createSkippedTests } = require('../support/helpers');
 
 const SOT_FOLDER = findSotFolder();
 const POLL_MILLISECONDS = 200;
@@ -99,12 +100,15 @@ const realWatcherStartsAndEnds = async () => {
     check('project closed: no discovery left', remainingDiscoveries.length === 0, formatNames(remainingDiscoveries));
 };
 
-const skipped = () => { };
+// The process names (.exe) and the end of the whole tree (taskkill) are those of Windows
+const getWatcherTests = () => {
+    if (process.platform !== 'win32') {
+        return [['skipped: needs Windows', () => check('runs only on Windows', true)]];
+    }
 
-module.exports = isCliAvailable() && process.platform === 'win32'
-    ? [
-        ['real watcher starts and ends with the project', realWatcherStartsAndEnds],
-    ]
-    : [
-        ['skipped: needs Windows and a SoT folder (VS Code setting arduinoSot.root or ARDUINO_SOT)', skipped],
-    ];
+    return isCliAvailable()
+        ? [['real watcher starts and ends with the project', realWatcherStartsAndEnds]]
+        : createSkippedTests('no SoT folder given in ARDUINO_SOT');
+};
+
+module.exports = getWatcherTests();

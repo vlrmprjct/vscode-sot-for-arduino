@@ -1,13 +1,26 @@
 'use strict';
 
+const vscode = require('vscode');
 const path = require('path');
 const { readJsonFile, writeJsonFile } = require('../common/jsonFile');
+
+const { l10n } = vscode;
 
 // Same file and format as the previous Arduino extension, so existing projects keep working
 const CONFIG_DIR = '.vscode';
 const CONFIG_NAME = 'arduino.json';
 const CONFIG_FILE = path.join(CONFIG_DIR, CONFIG_NAME);
 const CONFIG_GLOB = `**/${CONFIG_DIR}/${CONFIG_NAME}`;
+const TEXT_FIELDS = [
+    'sketch',
+    'board',
+    'configuration',
+    'port',
+    'programmer',
+    'output',
+    'prebuild',
+    'postbuild',
+];
 
 
 // Windows also reads "/", Linux and macOS read only "/", so a project folder works on every system
@@ -19,12 +32,38 @@ const isSet = (value) => {
     return value !== undefined && value !== '';
 };
 
+// The file is also written by hand, a wrong type would otherwise end in a TypeError far away from the file
+const readConfigFile = (file) => {
+    const config = readJsonFile(file);
+    const isObject = typeof config === 'object' && config !== null && !Array.isArray(config);
+
+    if (!isObject) {
+        throw new Error(l10n.t('The file has to contain one object {…}.'));
+    }
+
+    const wrongTextField = TEXT_FIELDS.find((field) => isSet(config[field]) && typeof config[field] !== 'string');
+
+    if (wrongTextField) {
+        throw new Error(l10n.t('"{0}" has to be a text.', wrongTextField));
+    }
+
+    const { buildPreferences = [] } = config;
+    const isPair = (entry) => Array.isArray(entry) && entry.length === 2;
+    const isPairList = Array.isArray(buildPreferences) && buildPreferences.every(isPair);
+
+    if (!isPairList) {
+        throw new Error(l10n.t('"buildPreferences" has to be a list of [name, value] pairs.'));
+    }
+
+    return config;
+};
+
 
 class Project {
     constructor(dir) {
         this.dir = dir;
         this.file = path.join(dir, CONFIG_FILE);
-        this.config = readJsonFile(this.file);
+        this.config = readConfigFile(this.file);
     }
 
     get name() {

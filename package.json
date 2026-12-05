@@ -391,13 +391,23 @@
             },
             {
                 "view": "arduinoSot.boards",
-                "when": "config.arduinoSot.root",
+                "when": "config.arduinoSot.root && !arduinoSot.core.isNotLoaded",
                 "contents": "%welcome.boards.loading%"
             },
             {
+                "view": "arduinoSot.boards",
+                "when": "config.arduinoSot.root && arduinoSot.core.isNotLoaded",
+                "contents": "%welcome.boards.notLoaded%"
+            },
+            {
                 "view": "arduinoSot.libraries",
-                "when": "config.arduinoSot.root",
+                "when": "config.arduinoSot.root && !arduinoSot.lib.isNotLoaded",
                 "contents": "%welcome.libraries.loading%"
+            },
+            {
+                "view": "arduinoSot.libraries",
+                "when": "config.arduinoSot.root && arduinoSot.lib.isNotLoaded",
+                "contents": "%welcome.libraries.notLoaded%"
             }
         ],
         "colors": [
@@ -651,6 +661,30 @@
                 {
                     "command": "arduinoSot.linkArduinoIde",
                     "when": "arduinoSot.canLinkArduinoIde"
+                },
+                {
+                    "command": "arduinoSot.core.search",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.core.refresh",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.core.updateAll",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.lib.search",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.lib.refresh",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.lib.updateAll",
+                    "when": "config.arduinoSot.root"
                 }
             ]
         }

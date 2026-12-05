@@ -26,6 +26,7 @@ const FALLBACK_READY_MILLISECONDS = 90000;
 // The port comes first, catalogs and update hints may follow later.
 // Measured: the watcher alone reports after 5 to 10 s, longer only together with other queries.
 const QUERY_DELAY_LIMIT_MILLISECONDS = 15000;
+const STOP_WAIT_LIMIT_MILLISECONDS = 5000;
 
 const portsChanged = new vscode.EventEmitter();
 const detectedPorts = new Map();
@@ -74,6 +75,8 @@ const start = () => {
 
     watcherProcess = startedProcess;
     startedProcess.stdout.on('data', output.readText);
+    // Unread error output would fill the pipe until arduino-cli blocks and reports no more ports
+    startedProcess.stderr.on('data', (text) => log.warn(`arduino-cli board list --watch: ${text.trim()}`));
     startedProcess.on('error', whileCurrent(forgetPorts));
     startedProcess.on('close', whileCurrent(forgetPorts));
 
@@ -110,10 +113,10 @@ const stop = () => {
     cli.stopProcess(stoppedProcess);
 };
 
-// Installations replace the discovery tools, Windows refuses that while they run
+// Installations replace the discovery tools and arduino-cli itself, Windows refuses that while they run
 const runPaused = async (task) => {
     isPaused = true;
-    updateWatcher();
+    await stopAndWaitForEnd();
 
     try {
         return await task();
@@ -121,6 +124,25 @@ const runPaused = async (task) => {
         isPaused = false;
         updateWatcher();
     }
+};
+
+// A watcher that does not end within the limit must not block the installation for ever
+const stopAndWaitForEnd = async () => {
+    const stoppedProcess = watcherProcess;
+
+    if (!stoppedProcess) {
+        return;
+    }
+
+    const processEnded = new Promise((resolve) => {
+        stoppedProcess.once('close', resolve);
+    });
+
+    stop();
+    await Promise.race([
+        processEnded,
+        waitMilliseconds(STOP_WAIT_LIMIT_MILLISECONDS),
+    ]);
 };
 
 const forgetPorts = () => {

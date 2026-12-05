@@ -24,8 +24,8 @@ class PackageView {
         this.groups = null;
         this.searchResults = null;
         this.searchQuery = '';
-        this.busyTextById = new Map();
-        this.updatedVersionById = new Map();
+        this.busyTextByKey = new Map();
+        this.updatedVersionByKey = new Map();
         this.runningLoad = null;
         this.runningLoadRoot = '';
 
@@ -40,7 +40,9 @@ class PackageView {
 
     dispose() {
         clearInterval(this.updateCheckTimer);
+        this.visibilitySubscription.dispose();
         this.treeView.dispose();
+        this.treeChanged.dispose();
     }
 
     get cacheKey() {
@@ -55,9 +57,12 @@ class PackageView {
     resetView({ isCatalogFresh = false } = {}) {
         this.groups = null;
         this.searchResults = null;
-        this.updatedVersionById.clear();
+        this.updatedVersionByKey.clear();
         this.globalStorage.update(this.catalogDateKey, isCatalogFresh ? Date.now() : 0);
-        this.treeView.badge = undefined;
+        this.showListState({
+            updateCount: 0,
+            hasBasicPackage: false,
+        });
         this.treeChanged.fire();
 
         if (this.treeView.visible) {
@@ -67,7 +72,7 @@ class PackageView {
 
     refreshCatalog() {
         this.globalStorage.update(this.catalogDateKey, 0);
-        this.updatedVersionById.clear();
+        this.updatedVersionByKey.clear();
 
         return this.loadPackages();
     }
@@ -81,12 +86,19 @@ class PackageView {
 
         if (!this.runningLoad) {
             this.runningLoadRoot = cli.getRoot();
+            this.showNotLoaded(false);
             this.runningLoad = this.runLoad().finally(() => {
                 this.runningLoad = null;
+                this.showNotLoaded(!this.groups);
             });
         }
 
         return this.runningLoad;
+    }
+
+    // Without a list VS Code shows the welcome text (package.json, viewsWelcome): "Loading …" or "not loaded"
+    showNotLoaded(isNotLoaded) {
+        vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.isNotLoaded`, isNotLoaded);
     }
 
     async loadInstalledPackages() {
@@ -124,10 +136,16 @@ class PackageView {
             await this.loadPackages();
         }
 
-        await this.showProgress(async () => {
-            const searchHits = await this.source.searchPackages(this.searchQuery);
+        const { searchQuery } = this;
+        const root = cli.getRoot();
 
-            this.searchResults = searchHits.sort(packageItems.compareByRelevance(this.searchQuery));
+        await this.showProgress(async () => {
+            const searchHits = await this.source.searchPackages(searchQuery);
+            const isCurrentSearch = searchQuery === this.searchQuery && root === cli.getRoot();
+
+            if (isCurrentSearch) {
+                this.searchResults = searchHits.sort(packageItems.compareByRelevance(searchQuery));
+            }
         });
 
         this.treeChanged.fire();
@@ -151,11 +169,11 @@ class PackageView {
 
     // Updated packages stay in "Updates" until the view is refreshed, so the success stays visible
     rememberUpdate(pkg) {
-        this.updatedVersionById.set(pkg.id, pkg.update);
+        this.updatedVersionByKey.set(packageItems.getPackageKey(pkg), pkg.update);
     }
 
     isUpdated(pkg) {
-        return this.updatedVersionById.get(pkg.id) === pkg.version;
+        return this.updatedVersionByKey.get(packageItems.getPackageKey(pkg)) === pkg.version;
     }
 
     isInUpdates(pkg) {
@@ -167,13 +185,17 @@ class PackageView {
     }
 
     setBusy(pkg, busyText) {
-        this.busyTextById.set(pkg.id, busyText);
+        this.busyTextByKey.set(packageItems.getPackageKey(pkg), busyText);
         this.treeChanged.fire();
     }
 
     clearBusy(pkg) {
-        this.busyTextById.delete(pkg.id);
+        this.busyTextByKey.delete(packageItems.getPackageKey(pkg));
         this.treeChanged.fire();
+    }
+
+    getBusyText(pkg) {
+        return this.busyTextByKey.get(packageItems.getPackageKey(pkg));
     }
 
     showProgress(task) {
@@ -207,7 +229,7 @@ class PackageView {
             }
         };
 
-        this.treeView.onDidChangeVisibility(loadIfShownEmpty);
+        this.visibilitySubscription = this.treeView.onDidChangeVisibility(loadIfShownEmpty);
         loadIfShownEmpty();
     }
 
@@ -305,11 +327,18 @@ class PackageView {
 
         this.groups = groups;
 
-        const updateCount = this.getUpdatablePackages().length;
-        const hasUpdates = updateCount > 0;
         const basicPackageId = sotSetup.BASIC_PACKAGE_IDS[this.source.key];
-        const hasBasicPackage = Boolean(this.findInstalledPackage(basicPackageId));
 
+        this.showListState({
+            updateCount: this.getUpdatablePackages().length,
+            hasBasicPackage: Boolean(this.findInstalledPackage(basicPackageId)),
+        });
+        this.treeChanged.fire();
+    }
+
+    // Badge and context keys (package.json, menus) of the shown list
+    showListState({ updateCount, hasBasicPackage }) {
+        const hasUpdates = updateCount > 0;
         const updateBadge = {
             value: updateCount,
             tooltip: packageItems.formatUpdateCount(updateCount),
@@ -318,7 +347,6 @@ class PackageView {
         this.treeView.badge = hasUpdates ? updateBadge : undefined;
         vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasUpdates`, hasUpdates);
         vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasBasicPackage`, hasBasicPackage);
-        this.treeChanged.fire();
     }
 }
 
