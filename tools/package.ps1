@@ -52,14 +52,14 @@ $manifest = @"
   <Assets>
     <Asset Type="Microsoft.VisualStudio.Code.Manifest" Path="extension/package.json" Addressable="true"/>
     <Asset Type="Microsoft.VisualStudio.Services.Content.Details" Path="extension/readme.md" Addressable="true"/>
-    <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/license.txt" Addressable="true"/>
+    <Asset Type="Microsoft.VisualStudio.Services.Content.License" Path="extension/license" Addressable="true"/>
     <Asset Type="Microsoft.VisualStudio.Services.Icons.Default" Path="extension/$($pkg.icon)" Addressable="true"/>
   </Assets>
 </PackageManifest>
 "@
 
 $relative = { param($f) $f.FullName.Substring($root.Length + 1).Replace('\', '/') }
-$files = @('package.json', 'readme.md', 'license.txt', $pkg.icon) +
+$files = @('package.json', 'readme.md', 'license', $pkg.icon) +
     (Get-ChildItem $root -Filter 'package.nls*.json' | ForEach-Object { $_.Name }) +
     (Get-ChildItem (Join-Path $root 'src') -Recurse -File | ForEach-Object { & $relative $_ }) +
     (Get-ChildItem (Join-Path $root 'l10n') -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { & $relative $_ })
