@@ -74,6 +74,8 @@ const start = () => {
 
     watcherProcess = startedProcess;
     startedProcess.stdout.on('data', output.readText);
+    // Unread error output would fill the pipe until arduino-cli blocks and reports no more ports
+    startedProcess.stderr.on('data', (text) => log.warn(`arduino-cli board list --watch: ${text.trim()}`));
     startedProcess.on('error', whileCurrent(forgetPorts));
     startedProcess.on('close', whileCurrent(forgetPorts));
 

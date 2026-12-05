@@ -54,7 +54,10 @@ const createWatcherTest = () => {
     });
     stub(cli, 'stopProcess', (stoppedProcess) => stoppedProcesses.push(stoppedProcess));
     stub(cli, 'spawnCli', () => {
-        const fakeProcess = Object.assign(new EventEmitter(), { stdout: new EventEmitter() });
+        const fakeProcess = Object.assign(new EventEmitter(), {
+            stdout: new EventEmitter(),
+            stderr: new EventEmitter(),
+        });
 
         spawnedProcesses.push(fakeProcess);
         return fakeProcess;
@@ -249,8 +252,20 @@ const portSelectionUsesWatchedPorts = async () => {
     check('port selection: no extra board list', cliQueries.length === 0, cliQueries);
 };
 
+// Unread error output fills the pipe until arduino-cli blocks and reports no more ports
+const errorOutputIsRead = () => {
+    const { spawnedProcesses } = createWatcherTest();
+
+    spawnedProcesses[0].stderr.emit('data', 'serial-discovery: port busy\n');
+
+    const warning = state.logWarnings.at(-1) ?? '';
+
+    check('error output of the watcher in the log', warning.includes('serial-discovery: port busy'), warning);
+};
+
 module.exports = [
     ['watcher reports plugged ports', reportsPluggedPorts],
+    ['watcher reads its error output', errorOutputIsRead],
     ['ended watcher reports nothing', endedWatcherReportsNothing],
     ['watcher pauses during installations', pausesDuringInstallation],
     ['watcher runs only with an active project', runsOnlyWithProject],
