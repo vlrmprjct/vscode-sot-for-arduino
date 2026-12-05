@@ -43,6 +43,13 @@
         "iot"
     ],
     "scripts": {
+        "test": "node test/run.js",
+        "test:unit": "node test/run.js unit",
+        "test:cli": "node test/run.js cli",
+        "test:projects": "node test/run.js projects",
+        "test:firststart": "node test/run.js firststart",
+        "test:all": "node test/run.js all",
+        "l10n": "node test/checks/l10n.js",
         "package": "npx --yes @vscode/vsce@4.1.1 package --githubBranch main --no-dependencies"
     },
     "main": "./src/extension.js",

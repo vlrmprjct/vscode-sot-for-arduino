@@ -57,4 +57,4 @@ jobs:
           & $cli lib install Bounce2 --config-file $config
 
       - name: Integration tests (arduino-cli, compile the test projects, first start)
-        run: node test/run.js cli projects firststart
+        run: npm test -- cli projects firststart
