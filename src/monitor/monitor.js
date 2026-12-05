@@ -4,6 +4,7 @@ const vscode = require('vscode');
 const portSelection = require('../board/portSelection');
 const { showQuickPickOrCancel } = require('../common/quickPick');
 const { getSetting } = require('../common/settings');
+const { Project } = require('../project/project');
 const { MonitorSession } = require('./monitorSession');
 
 const { l10n } = vscode;
@@ -112,7 +113,7 @@ const restartMonitor = async () => {
     const canReopen = Boolean(project) && !isPortNeededElsewhere;
 
     if (canReopen) {
-        openMonitor(project);
+        reopenMonitor(project);
     }
 };
 
@@ -147,7 +148,7 @@ const resumeMonitor = (projectToReopen) => {
         const isStillWanted = !isPortNeededElsewhere && !isClosedMeanwhile && !isRunning();
 
         if (isStillWanted) {
-            openMonitor(projectToReopen);
+            reopenMonitor(projectToReopen);
         }
     }, REOPEN_DELAY_AFTER_UPLOAD_MILLISECONDS).unref();
 };
@@ -196,6 +197,11 @@ const openMonitor = (project) => {
     currentSession = session;
     previousSession?.dispose();
     monitorChanged.fire();
+};
+
+// The stopped session kept the project of its start, a port chosen since then is only in the project file
+const reopenMonitor = (project) => {
+    openMonitor(new Project(project.dir));
 };
 
 const getMonitorArgs = (project) => {
