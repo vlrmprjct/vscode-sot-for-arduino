@@ -2,7 +2,7 @@
 
 const childProcess = require('child_process');
 const { state, stub, check, src, createContext, restartExtension } = require('../support/toolkit');
-const { runAsCommand } = require('../support/helpers');
+const { createTempDir, runAsCommand } = require('../support/helpers');
 
 const VERSION_CASES = [
     ['2.71.0', '2.71', false],
@@ -22,6 +22,16 @@ const VERSION_CASES = [
     ['7.4.3', '?', false],
     ['', '1.0', false],
 ];
+
+
+// Registering loads the shown views at once. With a SoT folder set the real setup would create the folder
+// and download arduino-cli (it did on the CI runner), so the setup is stubbed before.
+const registerViewsWithoutSetup = () => {
+    state.root = createTempDir('sot-root-');
+    stub(src('setup/sotSetup.js'), 'trySetup', async () => true);
+
+    return src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+};
 
 
 const folderChangeWhileLoading = async () => {
@@ -192,10 +202,7 @@ const ESP32_SEARCH_RESULT = {
 };
 
 const searchPackages = async () => {
-    state.root = 'C:\\sot';
-
-    const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
-    const { core: boardView } = views;
+    const { core: boardView } = registerViewsWithoutSetup();
 
     stub(boardView.source, 'loadInstalledGroups', async () => {
         const installedEsp32 = { id: 'esp32:esp32', label: 'esp32', version: '2.0.17' };
@@ -224,9 +231,7 @@ const searchPackages = async () => {
 
 // "servo" answers only when released, every other search at once
 const searchOvertaken = async () => {
-    state.root = 'C:\\sot';
-
-    const { lib: libraryView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const { lib: libraryView } = registerViewsWithoutSetup();
     const slowSearch = {
         onStart: () => { },
         release: () => { },
@@ -290,9 +295,7 @@ const searchOvertaken = async () => {
 
 // "Update All" can come from the command palette before the view was ever shown
 const updateAllBeforeTheListLoaded = async () => {
-    state.root = 'C:\\sot';
-
-    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const { core: boardView } = registerViewsWithoutSetup();
     const esp32 = { id: 'esp32:esp32', label: 'esp32', version: '3.3.12', update: '4.0.0' };
     const installedGroup = { key: 'installed', label: 'Installed', items: [esp32] };
 
@@ -311,9 +314,7 @@ const updateAllBeforeTheListLoaded = async () => {
 
 // Without a list VS Code shows the welcome text, "Loading …" must not stay after a failed load
 const failedLoadIsShown = async () => {
-    state.root = 'C:\\sot';
-
-    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const { core: boardView } = registerViewsWithoutSetup();
     const contextKey = 'arduinoSot.core.isNotLoaded';
     const answers = [
         () => Promise.reject(new Error('arduino-cli is busy')),
@@ -335,9 +336,7 @@ const failedLoadIsShown = async () => {
 
 // The menus follow the context keys: after a folder change they must not show the state of the old folder
 const contextKeysOnFolderChange = async () => {
-    state.root = 'C:\\first-sot';
-
-    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const { core: boardView } = registerViewsWithoutSetup();
     const avrWithUpdate = { id: 'arduino:avr', label: 'Arduino AVR Boards', version: '1.8.6', update: '1.8.7' };
     const installedGroup = { key: 'installed', label: 'Installed', items: [avrWithUpdate] };
 

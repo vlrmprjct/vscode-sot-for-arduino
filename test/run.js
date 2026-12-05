@@ -70,19 +70,20 @@ const runSuite = async (suiteName) => {
     const startTime = Date.now();
 
     for (const testFile of getSuiteFiles()) {
-        await runTestFile(testFile);
+        await runTestFile(testFile, suiteName);
     }
 
     console.log(`  … ${Date.now() - startTime} ms`);
 };
 
-const runTestFile = async (testFile) => {
+const runTestFile = async (testFile, suiteName) => {
     for (const [title, test] of require(testFile)) {
         console.log(`  ${title}`);
 
         resetState();
         restartExtension();
         ignorePortWatcher();
+        blockNetworkInUnitTests(suiteName);
 
         const checkCountBefore = getCheckCount();
 
@@ -97,6 +98,18 @@ const runTestFile = async (testFile) => {
             removeTempDirsOfTest();
         }
     }
+};
+
+// A unit test that reaches the real setup would download arduino-cli: on the CI runner it did, unnoticed locally.
+// A test that downloads on purpose stubs fetch itself.
+const blockNetworkInUnitTests = (suiteName) => {
+    if (suiteName !== 'unit') {
+        return;
+    }
+
+    stub(global, 'fetch', async (url) => {
+        throw new Error(`A unit test must not use the network: ${url}`);
+    });
 };
 
 // Every test that changes a tree view also checks that VS Code could show it
