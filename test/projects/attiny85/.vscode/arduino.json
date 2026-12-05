@@ -1,7 +1,0 @@
-{
-    "sketch": "code/code.ino",
-    "output": "build",
-    "board": "ATTinyCore:avr:attinyx5",
-    "configuration": "chip=85,clock=8internal",
-    "programmer": "arduinoasisp"
-}

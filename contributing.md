@@ -1,11 +1,15 @@
 # Contributing
 
-Plain JavaScript, no dependencies, no build step. VS Code 1.90 or newer.
+Plain JavaScript, no dependencies, no build step. VS Code 1.90 or newer, Node 20 or newer for tests and packaging
+(CI uses Node 26). Tests and packaging are npm scripts in `package.json`.
 
 ## Run and debug
 
-Open this folder in VS Code and press **Ctrl+F5** to start an Extension Development Host. Set
-`arduinoSot.root` to an SoT folder in your user settings, or let the extension set one up on first start.
+Open this folder in VS Code and start an Extension Development Host without debugger (**Ctrl+F5**, "VS Code
+Extension Development"; with the debugger the host crashed with code 134), then open a sketch folder of your own
+in it. Set `arduinoSot.root` to an SoT folder in your user
+settings, or let the extension set one up on first start. `.vscode/` is not part of the repository, a
+`launch.json` with your own sketch folders stays on your computer.
 
 ## Tests
 
@@ -15,15 +19,15 @@ stands in for the VS Code API (dialogs, terminals and quick picks in `test/suppo
 still run.
 
 ```
-node test/run.js              unit + cli
-node test/run.js unit         without arduino-cli (~4 s)
-node test/run.js cli          with the arduino-cli of the SoT folder in ARDUINO_SOT
-node test/run.js projects     compiles the projects in test/projects (~1 min)
-node test/run.js firststart   first start in an empty temp folder, downloads catalogs (~40 s)
-node test/run.js all          everything
+npm test                      unit + cli
+npm run test:unit             without arduino-cli (~4 s)
+npm run test:cli              with the arduino-cli of the SoT folder in ARDUINO_SOT
+npm run test:projects         compiles a sketch for Uno and ATtiny85 in a temp folder (~30 s)
+npm run test:firststart       first start in an empty temp folder, downloads catalogs (~40 s)
+npm run test:all              everything
 ```
 
-Suites can be combined: `node test/run.js unit cli`.
+Suites can be combined: `npm test -- unit projects`.
 
 The integration suites need a SoT folder in the environment variable `ARDUINO_SOT`, set up like
 `.github/workflows/integration.yml` does it. Take a folder only for the tests, not the one you work with: the tests
@@ -31,15 +35,11 @@ write into it. Without it, `cli`, `projects` and `firststart` are skipped, in CI
 fail instead.
 
 Tests do not depend on the computer they run on. Every test gets an empty home folder (no Arduino IDE, no VS Code
-settings of the computer) and may write only into the temp folder, `test/projects` and `ARDUINO_SOT`. Unit tests
-must not use the network. A test that breaks one of these rules fails, so does one that ends without a single
-check or whose tree view VS Code could not show.
+settings of the computer) and may write only into the temp folder and `ARDUINO_SOT`. Unit tests must not use the
+network. A test that breaks one of these rules fails, so does one that ends without a single check or whose tree
+view VS Code could not show.
 
-`test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
-serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.
-`attiny85-blink` only blinks the debug LED on PB0, for a first test after burning the bootloader. `projects` needs
-Arduino AVR Boards and ATTinyCore in the SoT folder. Open one of the folders in the Extension Development Host to
-try the extension by hand.
+`projects` writes its sketches itself and needs Arduino AVR Boards and ATTinyCore in the SoT folder.
 
 Besides behavior, the tests check:
 
@@ -54,8 +54,7 @@ code --install-extension sot-for-arduino-<version>.vsix
 ```
 
 `npm run package` runs [vsce](https://github.com/microsoft/vscode-vsce) through `npx`, nothing is installed in the
-project. Needs Node 20 or newer, CI uses Node 26. Files listed in `.vscodeignore` stay out of the VSIX, `vsce ls`
-shows what goes in. In VS Code the launch configuration **Build: VSIX** does the same.
+project. Files listed in `.vscodeignore` stay out of the VSIX, `npx @vscode/vsce ls` shows what goes in.
 
 Links and images in `readme.md` use relative paths (`docs/images/overview.png`), so they work on every branch on
 GitHub. vsce makes them absolute to `main` in the package (`--githubBranch main`), because VS Code shows the readme
@@ -120,12 +119,12 @@ English is the source language, German comes from language files (VS Code standa
 | code: `vscode.l10n.t('Text {0}', value)` | the text in the code | `l10n/bundle.l10n.de.json` |
 | `package.json`: `%key%` | `package.nls.json` | `package.nls.de.json` |
 
-A translatable text has to be one literal in single quotes. `node test/checks/l10n.js` lists all texts of the code.
+A translatable text has to be one literal in single quotes. `npm run l10n` lists all texts of the code.
 
 ## New arduino-cli version
 
 1. Install the new version with **Arduino: Install/Update arduino-cli**.
-2. Run `node test/run.js all`.
+2. Run `npm run test:all`.
 3. If everything passes, raise `TESTED_CLI_VERSION` in `src/setup/cliInstaller.js`.
 
 The cli test fails as long as the installed and the tested version differ.

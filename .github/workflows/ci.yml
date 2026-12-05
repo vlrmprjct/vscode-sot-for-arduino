@@ -37,7 +37,7 @@ jobs:
           fi
 
       - name: Unit tests
-        run: node test/run.js unit
+        run: npm run test:unit
 
       - name: Package
         if: github.base_ref == 'main'
@@ -55,4 +55,4 @@ jobs:
           node-version: 26
 
       - name: Unit tests
-        run: node test/run.js unit
+        run: npm run test:unit
