@@ -120,4 +120,31 @@ const memoryUsage = async () => {
     );
 };
 
-module.exports = [['problems view', problemsView], ['memory usage', memoryUsage]];
+// Real linker output of the ESP32 core 3.3 (xtensa binutils), paths pointing into dir.
+// Newer binutils put the section between line and message, lines with "ld.exe:" only name the object file.
+const newerLinkerOutput = () => {
+    const dir = createProjectDir({ board: 'esp32:esp32:esp32' });
+    const sketchFile = path.join(dir, 'code', 'code.ino');
+    const linkerPath = 'C:/sot/boards/packages/esp32/tools/esp-x32/2512/bin/../xtensa-esp-elf/bin/ld.exe';
+    const objectFile = path.join(dir, 'build', 'sketch', 'code.ino.cpp.o');
+    const linkerOutput = [
+        `${linkerPath}: ${objectFile}:(.literal._Z4loopv+0x0): undefined reference to \`foo()'`,
+        `${linkerPath}: ${objectFile}: in function \`loop()':`,
+        `${dir}\\code/code.ino:5:(.text._Z4loopv+0x3): undefined reference to \`foo()'`,
+        'collect2.exe: error: ld returned 1 exit status',
+    ];
+
+    const diagnosticsByFile = src('build/problems.js').parseProblems(linkerOutput.join('\r\n'), dir);
+    const [sketchDiagnostic] = diagnosticsByFile.get(sketchFile) ?? [];
+    const files = [...diagnosticsByFile.keys()].join(' | ');
+
+    check('only the sketch, not the object file', diagnosticsByFile.size === 1 && Boolean(sketchDiagnostic), files);
+    check('line 5, 0-based 4', sketchDiagnostic?.range.startLine === 4, sketchDiagnostic?.range.startLine);
+    check('message without the section', sketchDiagnostic?.message === "undefined reference to `foo()'");
+};
+
+module.exports = [
+    ['problems view', problemsView],
+    ['linker errors of newer binutils', newerLinkerOutput],
+    ['memory usage', memoryUsage],
+];
