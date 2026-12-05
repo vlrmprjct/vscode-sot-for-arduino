@@ -86,7 +86,7 @@ main ─────────────────────────
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests; for `main` also: only `release/*`, version not released yet (no tag `v<version>`), VSIX build |
+| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests on Windows and Linux; for `main` also: only `release/*`, version not released yet (no tag `v<version>`), VSIX build |
 | `integration.yml` | pull requests to `main`, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | builds the VSIX, tag and GitHub release |
 | `publish.yml` | after a successful `release.yml`, by hand with a tag | after approval in the environment `marketplace`: uploads the VSIX of the GitHub release to the Marketplace (trusted publishing, no token) |
