@@ -124,10 +124,16 @@ class PackageView {
             await this.loadPackages();
         }
 
-        await this.showProgress(async () => {
-            const searchHits = await this.source.searchPackages(this.searchQuery);
+        const { searchQuery } = this;
+        const root = cli.getRoot();
 
-            this.searchResults = searchHits.sort(packageItems.compareByRelevance(this.searchQuery));
+        await this.showProgress(async () => {
+            const searchHits = await this.source.searchPackages(searchQuery);
+            const isCurrentSearch = searchQuery === this.searchQuery && root === cli.getRoot();
+
+            if (isCurrentSearch) {
+                this.searchResults = searchHits.sort(packageItems.compareByRelevance(searchQuery));
+            }
         });
 
         this.treeChanged.fire();

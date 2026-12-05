@@ -213,7 +213,74 @@ const searchPackages = async () => {
     );
 };
 
+// "servo" answers only when released, every other search at once
+const searchOvertaken = async () => {
+    state.root = 'C:\\sot';
+
+    const { lib: libraryView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const slowSearch = {
+        onStart: () => { },
+        release: () => { },
+    };
+    const startSlowSearch = (query) => {
+        const searchStarted = new Promise((resolve) => {
+            slowSearch.onStart = resolve;
+        });
+
+        state.answers.push(query);
+
+        return {
+            searchDone: libraryView.showSearch(),
+            searchStarted,
+        };
+    };
+
+    stub(libraryView.source, 'loadInstalledGroups', async () => [{ key: 'installed', label: 'Installed', items: [] }]);
+    stub(libraryView.source, 'searchPackages', async (query) => {
+        const searchHit = { id: query, label: query, latest: '1.0.0' };
+
+        if (query === 'servo') {
+            await new Promise((resolve) => {
+                slowSearch.release = resolve;
+                slowSearch.onStart();
+            });
+        }
+
+        return [searchHit];
+    });
+
+    const getShownHits = () => {
+        const [searchGroup] = libraryView.getChildren();
+        const isSearchShown = searchGroup?.key === 'search';
+        const hitItems = isSearchShown ? libraryView.getChildren(searchGroup) : [];
+
+        return hitItems.map((item) => item.label).join();
+    };
+
+    await libraryView.loadInstalledPackages();
+
+    const overtakenSearch = startSlowSearch('servo');
+
+    await overtakenSearch.searchStarted;
+    state.answers.push('bounce');
+    await libraryView.showSearch();
+    slowSearch.release();
+    await overtakenSearch.searchDone;
+
+    check('older search answers last: the newer one stays', getShownHits() === 'bounce', getShownHits());
+
+    const clearedSearch = startSlowSearch('servo');
+
+    await clearedSearch.searchStarted;
+    libraryView.clearSearch();
+    slowSearch.release();
+    await clearedSearch.searchDone;
+
+    check('search cleared while running: stays cleared', getShownHits() === '', getShownHits());
+};
+
 module.exports = [
+    ['search overtaken by a newer one', searchOvertaken],
     ['SoT folder changed while the packages load', folderChangeWhileLoading],
     ['search board packages', searchPackages],
     ['catalog date after the update', catalogDateAfterUpdate],
