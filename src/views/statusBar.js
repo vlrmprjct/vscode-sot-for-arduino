@@ -89,7 +89,7 @@ const ALIGNMENTS = {
 
 const statusBarItems = new Map();
 
-let shownProjectDir = '';
+let uploadMethodRequestCount = 0;
 
 
 const createStatusBar = (context) => {
@@ -104,8 +104,6 @@ const createStatusBar = (context) => {
 };
 
 const refreshStatusBar = (project = projects.loadActiveProject()) => {
-    shownProjectDir = project?.dir ?? '';
-
     if (!project) {
         setStatusBarVisible(false);
         return;
@@ -208,14 +206,18 @@ const getTextColor = () => {
     return getSetting('statusBarColor') === false ? undefined : TEXT_COLOR;
 };
 
+// The answer of an older board (changed while arduino-cli was asked) must not overwrite the newer one
 const showUploadMethod = async (project) => {
+    uploadMethodRequestCount += 1;
+
+    const request = uploadMethodRequestCount;
     const { tooltip, key } = ITEM_DEFINITIONS.upload;
     const usesProgrammer = Boolean(project.config.board) && await uploadMethod.needsProgrammerForUpload(project);
     const uploadTooltip = usesProgrammer ? l10n.t('Upload Using Programmer') : tooltip;
     const uploadItem = statusBarItems.get('upload');
-    const isStillShown = project.dir === shownProjectDir;
+    const isLatestRequest = request === uploadMethodRequestCount;
 
-    if (uploadItem && isStillShown) {
+    if (uploadItem && isLatestRequest) {
         uploadItem.tooltip = formatTooltipWithKey(uploadTooltip, key);
     }
 };
