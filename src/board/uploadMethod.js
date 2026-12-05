@@ -5,24 +5,34 @@ const path = require('path');
 const cli = require('../cli/cli');
 const boardData = require('./boardData');
 
-const answerByBoardDetails = new WeakMap();
 
-
+// Every arduino-cli call loads all platforms, the status bar would ask "board details" at every start
 const needsProgrammerForUpload = async (project) => {
-    const details = await loadDetailsOfInstalledBoard(project);
+    const { board: fqbn } = project.config;
+    const savedAnswer = boardData.getSavedNeedsProgrammer(fqbn);
 
-    if (!answerByBoardDetails.has(details)) {
-        answerByBoardDetails.set(details, readUploadMethod(project, details));
+    if (savedAnswer !== undefined) {
+        return savedAnswer;
     }
 
-    return answerByBoardDetails.get(details);
+    const details = await loadDetailsOfInstalledBoard(project);
+
+    if (!details) {
+        return false;
+    }
+
+    const needsProgrammer = readUploadMethod(project, details);
+
+    boardData.rememberNeedsProgrammer(fqbn, needsProgrammer);
+
+    return needsProgrammer;
 };
 
 const loadDetailsOfInstalledBoard = async (project) => {
     try {
         return await boardData.loadBoardDetails(project);
     } catch {
-        return {};
+        return null;
     }
 };
 
@@ -43,6 +53,11 @@ const readUploadMethod = (project, details) => {
 
     const platformProperties = readPlatformProperties(project.config.board, details.version);
 
+    // Not found (e.g. a package in the hardware folder of the sketchbook): unknown, so the normal upload
+    if (!platformProperties) {
+        return false;
+    }
+
     return !platformProperties.has(`tools.${uploadTool}.upload.protocol`);
 };
 
@@ -55,7 +70,7 @@ const readPlatformProperties = (fqbn, version) => {
 
         return parseProperties(platformText.split(/\r?\n/));
     } catch {
-        return new Map();
+        return null;
     }
 };
 

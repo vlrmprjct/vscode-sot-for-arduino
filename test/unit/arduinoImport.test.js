@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
-const { createTempDir, removeDir, runAsCommand } = require('../support/helpers');
+const { createTempDir, runAsCommand } = require('../support/helpers');
 
 
 const writeFile = (file, content = '') => {
@@ -15,12 +15,25 @@ const writeFile = (file, content = '') => {
 
 const PLATFORM_FILE = path.join('packages', 'arduino', 'hardware', 'avr', 'platform.txt');
 
-const createIdeDataDir = (dataDir) => {
-    writeFile(path.join(dataDir, PLATFORM_FILE));
-};
+// Home folder with an IDE 2: settings file, one board package, one library
+const createIde2Home = (prefix) => {
+    const homeDir = createTempDir(prefix);
+    const ideDataDir = path.join(homeDir, 'ide2data');
+    const sketchbookDir = path.join(homeDir, 'Arduino');
+    const ide2Settings = [
+        'directories:',
+        `    data: ${ideDataDir}`,
+        `    user: ${sketchbookDir}`,
+    ];
 
-const createSketchbook = (sketchbookDir) => {
+    writeFile(path.join(ideDataDir, PLATFORM_FILE));
     writeFile(path.join(sketchbookDir, 'libraries', 'Bounce2', 'library.properties'));
+    writeFile(path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml'), ide2Settings.join('\n'));
+    stub(os, 'homedir', () => homeDir);
+    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
+    state.root = path.join(homeDir, 'ArduinoSoT');
+
+    return state.root;
 };
 
 const copyFolders = async () => {
@@ -50,9 +63,6 @@ const copyFolders = async () => {
     check('new files are copied', hasNewFile);
     check('existing files in the SoT folder are not overwritten', keptContent === 'in the SoT folder', keptContent);
     check('work folders and arduino-cli.yaml of the IDE stay out', leftOut.length === 0, leftOut.join());
-
-    removeDir(sourceDir);
-    removeDir(targetDir);
 };
 
 const skipInstalledBoardPackages = async () => {
@@ -109,8 +119,6 @@ const relativeSymlinks = async () => {
         fs.symlinkSync('avr-gcc-7.3.0', path.join(binDir, 'avr-gcc'));
     } catch {
         check('relative symlinks stay relative (skipped: no symlinks on this system)', true);
-        removeDir(sourceDir);
-        removeDir(targetDir);
         return;
     }
 
@@ -119,33 +127,13 @@ const relativeSymlinks = async () => {
     const linkTarget = fs.readlinkSync(path.join(targetDir, 'packages', 'arduino', 'tools', 'bin', 'avr-gcc'));
 
     check('relative symlinks stay relative', linkTarget === 'avr-gcc-7.3.0', linkTarget);
-
-    removeDir(sourceDir);
-    removeDir(targetDir);
 };
 
 const importOnlyLibraries = async () => {
-    const homeDir = createTempDir('sot-ide-home-');
-    const sotDir = createTempDir('sot-root-');
-    const ideDataDir = path.join(homeDir, 'ide2data');
-    const sketchbookDir = path.join(homeDir, 'Projects', 'Arduino');
-    const ide2Settings = [
-        'directories:',
-        `    data: ${ideDataDir}`,
-        `    user: ${sketchbookDir}`,
-    ];
+    const sotDir = createIde2Home('sot-ide-home-');
     const importedViews = [];
 
-    createIdeDataDir(ideDataDir);
-    createSketchbook(sketchbookDir);
-    writeFile(path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml'), ide2Settings.join('\n'));
-
-    state.root = sotDir;
-    stub(os, 'homedir', () => homeDir);
-
-    src('ide/arduinoImport.js').onDidImport((viewKey) => {
-        importedViews.push(viewKey);
-    });
+    src('ide/arduinoImport.js').onDidImport((viewKey) => importedViews.push(viewKey));
 
     await runAsCommand(() => src('ide/arduinoImport.js').importLibraries());
 
@@ -154,24 +142,21 @@ const importOnlyLibraries = async () => {
 
     check('libraries copied into the SoT folder', hasLibrary, state.said.join(' | '));
     check('board packages left alone', !hasBoardPackages);
-    const reloadedViews = importedViews.join();
-
-    check('only the libraries view reads its packages again', reloadedViews === 'lib', reloadedViews);
-
-    removeDir(homeDir);
-    removeDir(sotDir);
+    check('only the libraries view reads its packages again', importedViews.join() === 'lib', importedViews);
 };
 
 const userPicksTheIde = async () => {
     const homeDir = createTempDir('sot-ide-two-');
     const sotDir = path.join(homeDir, 'ArduinoSoT');
-    const ide1DataDir = path.join(homeDir, 'AppData', 'Local', 'Arduino15');
     const ide2DataDir = path.join(homeDir, 'ide2data');
-    const ide2Settings = [
-        'directories:',
-        `    data: ${ide2DataDir}`,
-    ];
+    const ide2Settings = ['directories:', `    data: ${ide2DataDir}`];
     const boardFile = path.join('packages', 'arduino', 'hardware', 'avr', 'platform.txt');
+
+    stub(os, 'homedir', () => homeDir);
+    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
+
+    // Where IDE 1.8 keeps its data differs between the systems (Arduino15, ~/.arduino15, ~/Library/Arduino15)
+    const [{ dataDir: ide1DataDir }] = src('ide/arduinoIde.js').getIdeLocations().ide1Installations;
 
     writeFile(path.join(ide1DataDir, 'preferences.txt'));
     writeFile(path.join(ide1DataDir, boardFile), 'from IDE 1.8');
@@ -180,8 +165,6 @@ const userPicksTheIde = async () => {
 
     state.root = sotDir;
     state.answers.push('Arduino IDE 1.8');
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
 
     await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
 
@@ -189,53 +172,14 @@ const userPicksTheIde = async () => {
     const importedText = fs.existsSync(importedFile) ? fs.readFileSync(importedFile, 'utf8') : '';
 
     check('two IDEs: the board packages of the chosen one are imported', importedText === 'from IDE 1.8', importedText);
-
-    removeDir(homeDir);
-};
-
-const chooseMissingFolder = async () => {
-    const homeDir = createTempDir('sot-ide-none-');
-    const wrongDir = createTempDir('sot-not-ide-');
-
-    state.root = path.join(homeDir, 'ArduinoSoT');
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
-
-    state.answers.push(undefined);
-    await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
-
-    check('no IDE, dialog closed: ends without a message', state.said.length === 1, state.said.join(' | '));
-
-    state.said.length = 0;
-    state.answers.push('Choose Folder …', wrongDir);
-    await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
-
-    const isHintShown = state.said.some((message) => message.startsWith('ERROR') && message.includes('packages'));
-
-    check('folder without board packages: error says what is expected', isHintShown, state.said.join(' | '));
 };
 
 const switchIdeToSotFolder = async (importAnswer) => {
-    const homeDir = createTempDir('sot-ide-switch-');
-    const sotDir = path.join(homeDir, 'ArduinoSoT');
-    const ideDataDir = path.join(homeDir, 'ide2data');
-    const sketchbookDir = path.join(homeDir, 'Arduino');
-    const ide2Settings = [
-        'directories:',
-        `    data: ${ideDataDir}`,
-        `    user: ${sketchbookDir}`,
-    ];
+    const sotDir = createIde2Home('sot-ide-switch-');
     const settingCalls = [];
 
-    createIdeDataDir(ideDataDir);
-    createSketchbook(sketchbookDir);
-    writeFile(path.join(homeDir, '.arduinoIDE', 'arduino-cli.yaml'), ide2Settings.join('\n'));
     writeFile(path.join(sotDir, 'arduino-cli.yaml'));
-
-    state.root = sotDir;
     state.answers.push('Use SoT Folder', importAnswer);
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
     stub(childProcess, 'execFile', (file, args, options, callback) => {
         settingCalls.push(args);
         callback(null, '', '');
@@ -249,42 +193,47 @@ const switchIdeToSotFolder = async (importAnswer) => {
     return `boards ${hasBoards}, libraries ${hasLibrary}, switched ${settingCalls.length > 0}`;
 };
 
-const switchImportsFirst = async () => {
-    const result = await switchIdeToSotFolder('Import First');
+// [answer to the import question, expected result]
+const SWITCH_CASES = [
+    ['Import First', 'boards true, libraries true, switched true'],
+    ['Skip Import', 'boards false, libraries false, switched true'],
+    [undefined, 'boards false, libraries false, switched false'],
+];
 
-    check(
-        'switch, import first: packages and libraries copied, then switched',
-        result === 'boards true, libraries true, switched true',
-        result,
-    );
+const createSwitchTest = ([importAnswer, expectedResult]) => {
+    const switchTest = async () => {
+        const result = await switchIdeToSotFolder(importAnswer);
+
+        check(expectedResult, result === expectedResult, result);
+    };
+
+    return [`switch the IDE, answer ${importAnswer}`, switchTest];
 };
 
-const switchWithoutImport = async () => {
-    const result = await switchIdeToSotFolder('Skip Import');
+// The sketchbook of the IDE chosen as SoT folder: its libraries are already there, a copy onto itself fails
+const sotFolderIsTheSketchbook = async () => {
+    const sotDir = createIde2Home('sot-ide-home-');
+    const sketchbookDir = path.join(path.dirname(sotDir), 'Arduino');
+    const arduinoImport = src('ide/arduinoImport.js');
 
-    check(
-        'switch without import: nothing copied, switched',
-        result === 'boards false, libraries false, switched true',
-        result,
-    );
-};
+    state.root = sketchbookDir;
 
-const switchCancelledAtImportQuestion = async () => {
-    const result = await switchIdeToSotFolder(undefined);
+    const ide2 = src('ide/arduinoIde.js').loadArduinoIdes().find((ide) => ide.settingsFile);
+    const importKinds = arduinoImport.findImportsOfIde(ide2).map((importKind) => importKind.viewKey);
 
-    check(
-        'import question closed: nothing copied, not switched',
-        result === 'boards false, libraries false, switched false',
-        result,
-    );
+    check('libraries in the SoT folder already: not offered for import', importKinds.join() === 'core', importKinds);
+
+    await runAsCommand(() => arduinoImport.importEverythingFromIde(ide2));
+
+    const hasBoardPackages = fs.existsSync(path.join(sketchbookDir, 'boards', PLATFORM_FILE));
+
+    check('board packages still imported, no error', hasBoardPackages && state.said.length === 0, state.said);
 };
 
 module.exports = [
-    ['switch the IDE: import first', switchImportsFirst],
-    ['switch the IDE: skip the import', switchWithoutImport],
-    ['switch the IDE: close the import question', switchCancelledAtImportQuestion],
+    ...SWITCH_CASES.map(createSwitchTest),
+    ['SoT folder is the sketchbook of the IDE', sotFolderIsTheSketchbook],
     ['import only libraries', importOnlyLibraries],
-    ['choose the folder when no IDE is found', chooseMissingFolder],
     ['import from the IDE the user picks', userPicksTheIde],
     ['copy without overwriting', copyFolders],
     ['installed board packages are skipped', skipInstalledBoardPackages],

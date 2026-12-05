@@ -5,11 +5,14 @@ const { stub, src, createContext } = require('./toolkit');
 const { createProjectDir, openProject } = require('./helpers');
 
 
-const createFakeProcess = () => {
+// endDelay: milliseconds between kill() and the end of the process, like a port that is released late
+const createFakeProcess = ({ endDelay = 0, events = [] } = {}) => {
     const ignoreEvent = () => { };
-
     const processEvents = new EventEmitter();
-
+    const end = () => {
+        events.push('end');
+        processEvents.emit('close', null);
+    };
     const fakeProcess = {
         isKilled: false,
         stdout: { on: ignoreEvent },
@@ -21,24 +24,27 @@ const createFakeProcess = () => {
         on: (event, listener) => processEvents.on(event, listener),
         kill: () => {
             fakeProcess.isKilled = true;
-            processEvents.emit('close', null);
+            return endDelay === 0 ? end() : setTimeout(end, endDelay);
         },
     };
 
+    events.push('start');
     return fakeProcess;
 };
 
-const createMonitorTest = () => {
+const createMonitorTest = (createProcess = createFakeProcess) => {
     const dir = createProjectDir({
         board: 'arduino:avr:uno',
         port: 'COM7',
     });
     const spawnedProcesses = [];
+    const spawnedArgs = [];
     const monitor = src('monitor/monitor.js');
 
-    stub(src('cli/cli.js'), 'spawnCli', () => {
-        const fakeProcess = createFakeProcess();
+    stub(src('cli/cli.js'), 'spawnCli', (args) => {
+        const fakeProcess = createProcess();
 
+        spawnedArgs.push(args.join(' '));
         spawnedProcesses.push(fakeProcess);
         return fakeProcess;
     });
@@ -49,10 +55,24 @@ const createMonitorTest = () => {
         monitor,
         project: openProject(dir),
         spawnedProcesses,
+        spawnedArgs,
     };
+};
+
+// Timers wait until the test runs them
+const holdTimers = () => {
+    const timers = [];
+
+    stub(global, 'setTimeout', (callback) => {
+        timers.push(callback);
+        return { unref: () => { } };
+    });
+
+    return () => timers.forEach((callback) => callback());
 };
 
 module.exports = {
     createFakeProcess,
     createMonitorTest,
+    holdTimers,
 };

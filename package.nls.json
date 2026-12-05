@@ -55,6 +55,8 @@
     "view.libraries": "Libraries",
     "welcome.boards.loading": "Loading board packages …\n[Reload](command:arduinoSot.core.refresh)",
     "welcome.libraries.loading": "Loading libraries …\n[Reload](command:arduinoSot.lib.refresh)",
+    "welcome.boards.notLoaded": "Board packages could not be loaded.\n[Reload](command:arduinoSot.core.refresh)",
+    "welcome.libraries.notLoaded": "Libraries could not be loaded.\n[Reload](command:arduinoSot.lib.refresh)",
     "cmd.boardOption": "Change Board Option",
     "view.project": "Project",
     "welcome.project": "The open file does not belong to an Arduino project.\n[Set Up Project](command:arduinoSot.initProject)\n[New Sketch](command:arduinoSot.newSketch)",

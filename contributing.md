@@ -1,63 +1,64 @@
 # Contributing
 
-Plain JavaScript, no dependencies, no build step. VS Code 1.90 or newer.
+Plain JavaScript, no dependencies, no build step. VS Code 1.90 or newer, Node 20 or newer for tests and packaging
+(CI uses Node 26). Tests and packaging are npm scripts in `package.json`.
 
 ## Run and debug
 
-Open this folder in VS Code and press **Ctrl+F5** to start an Extension Development Host. Set
-`arduinoSot.root` to an SoT folder in your user settings, or let the extension set one up on first start.
+Open this folder in VS Code and start an Extension Development Host without debugger (**Ctrl+F5**, "VS Code
+Extension Development"; with the debugger the host crashed with code 134), then open a sketch folder of your own
+in it. Set `arduinoSot.root` to an SoT folder in your user
+settings, or let the extension set one up on first start. `.vscode/` is not part of the repository, a
+`launch.json` with your own sketch folders stays on your computer.
 
 ## Tests
 
 Plain Node, no framework, not part of the package. The tests load the real modules, `test/support/vscodeMock.js`
-stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`). A test that
-throws fails alone, the others still run.
+stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`),
+`test/support/writeGuard.js` stops writes outside the allowed folders. A test that throws fails alone, the others
+still run.
 
 ```
-node test/run.js              style + unit + cli
-node test/run.js style        code style only
-node test/run.js unit         without arduino-cli (~4 s)
-node test/run.js cli          with the arduino-cli of the SoT folder, read-only
-node test/run.js projects     compiles the projects in test/projects (~1 min)
-node test/run.js firststart   first start in an empty temp folder, downloads catalogs (~40 s)
-node test/run.js all          everything
+npm test                      unit + cli
+npm run test:unit             without arduino-cli (~4 s)
+npm run test:cli              with the arduino-cli of the SoT folder in ARDUINO_SOT
+npm run test:projects         compiles a sketch for Uno and ATtiny85 in a temp folder (~30 s)
+npm run test:firststart       first start in an empty temp folder, downloads catalogs (~40 s)
+npm run test:all              everything
 ```
 
-Suites can be combined: `node test/run.js unit cli`.
+Suites can be combined: `npm test -- unit projects`.
 
-The SoT folder comes from the VS Code setting `arduinoSot.root` or the environment variable `ARDUINO_SOT`.
-Without it, `cli`, `projects` and `firststart` are skipped.
+The integration suites need a SoT folder in the environment variable `ARDUINO_SOT`, set up like
+`.github/workflows/integration.yml` does it. Take a folder only for the tests, not the one you work with: the tests
+write into it. Without it, `cli`, `projects` and `firststart` are skipped, in CI (environment variable `CI`) they
+fail instead.
 
-`test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
-serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.
-`attiny85-blink` only blinks the debug LED on PB0, for a first test after burning the bootloader. `projects` needs
-Arduino AVR Boards and ATTinyCore in the SoT folder. Open one of the folders in the Extension Development Host to
-try the extension by hand.
+Tests do not depend on the computer they run on. Every test gets an empty home folder (no Arduino IDE, no VS Code
+settings of the computer) and may write only into the temp folder and `ARDUINO_SOT`. Unit tests must not use the
+network. A test that breaks one of these rules fails, so does one that ends without a single check or whose tree
+view VS Code could not show.
+
+`projects` writes its sketches itself and needs Arduino AVR Boards and ATTinyCore in the SoT folder.
 
 Besides behavior, the tests check:
 
-- **style** (`test/checks/style.js`): max. 120 characters per line, no single-letter names, braces for every block,
-  no nested ternaries, one entry per line in object and array literals (`test/checks/literalFinder.js`),
-  destructuring instead of copying properties, no condition inside a condition and at most two control blocks
-  inside each other (`test/checks/nestingFinder.js`), comments above a function instead of inside its body
-  (`test/checks/commentFinder.js`), no object from a short arrow function, no index on a result
 - **translations**: every text has a German translation, no leftovers, placeholders kept
 - **manifest**: every command, menu and keybinding in `package.json` exists
-- **structure**: every file of `src/` is listed in the table below
 
 ## Package
 
 ```
-node tools/package.js
+npm run package
 code --install-extension sot-for-arduino-<version>.vsix
 ```
 
-In VS Code the launch configuration **Build: VSIX** does the same. `tools/package.js` starts
-`tools/package.ps1`, which writes the VSIX without npm or vsce.
+`npm run package` runs [vsce](https://github.com/microsoft/vscode-vsce) through `npx`, nothing is installed in the
+project. Files listed in `.vscodeignore` stay out of the VSIX, `npx @vscode/vsce ls` shows what goes in.
 
 Links and images in `readme.md` use relative paths (`docs/images/overview.png`), so they work on every branch on
-GitHub. The packaged readme gets absolute links to `main` (`tools/readmeLinks.js`), because VS Code shows it without
-the repository files.
+GitHub. vsce makes them absolute to `main` in the package (`--githubBranch main`), because VS Code shows the readme
+without the repository files.
 
 ## Branches and releases
 
@@ -78,20 +79,36 @@ main ─────────────────────────
 5. Pull request `release/v<version>` → `main`. Only release branches are accepted. When CI and Integration pass,
    merge.
 6. The Release workflow tags `v<version>` on `main` and creates a GitHub release with the VSIX.
+   Then the Publish workflow waits for the approval in the environment `marketplace` and uploads the same VSIX to
+   the VS Code Marketplace.
 7. Merge `main` into `develop` and delete the release branch and the released feature and bugfix branches.
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | style and unit tests; for `main` also: only `release/*`, version raised |
+| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests on Windows and Linux; for `main` also: only `release/*`, version not released yet (no tag `v<version>`), VSIX build |
 | `integration.yml` | pull requests to `main`, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | builds the VSIX, tag and GitHub release |
+| `publish.yml` | after a successful `release.yml`, by hand with a tag | after approval in the environment `marketplace`: uploads the VSIX of the GitHub release to the Marketplace (trusted publishing, no token) |
+
+`publish.yml` starts only from the default branch `develop`, so it gets there before the release, as every branch
+does. The trusted publishing policy of the publisher `vlrmprjct` names `publish.yml` and the environment
+`marketplace`; renaming either one needs a new policy in the Marketplace.
 
 Uploading to a real board is not part of CI, test it by hand before the pull request to `main`.
 
 ## Icon
 
-`tools/icon.svg` is the source of `media/icon.png`. After a change run
-`powershell -ExecutionPolicy Bypass -File tools/icon.ps1`, it renders the PNG with headless Edge.
+`media/icon.svg` is the source of `media/icon.png` (256 × 256, transparent). After a change render the PNG with
+headless Edge, in PowerShell in the repository folder:
+
+```powershell
+Start-Process "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" -Wait -ArgumentList `
+    '--headless=new', "--user-data-dir=`"$env:TEMP\sot-icon`"", '--disable-gpu', '--hide-scrollbars',
+    '--default-background-color=00000000', '--window-size=256,256',
+    "--screenshot=`"$PWD\media\icon.png`"", "`"$PWD\media\icon.svg`""
+```
+
+The own `--user-data-dir` matters: without it a running Edge takes over the call and ignores `--screenshot`.
 
 ## Translations
 
@@ -102,12 +119,12 @@ English is the source language, German comes from language files (VS Code standa
 | code: `vscode.l10n.t('Text {0}', value)` | the text in the code | `l10n/bundle.l10n.de.json` |
 | `package.json`: `%key%` | `package.nls.json` | `package.nls.de.json` |
 
-A translatable text has to be one literal in single quotes. `node test/checks/l10n.js` lists all texts of the code.
+A translatable text has to be one literal in single quotes. `npm run l10n` lists all texts of the code.
 
 ## New arduino-cli version
 
 1. Install the new version with **Arduino: Install/Update arduino-cli**.
-2. Run `node test/run.js all`.
+2. Run `npm run test:all`.
 3. If everything passes, raise `TESTED_CLI_VERSION` in `src/setup/cliInstaller.js`.
 
 The cli test fails as long as the installed and the tested version differ.
@@ -123,10 +140,12 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/common/quickPick.js` | quick picks: cancel with Esc, list that updates while loading |
 | `src/common/yamlText.js` | parse single values and lists of `arduino-cli.yaml` |
 | `src/common/versions.js` | version comparison |
+| `src/common/folders.js` | compare folders, without case on Windows |
 | `src/cli/cli.js` | run arduino-cli: paths, environment, JSON with time limit, progress, shell commands |
 | `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
 | `src/cli/cliLog.js` | every arduino-cli call with its duration in the log channel, shown with log level Debug |
 | `src/cli/cliLock.js` | lock against parallel arduino-cli tasks, background tasks give way, waiting is shown |
+| `src/cli/installation.js` | installations: under the lock, port watcher paused |
 | `src/cli/outputFilter.js` | filter the output line by line (`buildOutput: detailed`) |
 | `src/cli/progressMessage.js` | progress notification: last output line and elapsed time |
 | `src/project/projects.js` | active project, find and create projects |
@@ -159,10 +178,11 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/build/problems.js` | compiler errors and warnings in the Problems view, per project |
 | `src/build/intellisense.js` | `c_cpp_properties.json` from `compile_commands.json` |
 | `src/build/compileCommand.js` | parse one `compile_commands.json` entry: compiler, include paths, defines |
-| `src/views/projectChanges.js` | one "active project changed" event for status bar and project view |
+| `src/views/projectChanges.js` | one "active project changed" event with the project, read once for status bar and project view |
 | `src/views/statusBar.js` | status bar (`full`/`compact`, left/right, color) |
 | `src/views/projectMenu.js` | project menu: all project actions in one list |
 | `src/views/buildActions.js` | icon and shortcut of Compile and Upload, shared by status bar and project menu |
+| `src/views/projectTexts.js` | board, port, programmer and monitor icon as status bar, project view and project menu show them |
 | `src/views/projectView.js` | sidebar view "Project" |
 | `src/packages/packageViews.js` | register the two package views and their commands |
 | `src/packages/packageView.js` | one package view: cache, loading, search |

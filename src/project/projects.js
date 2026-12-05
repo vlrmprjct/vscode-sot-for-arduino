@@ -6,6 +6,7 @@ const path = require('path');
 const { cancelCommand, requireAnswer } = require('../common/commandFlow');
 const { readJsonFileOrDefault, writeJsonFile } = require('../common/jsonFile');
 const { showQuickPickOrCancel } = require('../common/quickPick');
+const { isSameFolder } = require('../common/folders');
 const { IGNORED_FOLDERS } = require('./arduinoWorkspace');
 const { CONFIG_FILE, CONFIG_GLOB, Project, toPortablePath } = require('./project');
 
@@ -128,7 +129,7 @@ const loadProjectDirsLastFirst = async (lastDir) => {
 
     for (const configFile of configFiles) {
         const projectDir = path.dirname(path.dirname(configFile.fsPath));
-        const isListed = projectDirs.some((listedDir) => isSameDir(listedDir, projectDir));
+        const isListed = projectDirs.some((listedDir) => isSameFolder(listedDir, projectDir));
 
         if (!isListed) {
             projectDirs.push(projectDir);
@@ -136,11 +137,6 @@ const loadProjectDirsLastFirst = async (lastDir) => {
     }
 
     return projectDirs;
-};
-
-// Windows ignores the case of paths, path.relative does too
-const isSameDir = (dir, otherDir) => {
-    return path.relative(dir, otherDir) === '';
 };
 
 const createProjectItem = (dir, lastDir) => {
@@ -216,7 +212,7 @@ const isPartOfProject = (projectDir, file) => {
         return true;
     }
 
-    return path.dirname(file) === path.dirname(path.resolve(projectDir, sketch));
+    return isSameFolder(path.dirname(file), path.dirname(path.resolve(projectDir, sketch)));
 };
 
 const getNewProjectDir = (sketchFile) => {

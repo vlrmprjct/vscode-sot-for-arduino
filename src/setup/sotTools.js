@@ -5,7 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
 const cliLock = require('../cli/cliLock');
+const { boardSource } = require('../packages/boardSource');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
+const { parseYamlList } = require('../common/yamlText');
 
 const { l10n } = vscode;
 
@@ -47,15 +49,25 @@ const addBoardUrl = async () => {
 
 // arduino-cli loads the index only from the configuration, so the URL goes in first and out again on failure
 const addAndLoadBoardUrl = async (url) => {
+    const isNewUrl = !loadBoardUrls().includes(url);
+
     await changeBoardUrls('add', url);
 
     const errorMessage = await showNotificationProgress(l10n.t('Loading board source …'), () => loadBoardIndex(url));
+    const isAddedInVain = Boolean(errorMessage) && isNewUrl;
 
-    if (errorMessage) {
+    if (isAddedInVain) {
         await changeBoardUrls('remove', url);
     }
 
     return errorMessage;
+};
+
+const loadBoardUrls = () => {
+    const configFile = cli.getDirs().config;
+    const configText = fs.existsSync(configFile) ? fs.readFileSync(configFile, 'utf8') : '';
+
+    return parseYamlList(configText, 'additional_urls');
 };
 
 const changeBoardUrls = (action, url) => {
@@ -67,12 +79,15 @@ const changeBoardUrls = (action, url) => {
     ]);
 };
 
+// ARDUINO_CONFIG_FILE: every command typed in the terminal uses the SoT configuration,
+// and no path has to be quoted for a shell that is not known here
 const openCliTerminal = (cwd) => {
     const dirs = cli.getDirs();
     const env = cli.getCliEnv();
     const pathKey = findPathKey(env);
 
     env[pathKey] = path.dirname(dirs.cli) + path.delimiter + (env[pathKey] ?? '');
+    env.ARDUINO_CONFIG_FILE = dirs.config;
 
     const terminal = vscode.window.createTerminal({
         name: 'arduino-cli',
@@ -81,7 +96,7 @@ const openCliTerminal = (cwd) => {
     });
 
     terminal.show();
-    terminal.sendText(`arduino-cli config dump --config-file "${dirs.config}"`);
+    terminal.sendText('arduino-cli config dump');
 };
 
 // Windows names the variable "Path", a second one named "PATH" would compete with it
@@ -89,31 +104,42 @@ const findPathKey = (env) => {
     return Object.keys(env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
 };
 
+// arduino-cli names the downloaded index after the file of the URL, without one loadBoardIndex could not check it
 const validateBoardUrl = (text) => {
-    const isUrl = /^https?:\/\/\S+$/.test(text.trim());
+    const url = text.trim();
+    const isUrl = /^https?:\/\/\S+$/.test(url) && URL.canParse(url);
 
-    return isUrl ? undefined : l10n.t('Enter a URL starting with https://');
+    if (!isUrl) {
+        return l10n.t('Enter a URL starting with https:// or http://');
+    }
+
+    const hasIndexFile = path.basename(new URL(url).pathname) !== '';
+
+    return hasIndexFile ? undefined : l10n.t('Enter the URL of the index file, e.g. {0}', EXAMPLE_BOARD_URL);
 };
 
 // update-index also fails for other unreachable sources, so only the downloaded index file
 // of the new source tells whether it works. arduino-cli names it after the last part of the URL.
+// A file of the same name may exist already (same source added before), then it has to be new.
 const loadBoardIndex = async (url) => {
     const indexFile = path.join(cli.getDirs().data, path.basename(new URL(url).pathname));
+    const timeBefore = readChangeTime(indexFile);
     const updateError = await updateBoardIndexes();
 
-    if (fs.existsSync(indexFile)) {
+    if (readChangeTime(indexFile) !== timeBefore) {
         return '';
     }
 
     return updateError || l10n.t('No package index was found at this URL.');
 };
 
+const readChangeTime = (file) => {
+    return fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs;
+};
+
 const updateBoardIndexes = async () => {
     try {
-        await cli.runCommand([
-            'core',
-            'update-index',
-        ]);
+        await cli.runCommand(boardSource.updateIndexArgs);
         return '';
     } catch (error) {
         return error.message;

@@ -1,8 +1,10 @@
 .vscode/**
 test/**
-tools/**
+media/icon.svg
 *.vsix
 .editorconfig
 .gitignore
 contributing.md
 docs/**
+.github/**
+.gitattributes

@@ -18,9 +18,9 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
-      - name: Only release branches and a raised version for main
+      - name: Only release branches and an unreleased version for main
         if: github.base_ref == 'main'
         shell: bash
         env:
@@ -30,7 +30,29 @@ jobs:
             echo "::error::Only release/* branches can be merged into main, not $HEAD_REF"
             exit 1
           fi
-          node tools/checkVersion.js "$(git show origin/main:package.json)"
+          version=$(node -p "require('./package.json').version")
+          if git rev-parse --quiet --verify "refs/tags/v$version" > /dev/null; then
+            echo "::error::v$version is already released, raise the version in package.json"
+            exit 1
+          fi
 
-      - name: Style and unit tests
-        run: node test/run.js style unit
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Package
+        if: github.base_ref == 'main'
+        run: npm run package
+
+  # The extension runs on Linux and macOS too, the tests must not depend on Windows
+  unit-tests-linux:
+    if: github.head_ref != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Unit tests
+        run: npm run test:unit

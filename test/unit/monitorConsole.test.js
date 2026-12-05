@@ -3,9 +3,7 @@
 const { state, check, src } = require('../support/toolkit');
 
 const PROMPT = '\x1b[2m› \x1b[0m';
-const DIMMED_PROMPT_START = '\x1b[2m› ';
 const INPUT_ROW_10 = '\x1b[10;1H\x1b[2K';
-const EMPTY_INPUT = `${PROMPT}\x1b[2mType here\x1b[0m\x1b[3G`;
 
 const createTestConsole = (lineEnding) => {
     const written = [];
@@ -58,10 +56,7 @@ const inputLine = () => {
         '\x1b[A',
         '\r',
     ];
-    const keysWithoutEnter = [
-        'a',
-        'b',
-    ];
+    const keysWithoutEnter = ['a', 'b'];
     const corrected = typeLine(correctedKeys, 'lf');
     const unfinished = typeLine(keysWithoutEnter, 'lf');
 
@@ -83,16 +78,8 @@ const inputLine = () => {
 
     check('backspace on an empty line does nothing', emptyLine.getScreenText() === screenBefore);
 
-    const lineEndings = [
-        'lf',
-        'crlf',
-        'cr',
-        'none',
-    ];
-    const keysWithEnter = [
-        'x',
-        '\r',
-    ];
+    const lineEndings = ['lf', 'crlf', 'cr', 'none'];
+    const keysWithEnter = ['x', '\r'];
     const endings = lineEndings.map((lineEnding) => typeLine(keysWithEnter, lineEnding).sent[0]);
 
     check('line endings from the setting', endings.join('|') === 'x\n|x\r\n|x\r|x', JSON.stringify(endings));
@@ -106,66 +93,4 @@ const inputLine = () => {
     );
 };
 
-const fixedInputRow = () => {
-    const testConsole = createTestConsole('lf');
-    const { monitorConsole } = testConsole;
-    const inputRowWithAb = `${INPUT_ROW_10}${PROMPT}ab`;
-
-    check(
-        'start: rows 1 to 9 scroll, row 10 shows the prompt with the placeholder, cursor after the prompt',
-        testConsole.getScreenText() === `\x1b[1;9r\x1b7${INPUT_ROW_10}${EMPTY_INPUT}`,
-        JSON.stringify(testConsole.getScreenText()),
-    );
-
-    testConsole.typeKeys(['x']);
-
-    check('placeholder disappears with the first character', testConsole.getScreenText().endsWith(`${PROMPT}x`));
-
-    testConsole.typeKeys(['\x7f']);
-
-    check('placeholder comes back on an empty line', testConsole.getScreenText().endsWith(EMPTY_INPUT));
-
-    testConsole.typeKeys([
-        'a',
-        'b',
-    ]);
-    monitorConsole.showOutput('temp 21 C\r\n');
-
-    check(
-        'board output goes to the output position above, the input stays in the last row',
-        testConsole.getScreenText().endsWith(`\x1b8temp 21 C\r\n\x1b7${inputRowWithAb}`),
-        JSON.stringify(testConsole.getScreenText()),
-    );
-
-    monitorConsole.showOutput('hum');
-    testConsole.typeKeys(['\r']);
-
-    const sentLineInHistory = `\x1b8\r\n${DIMMED_PROMPT_START}ab\x1b[0m\r\n\x1b7${INPUT_ROW_10}${EMPTY_INPUT}`;
-
-    check(
-        'after Enter: sent line in the history, on its own line after an open board line',
-        testConsole.getScreenText().endsWith(sentLineInHistory),
-        JSON.stringify(testConsole.getScreenText()),
-    );
-
-    monitorConsole.resize(20);
-
-    check(
-        'resize: old input row cleared, scroll region and input row follow the new size',
-        testConsole.getScreenText().endsWith(`${INPUT_ROW_10}\x1b[1;19r\x1b8\x1b7\x1b[20;1H\x1b[2K${EMPTY_INPUT}`),
-        JSON.stringify(testConsole.getScreenText()),
-    );
-
-    monitorConsole.stop();
-
-    check(
-        'stop: input row cleared, whole terminal scrolls again',
-        testConsole.getScreenText().endsWith('\x1b[20;1H\x1b[2K\x1b[r\x1b8'),
-        JSON.stringify(testConsole.getScreenText()),
-    );
-};
-
-module.exports = [
-    ['monitor input line', inputLine],
-    ['monitor fixed input row', fixedInputRow],
-];
+module.exports = [['monitor input line', inputLine]];

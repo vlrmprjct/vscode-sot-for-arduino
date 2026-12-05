@@ -1,7 +1,5 @@
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const EXTENSION_DIR = path.resolve(__dirname, '..', '..');
@@ -10,6 +8,7 @@ const SOURCE_DIR = path.join(EXTENSION_DIR, 'src');
 const state = {};
 const stubs = [];
 let failureCount = 0;
+let checkCount = 0;
 
 
 const resetState = () => {
@@ -31,6 +30,8 @@ const resetState = () => {
         contextKeys: {},
         statusItems: [],
         treeViews: {},
+        treeErrors: [],
+        hiddenTreeViews: [],
         quickPicks: [],
         problems: new Map(),
         diagnosticCollections: [],
@@ -42,28 +43,32 @@ const resetState = () => {
         arduinoFiles: [],
         enabledExtensions: [],
         editorListeners: [],
+        fileWatchers: [],
         logWarnings: [],
     });
 };
 
 const stub = (target, key, replacement) => {
-    stubs.push([
-        target,
-        key,
-        target[key],
-    ]);
+    stubs.push({ target, key, original: target[key], hadKey: key in target });
     target[key] = replacement;
 };
 
+// An environment variable set to undefined would hold the text "undefined", a missing one has to be deleted again
 const restoreStubs = () => {
     while (stubs.length > 0) {
-        const [target, key, original] = stubs.pop();
+        const { target, key, original, hadKey } = stubs.pop();
 
-        target[key] = original;
+        if (hadKey) {
+            target[key] = original;
+        } else {
+            delete target[key];
+        }
     }
 };
 
 const check = (name, isOk, detail = '') => {
+    checkCount += 1;
+
     if (!isOk) {
         failureCount += 1;
     }
@@ -72,6 +77,18 @@ const check = (name, isOk, detail = '') => {
     const detailText = detail ? `  (${detail})` : '';
 
     console.log(`    ${status} ${name}${detailText}`);
+};
+
+// kind: change, create or delete, reported to every file watcher like VS Code does for a change outside
+const fileChanged = (kind, file) => {
+    const uri = {
+        fsPath: file,
+        scheme: 'file',
+    };
+
+    for (const watcher of state.fileWatchers) {
+        watcher.listeners[kind].forEach((listener) => listener(uri));
+    }
 };
 
 const changeSettings = (changedSettings) => {
@@ -90,6 +107,10 @@ const changeSettings = (changedSettings) => {
 
 const getFailureCount = () => {
     return failureCount;
+};
+
+const getCheckCount = () => {
+    return checkCount;
 };
 
 const src = (file) => {
@@ -125,22 +146,9 @@ const createContext = () => {
     };
 };
 
+// Only a SoT folder given on purpose: the integration tests write into it (installs, catalogs)
 const findSotFolder = () => {
-    if (process.env.ARDUINO_SOT) {
-        return process.env.ARDUINO_SOT;
-    }
-
-    const userDataDir = process.env.APPDATA || path.join(os.homedir(), '.config');
-    const settingsFile = path.join(userDataDir, 'Code', 'User', 'settings.json');
-
-    if (!fs.existsSync(settingsFile)) {
-        return '';
-    }
-
-    const settings = fs.readFileSync(settingsFile, 'utf8');
-    const rootMatch = settings.match(/"arduinoSot\.root"\s*:\s*"(?<root>(?:\\.|[^"\\])*)"/);
-
-    return rootMatch ? JSON.parse(`"${rootMatch.groups.root}"`) : '';
+    return process.env.ARDUINO_SOT ?? '';
 };
 
 resetState();
@@ -153,7 +161,9 @@ module.exports = {
     restoreStubs,
     check,
     changeSettings,
+    fileChanged,
     getFailureCount,
+    getCheckCount,
     src,
     restartExtension,
     createMemento,

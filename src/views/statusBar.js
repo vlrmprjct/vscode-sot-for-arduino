@@ -9,6 +9,7 @@ const memoryUsage = require('../build/memoryUsage');
 const portWatcher = require('../board/portWatcher');
 const projectChanges = require('./projectChanges');
 const { BUILD_ACTIONS, formatKeyHint } = require('./buildActions');
+const { formatSelection, getMonitorIcon } = require('./projectTexts');
 const { getSetting, isSettingChanged } = require('../common/settings');
 
 const { l10n } = vscode;
@@ -88,7 +89,7 @@ const ALIGNMENTS = {
 
 const statusBarItems = new Map();
 
-let shownProjectDir = '';
+let uploadMethodRequestCount = 0;
 
 
 const createStatusBar = (context) => {
@@ -102,11 +103,7 @@ const createStatusBar = (context) => {
     refreshStatusBar();
 };
 
-const refreshStatusBar = () => {
-    const project = projects.loadActiveProject();
-
-    shownProjectDir = project?.dir ?? '';
-
+const refreshStatusBar = (project = projects.loadActiveProject()) => {
     if (!project) {
         setStatusBarVisible(false);
         return;
@@ -209,14 +206,18 @@ const getTextColor = () => {
     return getSetting('statusBarColor') === false ? undefined : TEXT_COLOR;
 };
 
+// The answer of an older board (changed while arduino-cli was asked) must not overwrite the newer one
 const showUploadMethod = async (project) => {
+    uploadMethodRequestCount += 1;
+
+    const request = uploadMethodRequestCount;
     const { tooltip, key } = ITEM_DEFINITIONS.upload;
     const usesProgrammer = Boolean(project.config.board) && await uploadMethod.needsProgrammerForUpload(project);
     const uploadTooltip = usesProgrammer ? l10n.t('Upload Using Programmer') : tooltip;
     const uploadItem = statusBarItems.get('upload');
-    const isStillShown = project.dir === shownProjectDir;
+    const isLatestRequest = request === uploadMethodRequestCount;
 
-    if (uploadItem && isStillShown) {
+    if (uploadItem && isLatestRequest) {
         uploadItem.tooltip = formatTooltipWithKey(uploadTooltip, key);
     }
 };
@@ -229,7 +230,6 @@ const getItemTexts = (project) => {
     const isWithoutConnection = !port || portWatcher.isPortMissing(port);
     const portIcon = isWithoutConnection ? '$(debug-disconnect)' : '$(plug)';
     const summaryPortText = isWithoutConnection ? `$(debug-disconnect) ${portText}` : portText;
-    const monitorIcon = monitor.isRunning() ? '$(debug-disconnect)' : '$(terminal)';
     const runningMonitorIcon = monitor.isRunning() ? ' $(debug-disconnect)' : '';
 
     return {
@@ -237,7 +237,7 @@ const getItemTexts = (project) => {
         summary: `$(chip) ${boardText} · ${summaryPortText}${runningMonitorIcon}`,
         board: boardText,
         port: `${portIcon} ${portText}`,
-        monitor: `${monitorIcon} ${l10n.t('Monitor')}`,
+        monitor: `$(${getMonitorIcon()}) ${l10n.t('Monitor')}`,
     };
 };
 
@@ -248,17 +248,12 @@ const getBoardText = (project) => {
 };
 
 const formatSummaryTooltip = (project) => {
-    const lastUsage = memoryUsage.getUsage(project);
-    const usageLines = Object.keys(lastUsage).map((memoryType) => {
-        return memoryUsage.formatBytes(memoryType, lastUsage[memoryType]);
-    });
-
     const lines = [
         project.name,
         `${l10n.t('Board')}: ${getBoardText(project)}`,
         `${l10n.t('Port')}: ${formatPortState(project)}`,
         `${l10n.t('Monitor')}: ${monitor.formatMonitorState(project)}`,
-        ...usageLines,
+        ...memoryUsage.formatByteLines(memoryUsage.getUsage(project)),
         '',
         l10n.t('Click for all project actions'),
     ];
@@ -273,7 +268,7 @@ const formatPortState = (project) => {
         return formatMissingPort(port);
     }
 
-    return port || l10n.t('not selected');
+    return formatSelection(port);
 };
 
 const formatMissingPort = (port) => {
@@ -296,13 +291,12 @@ const showUsage = (project) => {
     }
 
     const texts = memoryTypes.map((memoryType) => formatUsageText(memoryType, lastUsage[memoryType]));
-    const byteLines = memoryTypes.map((memoryType) => memoryUsage.formatBytes(memoryType, lastUsage[memoryType]));
 
     usageItem.text = texts.join('  ');
 
     const tooltipLines = [
         l10n.t('Memory usage of the last build'),
-        ...byteLines,
+        ...memoryUsage.formatByteLines(lastUsage),
     ];
 
     usageItem.tooltip = tooltipLines.join('\n');

@@ -55,6 +55,8 @@
     "view.libraries": "Bibliotheken",
     "welcome.boards.loading": "Board-Pakete werden geladen …\n[Neu laden](command:arduinoSot.core.refresh)",
     "welcome.libraries.loading": "Bibliotheken werden geladen …\n[Neu laden](command:arduinoSot.lib.refresh)",
+    "welcome.boards.notLoaded": "Board-Pakete konnten nicht geladen werden.\n[Neu laden](command:arduinoSot.core.refresh)",
+    "welcome.libraries.notLoaded": "Bibliotheken konnten nicht geladen werden.\n[Neu laden](command:arduinoSot.lib.refresh)",
     "cmd.boardOption": "Board-Option ändern",
     "view.project": "Projekt",
     "welcome.project": "Die geöffnete Datei gehört zu keinem Arduino-Projekt.\n[Projekt einrichten](command:arduinoSot.initProject)\n[Neuer Sketch](command:arduinoSot.newSketch)",

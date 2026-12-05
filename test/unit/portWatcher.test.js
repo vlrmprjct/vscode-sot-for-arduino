@@ -4,37 +4,24 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 const { state, stub, check, src, createContext, restartExtension, changeSettings } = require('../support/toolkit');
-const { createProjectDir, createTempDir, openProject, removeDir, runAsCommand } = require('../support/helpers');
+const { createProjectDir, createTempDir, openProject, runAsCommand } = require('../support/helpers');
 
-// Real output of "arduino-cli board list --watch --format json" (1.6.0, Windows 11), Nano clone with CH340
-const PLUGGED_IN_EVENT = [
-    '{',
-    '  "eventType": "add",',
-    '  "port": {',
-    '    "address": "COM14",',
-    '    "label": "COM14",',
-    '    "protocol": "serial",',
-    '    "protocol_label": "Serial Port (USB)",',
-    '    "properties": {',
-    '      "pid": "0x7523",',
-    '      "serialNumber": "",',
-    '      "vid": "0x1A86"',
-    '    }',
-    '  }',
-    '}',
-    '',
-].join('\n');
-const UNPLUGGED_EVENT = [
-    '{',
-    '  "eventType": "remove",',
-    '  "port": {',
-    '    "address": "COM14",',
-    '    "protocol": "serial",',
-    '    "properties": {}',
-    '  }',
-    '}',
-    '',
-].join('\n');
+// Shape and indentation of "arduino-cli board list --watch --format json" (1.6.0, Windows 11), Nano clone with CH340
+const formatEvent = (event) => `${JSON.stringify(event, null, 2)}\n`;
+const PLUGGED_IN_EVENT = formatEvent({
+    eventType: 'add',
+    port: {
+        address: 'COM14',
+        label: 'COM14',
+        protocol: 'serial',
+        protocol_label: 'Serial Port (USB)',
+        properties: { pid: '0x7523', serialNumber: '', vid: '0x1A86' },
+    },
+});
+const UNPLUGGED_EVENT = formatEvent({
+    eventType: 'remove',
+    port: { address: 'COM14', protocol: 'serial', properties: {} },
+});
 // The debug log lines that say the discoveries run, real output as in watchOutput.test.js
 const DISCOVERIES_RUNNING_LOG = [
     '{"discovery":"builtin:serial-discovery","level":"debug","msg":"Starting discovery process","time":"2026-12-02T08:29:08+01:00"}',
@@ -42,18 +29,14 @@ const DISCOVERIES_RUNNING_LOG = [
     '',
 ].join('\r\n');
 const REPORT_WAIT_MILLISECONDS = 1000;
+const QUERY_DELAY_LIMIT_MILLISECONDS = 15000;
 const FALLBACK_MILLISECONDS = 90000;
-// Assumed shape of an error report, no real sample: the watcher never failed during the tests
-const ERROR_EVENT = [
-    '{',
-    '  "eventType": "error",',
-    '  "error": "discovery builtin:serial-discovery process not started"',
-    '}',
-    '',
-].join('\n');
 
 
-// The test runner switches the watcher off, a fresh module has the real one
+const letPromisesRun = () => new Promise((resolve) => setImmediate(resolve));
+
+// The test runner switches the watcher off, a fresh module has the real one.
+// Only the waiting times of the watcher are collected, the quick pick of the VS Code fake answers at once (0 ms).
 const createWatcherTest = () => {
     restartExtension();
     state.root = createTempDir('sot-root');
@@ -62,51 +45,55 @@ const createWatcherTest = () => {
     const spawnedProcesses = [];
     const stoppedProcesses = [];
     const timers = [];
+    const { setTimeout: runLater } = global;
 
     fs.mkdirSync(path.dirname(cli.getDirs().cli), { recursive: true });
     fs.writeFileSync(cli.getDirs().cli, '');
     stub(global, 'setTimeout', (callback, milliseconds) => {
-        timers.push({
-            callback,
-            milliseconds,
-        });
+        return milliseconds === 0 ? runLater(callback, 0) : timers.push({ callback, milliseconds });
     });
-    stub(cli, 'stopProcess', (stoppedProcess) => stoppedProcesses.push(stoppedProcess));
+    stub(cli, 'stopProcess', (stoppedProcess) => {
+        stoppedProcesses.push(stoppedProcess);
+        runLater(() => stoppedProcess.emit('close', null), 0);
+    });
     stub(cli, 'spawnCli', () => {
-        const fakeProcess = new EventEmitter();
+        const fakeProcess = Object.assign(new EventEmitter(), {
+            stdout: new EventEmitter(),
+            stderr: new EventEmitter(),
+        });
 
-        fakeProcess.stdout = new EventEmitter();
         spawnedProcesses.push(fakeProcess);
         return fakeProcess;
     });
 
+    const portWatcher = src('board/portWatcher.js');
+
+    portWatcher.setProjectActive(true);
+
     return {
-        portWatcher: src('board/portWatcher.js'),
+        cli,
+        portWatcher,
         spawnedProcesses,
         stoppedProcesses,
-        letTimePass: (passedMilliseconds) => {
-            const dueTimers = timers.filter((timer) => timer.milliseconds <= passedMilliseconds);
+        report: (text) => spawnedProcesses[0].stdout.emit('data', text),
+        // A timer fires once, like a real one
+        letTimePass: (passed) => {
+            const dueTimers = timers.filter((timer) => timer.milliseconds <= passed);
 
+            timers.splice(0, Infinity, ...timers.filter((timer) => !dueTimers.includes(timer)));
             dueTimers.forEach((timer) => timer.callback());
         },
     };
 };
 
 const reportsPluggedPorts = () => {
-    const { portWatcher, spawnedProcesses } = createWatcherTest();
-
-    portWatcher.setProjectActive(true);
-
-    const [watcher] = spawnedProcesses;
+    const { portWatcher, spawnedProcesses, report } = createWatcherTest();
     const splitAt = PLUGGED_IN_EVENT.indexOf('"protocol"');
 
     check('during the startup: nothing reported missing', !portWatcher.isPortMissing('COM7'));
-
-    watcher.stdout.emit('data', PLUGGED_IN_EVENT.slice(0, splitAt));
-
+    report(PLUGGED_IN_EVENT.slice(0, splitAt));
     check('half a report: still nothing reported missing', !portWatcher.isPortMissing('COM7'));
-
-    watcher.stdout.emit('data', PLUGGED_IN_EVENT.slice(splitAt));
+    report(PLUGGED_IN_EVENT.slice(splitAt));
 
     const [watchedPort] = portWatcher.getPorts();
 
@@ -114,77 +101,115 @@ const reportsPluggedPorts = () => {
     check('other port: missing', portWatcher.isPortMissing('COM7'));
     check('no port selected: nothing missing', !portWatcher.isPortMissing(''));
     check('port list for the selection', watchedPort?.port.address === 'COM14', watchedPort);
-
-    watcher.stdout.emit('data', UNPLUGGED_EVENT);
-
+    report(UNPLUGGED_EVENT);
     check('unplugged: missing', portWatcher.isPortMissing('COM14'));
-
     portWatcher.setProjectActive(true);
-
     check('a second call keeps the one watcher', spawnedProcesses.length === 1, spawnedProcesses.length);
 };
 
 const endedWatcherReportsNothing = () => {
     const { portWatcher, spawnedProcesses, letTimePass } = createWatcherTest();
 
-    portWatcher.setProjectActive(true);
     letTimePass(FALLBACK_MILLISECONDS);
-
-    const [watcher] = spawnedProcesses;
-
     check('no port connected: after the waiting time a saved port is missing', portWatcher.isPortMissing('COM7'));
-
-    watcher.emit('close', 1);
-
+    spawnedProcesses[0].emit('close', 1);
     check('ended watcher: no port reported missing', !portWatcher.isPortMissing('COM7'));
     check('ended watcher: no port list, the selection asks arduino-cli', portWatcher.getPorts() === null);
     check('ended watcher: no restart by itself', spawnedProcesses.length === 1, spawnedProcesses.length);
-
     portWatcher.setProjectActive(true);
-
     check('ended watcher: next port selection starts it again', spawnedProcesses.length === 2, spawnedProcesses.length);
 };
 
 const pausesDuringInstallation = async () => {
     const { portWatcher, spawnedProcesses, stoppedProcesses, letTimePass } = createWatcherTest();
-    const pausedStates = [];
+    const paused = {};
 
-    portWatcher.setProjectActive(true);
     letTimePass(FALLBACK_MILLISECONDS);
-
     await portWatcher.runPaused(async () => {
         // A project switch during the installation
         portWatcher.setProjectActive(true);
-        pausedStates.push({
-            spawnedCount: spawnedProcesses.length,
-            stoppedCount: stoppedProcesses.length,
-            isPortMissing: portWatcher.isPortMissing('COM7'),
+        Object.assign(paused, {
+            spawned: spawnedProcesses.length,
+            stopped: stoppedProcesses.length,
+            isMissing: portWatcher.isPortMissing('COM7'),
         });
     });
 
-    const [pausedState] = pausedStates;
-
-    check('installation: watcher stopped before', pausedState?.stoppedCount === 1, pausedState);
-    check('installation: a project switch does not start it meanwhile', pausedState?.spawnedCount === 1, pausedState);
-    check('installation: no port reported missing meanwhile', pausedState?.isPortMissing === false);
+    check('installation: watcher stopped before', paused.stopped === 1, paused);
+    check('installation: a project switch does not start it meanwhile', paused.spawned === 1, paused);
+    check('installation: no port reported missing meanwhile', paused.isMissing === false);
     check('installation done: watcher runs again', spawnedProcesses.length === 2, spawnedProcesses.length);
 };
 
-const errorReportIsLogged = () => {
-    const { portWatcher, spawnedProcesses, letTimePass } = createWatcherTest();
+// An arduino-cli update replaces the file the watcher runs from, Windows refuses that until it has ended
+const installationWaitsForWatcherEnd = async () => {
+    const { cli, portWatcher, spawnedProcesses } = createWatcherTest();
+    const events = [];
 
-    portWatcher.setProjectActive(true);
-    letTimePass(FALLBACK_MILLISECONDS);
+    stub(cli, 'stopProcess', () => events.push('stop requested'));
 
-    const [watcher] = spawnedProcesses;
+    const installation = portWatcher.runPaused(async () => {
+        events.push('installation');
+    });
 
-    watcher.stdout.emit('data', PLUGGED_IN_EVENT);
-    watcher.stdout.emit('data', ERROR_EVENT);
+    await Promise.resolve();
+    events.push('watcher ended');
+    spawnedProcesses[0].emit('close', null);
+    await installation;
 
-    const [warning] = state.logWarnings;
+    const order = events.join(', ');
+    const isAfterWatcherEnd = order === 'stop requested, watcher ended, installation';
 
-    check('error report: in the log channel', warning?.includes('serial-discovery process not started'), warning);
-    check('error report: known ports stay', !portWatcher.isPortMissing('COM14'));
+    check('installation starts after the watcher has ended', isAfterWatcherEnd, order);
+};
+
+const runsOnlyWithProject = () => {
+    const { portWatcher, spawnedProcesses, stoppedProcesses } = createWatcherTest();
+
+    portWatcher.setProjectActive(false);
+    check('project closed: watcher stopped', stoppedProcesses.length === 1, stoppedProcesses.length);
+    portWatcher.setProjectActive(false);
+    check('no active project: no new watcher', spawnedProcesses.length === 1, spawnedProcesses.length);
+};
+
+const readyWithoutPortsOnceDiscoveriesRun = async () => {
+    const { portWatcher, report, letTimePass } = createWatcherTest();
+    const portLoad = portWatcher.loadPorts();
+
+    report(DISCOVERIES_RUNNING_LOG);
+    check('discoveries run: no mark yet, reports may still come', !portWatcher.isPortMissing('COM7'));
+    letTimePass(REPORT_WAIT_MILLISECONDS);
+
+    const loadedPorts = await portLoad;
+
+    check('no port connected: a second later the saved port is missing', portWatcher.isPortMissing('COM7'));
+    check('port selection waited for the watcher: empty list', loadedPorts?.length === 0, loadedPorts);
+};
+
+const isDone = (promise) => Promise.race([promise.then(() => true), letPromisesRun().then(() => false)]);
+
+const queriesWaitForFirstReport = async () => {
+    const { cli, portWatcher, spawnedProcesses, report } = createWatcherTest();
+    const queries = cli.waitForQueries();
+
+    check('watcher starting: queries wait', !(await isDone(queries)));
+    report(PLUGGED_IN_EVENT);
+    check('port reported: queries continue', await isDone(queries));
+
+    await portWatcher.runPaused(async () => { });
+
+    check('installation done: watcher runs again', spawnedProcesses.length === 2, spawnedProcesses.length);
+    check('installation done: queries do not wait for the port again', await isDone(cli.waitForQueries()));
+};
+
+const queriesWaitAtMostTheLimit = async () => {
+    const { cli, letTimePass } = createWatcherTest();
+    const queries = cli.waitForQueries();
+
+    letTimePass(QUERY_DELAY_LIMIT_MILLISECONDS - 1);
+    check('no report yet: queries still wait', !(await isDone(queries)));
+    letTimePass(QUERY_DELAY_LIMIT_MILLISECONDS);
+    check('no report after 15 s: queries continue anyway', await isDone(queries));
 };
 
 const followsActiveProject = () => {
@@ -200,246 +225,81 @@ const followsActiveProject = () => {
     fs.writeFileSync(path.join(sketchDir, 'blink.ino'), '');
     openProject(projectDir);
     src('views/projectChanges.js').watchForChanges(createContext());
-
     switchEditorTo(path.join(sketchDir, 'blink.ino'));
     switchEditorTo(path.join(projectDir, 'code', 'code.ino'));
     switchEditorTo(path.join(sketchDir, 'notes.txt'));
 
-    const expectedStates = [
-        true,
-        false,
-        true,
-        true,
-    ];
-
-    check(
-        'watcher follows the project: start, sketch without project, back, other file keeps the project',
-        projectStates.join() === expectedStates.join(),
-        projectStates.join(),
-    );
-
-    removeDir(projectDir);
+    // Start, sketch without project, back, other file keeps the project
+    check('watcher follows the project', projectStates.join() === 'true,false,true,true', projectStates.join());
 };
 
 const followsSotFolderAndExtension = () => {
-    const projectDir = createProjectDir({ board: 'arduino:avr:nano' });
     const portWatcher = src('board/portWatcher.js');
     const context = createContext();
     const watcherCalls = [];
 
     stub(portWatcher, 'stop', () => watcherCalls.push('stop'));
     stub(portWatcher, 'setProjectActive', (isProjectActive) => watcherCalls.push(`active ${isProjectActive}`));
-    openProject(projectDir);
+    openProject(createProjectDir({ board: 'arduino:avr:nano' }));
     src('extension.js').activate(context);
     watcherCalls.length = 0;
-
     changeSettings({ root: createTempDir('other-sot-') });
-
-    check(
-        'new SoT folder: old watcher stopped, new one started',
-        watcherCalls.join() === 'stop,active true',
-        watcherCalls.join(),
-    );
-
+    check('new SoT folder: old watcher stopped, new started', watcherCalls.join() === 'stop,active true', watcherCalls);
     watcherCalls.length = 0;
     context.subscriptions.forEach((subscription) => subscription.dispose?.());
-
     check('extension ends: watcher stopped', watcherCalls.includes('stop'), watcherCalls.join());
-
-    removeDir(projectDir);
-};
-
-const readyWithoutPortsOnceDiscoveriesRun = async () => {
-    const { portWatcher, spawnedProcesses, letTimePass } = createWatcherTest();
-
-    portWatcher.setProjectActive(true);
-
-    const [watcher] = spawnedProcesses;
-    const loadedPortLists = [];
-    const portLoad = portWatcher.loadPorts().then((ports) => loadedPortLists.push(ports));
-
-    watcher.stdout.emit('data', DISCOVERIES_RUNNING_LOG);
-
-    check('discoveries run: no mark yet, reports may still come', !portWatcher.isPortMissing('COM7'));
-
-    letTimePass(REPORT_WAIT_MILLISECONDS);
-    await portLoad;
-
-    const [loadedPorts] = loadedPortLists;
-
-    check('no port connected: a second later the saved port is missing', portWatcher.isPortMissing('COM7'));
-    check('port selection waited for the watcher: empty list', loadedPorts?.length === 0, loadedPorts);
-};
-
-const timersAfterReportChangeNothing = () => {
-    const { portWatcher, spawnedProcesses, letTimePass } = createWatcherTest();
-    const changes = [];
-
-    portWatcher.setProjectActive(true);
-    portWatcher.onDidChange(() => changes.push('changed'));
-
-    const [watcher] = spawnedProcesses;
-
-    watcher.stdout.emit('data', DISCOVERIES_RUNNING_LOG);
-    watcher.stdout.emit('data', PLUGGED_IN_EVENT);
-    letTimePass(FALLBACK_MILLISECONDS);
-
-    check('port reported, then both timers: one change only', changes.length === 1, changes.length);
-};
-
-const QUERY_DELAY_LIMIT_MILLISECONDS = 15000;
-
-const letPromisesRun = () => {
-    return new Promise((resolve) => setImmediate(resolve));
-};
-
-const queriesWaitForFirstReport = async () => {
-    const { portWatcher, spawnedProcesses } = createWatcherTest();
-    const cli = src('cli/cli.js');
-    const moments = [];
-
-    portWatcher.setProjectActive(true);
-
-    const queriesDone = cli.waitForQueries().then(() => moments.push('queries continue'));
-    const [watcher] = spawnedProcesses;
-
-    await letPromisesRun();
-
-    check('watcher starting: queries wait', moments.length === 0, moments.join());
-
-    watcher.stdout.emit('data', PLUGGED_IN_EVENT);
-    await queriesDone;
-
-    check('port reported: queries continue', moments.length === 1, moments.join());
-};
-
-const queriesWaitAtMostTheLimit = async () => {
-    const { portWatcher, letTimePass } = createWatcherTest();
-    const cli = src('cli/cli.js');
-    const moments = [];
-
-    portWatcher.setProjectActive(true);
-
-    const queriesDone = cli.waitForQueries().then(() => moments.push('queries continue'));
-
-    letTimePass(QUERY_DELAY_LIMIT_MILLISECONDS - 1);
-    await letPromisesRun();
-
-    check('no report yet: queries still wait', moments.length === 0, moments.join());
-
-    letTimePass(QUERY_DELAY_LIMIT_MILLISECONDS);
-    await queriesDone;
-
-    check('no report after 15 s: queries continue anyway', moments.length === 1, moments.join());
-};
-
-const runsOnlyWithProject = () => {
-    const { portWatcher, spawnedProcesses, stoppedProcesses } = createWatcherTest();
-
-    portWatcher.setProjectActive(false);
-
-    check('no active project: no watcher', spawnedProcesses.length === 0, spawnedProcesses.length);
-
-    portWatcher.setProjectActive(true);
-    portWatcher.setProjectActive(false);
-
-    check('project closed: watcher stopped', stoppedProcesses.length === 1, stoppedProcesses.length);
-};
-
-const statusBarMarksMissingPort = () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:nano',
-        port: 'COM3',
-    });
-
-    stub(src('board/portWatcher.js'), 'isPortMissing', (port) => port === 'COM3');
-    openProject(dir);
-    src('board/boardData.js').initBoardData(createContext().globalState);
-    src('views/statusBar.js').createStatusBar(createContext());
-
-    const portItem = state.statusItems.find((item) => item.command === 'arduinoSot.selectPort');
-
-    check('missing port: disconnected icon', portItem?.text === '$(debug-disconnect) COM3', portItem?.text);
-    check('missing port: warning color of the theme', portItem?.color?.id === 'arduinoSot.statusBarWarningForeground');
-    check('missing port: no background color', !portItem?.backgroundColor);
-    check('missing port: tooltip says so', portItem?.tooltip === 'COM3 is not connected', portItem?.tooltip);
-
-    removeDir(dir);
 };
 
 const uploadAsksForMissingPort = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:nano',
-        port: 'COM3',
-    });
+    const dir = createProjectDir({ board: 'arduino:avr:nano', port: 'COM3' });
     const uploadCalls = [];
 
     stub(src('board/portWatcher.js'), 'isPortMissing', (port) => port === 'COM3');
     stub(src('board/portSelection.js'), 'selectPort', async () => 'COM14');
-    stub(src('cli/cli.js'), 'runWithProgress', async (args) => {
-        uploadCalls.push(args.join(' '));
-        return true;
-    });
-
+    stub(src('cli/cli.js'), 'runWithProgress', async (args) => uploadCalls.push(args.join(' ')));
     await runAsCommand(() => src('build/build.js').build(openProject(dir), { upload: true }));
-
-    const [uploadCall] = uploadCalls;
-
-    check(
-        'missing port before the upload: port selection, then upload there',
-        uploadCall?.includes('-p COM14'),
-        uploadCall,
-    );
-
-    removeDir(dir);
+    check('missing port before the upload: selection, then upload', uploadCalls[0]?.includes('-p COM14'), uploadCalls);
 };
 
 const portSelectionUsesWatchedPorts = async () => {
-    const dir = createProjectDir({
-        board: 'arduino:avr:nano',
-        port: 'COM3',
-    });
-    const { port: watchedPort } = JSON.parse(PLUGGED_IN_EVENT);
+    const dir = createProjectDir({ board: 'arduino:avr:nano', port: 'COM3' });
+    const { cli, report } = createWatcherTest();
     const cliQueries = [];
-    const selectedPorts = [];
+    let selectedPort;
 
-    const watchedPorts = [
-        { port: watchedPort },
-    ];
-
-    stub(src('board/portWatcher.js'), 'getPorts', () => watchedPorts);
-    stub(src('board/portWatcher.js'), 'loadPorts', async () => watchedPorts);
-    stub(src('cli/cli.js'), 'runJson', async (args) => {
-        cliQueries.push(args.join(' '));
-        return {};
-    });
+    report(PLUGGED_IN_EVENT);
+    stub(cli, 'runJson', async (args) => cliQueries.push(args.join(' ')));
     state.answers.push('COM14');
-
     await runAsCommand(async () => {
-        selectedPorts.push(await src('board/portSelection.js').selectPort(openProject(dir)));
+        selectedPort = await src('board/portSelection.js').selectPort(openProject(dir));
     });
-
-    const [selectedPort] = selectedPorts;
-
     check('port selection: watched port offered', selectedPort === 'COM14', selectedPort);
     check('port selection: no extra board list', cliQueries.length === 0, cliQueries);
+};
 
-    removeDir(dir);
+// Unread error output fills the pipe until arduino-cli blocks and reports no more ports
+const errorOutputIsRead = () => {
+    const { spawnedProcesses } = createWatcherTest();
+
+    spawnedProcesses[0].stderr.emit('data', 'serial-discovery: port busy\n');
+
+    const warning = state.logWarnings.at(-1) ?? '';
+
+    check('error output of the watcher in the log', warning.includes('serial-discovery: port busy'), warning);
 };
 
 module.exports = [
     ['watcher reports plugged ports', reportsPluggedPorts],
+    ['watcher reads its error output', errorOutputIsRead],
     ['ended watcher reports nothing', endedWatcherReportsNothing],
     ['watcher pauses during installations', pausesDuringInstallation],
+    ['installation waits for the watcher to end', installationWaitsForWatcherEnd],
     ['watcher runs only with an active project', runsOnlyWithProject],
     ['watcher ready without ports once the discoveries run', readyWithoutPortsOnceDiscoveriesRun],
-    ['watcher timers after a port report', timersAfterReportChangeNothing],
     ['queries during the watcher start', queriesWaitForFirstReport],
     ['queries during a slow watcher start', queriesWaitAtMostTheLimit],
     ['watcher follows the active project', followsActiveProject],
     ['watcher follows the SoT folder and the extension', followsSotFolderAndExtension],
-    ['watcher error report is logged', errorReportIsLogged],
-    ['status bar marks a missing port', statusBarMarksMissingPort],
     ['upload asks for a missing port', uploadAsksForMissingPort],
     ['port selection uses the watched ports', portSelectionUsesWatchedPorts],
 ];

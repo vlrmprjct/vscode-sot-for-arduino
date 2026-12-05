@@ -3,9 +3,10 @@
 const vscode = require('vscode');
 const path = require('path');
 
-// The file part is lazy (.+?) because a Windows path "C:\…" contains a colon itself
+// The file part is lazy (.+?) because a Windows path "C:\…" contains a colon itself.
+// Newer binutils (ESP32, RP2040) put the section between line and message: "code.ino:5:(.text.loop+0x3): …".
 const GCC_PATTERN = /^(?<file>.+?):(?<line>\d+):(?:(?<column>\d+):)? (?<severity>fatal error|error|warning|note): (?<message>.*)$/;
-const LINKER_PATTERN = /^(?<file>.+?):(?<line>\d+): (?<message>undefined reference to .*)$/;
+const LINKER_PATTERN = /^(?<file>.+?):(?<line>\d+):(?:\([^)]*\):)? (?<message>undefined reference to .*)$/;
 
 const SEVERITIES = {
     'fatal error': vscode.DiagnosticSeverity.Error,

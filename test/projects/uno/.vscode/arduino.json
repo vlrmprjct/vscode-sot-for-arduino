@@ -1,5 +1,0 @@
-{
-    "sketch": "code/code.ino",
-    "output": "build",
-    "board": "arduino:avr:uno"
-}

@@ -3,8 +3,8 @@
     "displayName": "%displayName%",
     "description": "%description%",
     "icon": "media/icon.png",
-    "version": "0.2.1",
-    "publisher": "vlrm",
+    "version": "0.3.0",
+    "publisher": "vlrmprjct",
     "author": {
         "name": "Thomas",
         "email": "mail@lokalnetz.com"
@@ -42,6 +42,16 @@
         "serial monitor",
         "iot"
     ],
+    "scripts": {
+        "test": "node test/run.js",
+        "test:unit": "node test/run.js unit",
+        "test:cli": "node test/run.js cli",
+        "test:projects": "node test/run.js projects",
+        "test:firststart": "node test/run.js firststart",
+        "test:all": "node test/run.js all",
+        "l10n": "node test/checks/l10n.js",
+        "package": "npx --yes @vscode/vsce@4.1.1 package --githubBranch main --no-dependencies"
+    },
     "main": "./src/extension.js",
     "l10n": "./l10n",
     "extensionKind": [
@@ -388,13 +398,23 @@
             },
             {
                 "view": "arduinoSot.boards",
-                "when": "config.arduinoSot.root",
+                "when": "config.arduinoSot.root && !arduinoSot.core.isNotLoaded",
                 "contents": "%welcome.boards.loading%"
             },
             {
+                "view": "arduinoSot.boards",
+                "when": "config.arduinoSot.root && arduinoSot.core.isNotLoaded",
+                "contents": "%welcome.boards.notLoaded%"
+            },
+            {
                 "view": "arduinoSot.libraries",
-                "when": "config.arduinoSot.root",
+                "when": "config.arduinoSot.root && !arduinoSot.lib.isNotLoaded",
                 "contents": "%welcome.libraries.loading%"
+            },
+            {
+                "view": "arduinoSot.libraries",
+                "when": "config.arduinoSot.root && arduinoSot.lib.isNotLoaded",
+                "contents": "%welcome.libraries.notLoaded%"
             }
         ],
         "colors": [
@@ -497,7 +517,7 @@
                 },
                 {
                     "command": "arduinoSot.installBasics",
-                    "when": "view =~ /^arduinoSot\\.(boards|libraries)$/",
+                    "when": "view =~ /^arduinoSot\\.(boards|libraries)$/ && (!arduinoSot.core.hasBasicPackage || !arduinoSot.lib.hasBasicPackage)",
                     "group": "more@4"
                 },
                 {
@@ -648,6 +668,30 @@
                 {
                     "command": "arduinoSot.linkArduinoIde",
                     "when": "arduinoSot.canLinkArduinoIde"
+                },
+                {
+                    "command": "arduinoSot.core.search",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.core.refresh",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.core.updateAll",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.lib.search",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.lib.refresh",
+                    "when": "config.arduinoSot.root"
+                },
+                {
+                    "command": "arduinoSot.lib.updateAll",
+                    "when": "config.arduinoSot.root"
                 }
             ]
         }

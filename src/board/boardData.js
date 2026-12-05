@@ -3,7 +3,6 @@
 const vscode = require('vscode');
 const fs = require('fs');
 const cli = require('../cli/cli');
-const portWatcher = require('./portWatcher');
 const { showNotificationProgress } = require('../common/commandFlow');
 
 const { l10n } = vscode;
@@ -15,8 +14,9 @@ const LIST_ALL_ARGS = [
 ];
 
 let boardNames = new Map();
+let boardNamesRoot = '';
+let needsProgrammerByFqbn = new Map();
 let globalStorage = null;
-let lastDetectedPorts = [];
 const boardDetailsCache = new Map();
 const boardNamesChanged = new vscode.EventEmitter();
 
@@ -38,6 +38,8 @@ const loadBoardNames = async ({ forceReload = false } = {}) => {
 
     if (canUseSavedNames) {
         boardNames = new Map(savedNames.names);
+        boardNamesRoot = savedNames.root;
+        needsProgrammerByFqbn = new Map(savedNames.needsProgrammer);
         boardNamesChanged.fire();
         return;
     }
@@ -74,18 +76,36 @@ const updateInstalledBoards = (boardList, root) => {
         board.fqbn,
         board.name,
     ]));
+    boardNamesRoot = root;
+    needsProgrammerByFqbn = new Map();
     boardDetailsCache.clear();
 
-    globalStorage.update(NAMES_STORAGE_KEY, {
-        root,
-        names: [...boardNames],
-    });
-
+    saveBoardData();
     boardNamesChanged.fire();
+};
+
+const saveBoardData = () => {
+    globalStorage.update(NAMES_STORAGE_KEY, {
+        root: boardNamesRoot,
+        names: [...boardNames],
+        needsProgrammer: [...needsProgrammerByFqbn],
+    });
 };
 
 const getBoardName = (fqbn) => {
     return boardNames.get(fqbn) ?? fqbn;
+};
+
+const getSavedNeedsProgrammer = (fqbn) => {
+    return needsProgrammerByFqbn.get(fqbn);
+};
+
+const rememberNeedsProgrammer = (fqbn, needsProgrammer) => {
+    needsProgrammerByFqbn.set(fqbn, needsProgrammer);
+
+    if (boardNames.has(fqbn)) {
+        saveBoardData();
+    }
 };
 
 const reloadBoardData = () => {
@@ -107,28 +127,6 @@ const loadAllBoards = async () => {
     }
 
     return getCachedBoards();
-};
-
-const getLastDetectedPorts = () => {
-    return portWatcher.getPorts() ?? lastDetectedPorts;
-};
-
-// Without a running watcher (no project, installation) the discoveries have to run once
-const detectPorts = async () => {
-    const watchedPorts = await portWatcher.loadPorts();
-
-    if (watchedPorts) {
-        return watchedPorts;
-    }
-
-    const boardList = await cli.runJson([
-        'board',
-        'list',
-    ]);
-
-    lastDetectedPorts = boardList.detected_ports ?? [];
-
-    return lastDetectedPorts;
 };
 
 const loadBoardDetails = (project) => {
@@ -194,10 +192,10 @@ module.exports = {
     loadBoardNames,
     onDidChangeBoardNames: boardNamesChanged.event,
     getBoardName,
+    getSavedNeedsProgrammer,
+    rememberNeedsProgrammer,
     getCachedBoards,
     loadAllBoards,
-    getLastDetectedPorts,
-    detectPorts,
     loadBoardDetails,
     loadBoardOptions,
     loadProgrammers,

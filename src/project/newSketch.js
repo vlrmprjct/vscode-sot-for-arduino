@@ -20,13 +20,10 @@ const SKETCH_LINES = [
     '}',
     '',
 ];
-const INVALID_NAME_CHARACTERS = /[<>:"/\\|?*]/;
 
 
 const createNewSketch = async () => {
-    const parentDir = await selectParentDir();
-    const projectName = await selectProjectName(parentDir);
-    const projectDir = path.join(parentDir, projectName);
+    const projectDir = await selectProjectDir();
     const sketchFile = writeSketchFile(projectDir);
     const project = projects.createProject(projectDir, sketchFile);
 
@@ -35,50 +32,24 @@ const createNewSketch = async () => {
 };
 
 
-const selectParentDir = async () => {
+const selectProjectDir = async () => {
     const [firstFolder] = vscode.workspace.workspaceFolders ?? [];
     const suggestedDir = firstFolder ? path.dirname(firstFolder.uri.fsPath) : undefined;
 
-    const folders = await vscode.window.showOpenDialog({
-        title: l10n.t('New sketch: folder for the project'),
-        openLabel: l10n.t('Create project here'),
-        canSelectFiles: false,
-        canSelectFolders: true,
+    const projectUri = await vscode.window.showSaveDialog({
+        title: l10n.t('New sketch: place and name of the project folder'),
+        saveLabel: l10n.t('Create project'),
         defaultUri: suggestedDir ? vscode.Uri.file(suggestedDir) : undefined,
     });
+    const projectDir = requireAnswer(projectUri).fsPath;
+    // The save dialog lets the user confirm an existing file, it would be overwritten
+    const isTaken = fs.existsSync(projectDir);
 
-    const [parentFolder] = requireAnswer(folders);
+    if (isTaken) {
+        throw new Error(l10n.t('{0} already exists.', projectDir));
+    }
 
-    return parentFolder.fsPath;
-};
-
-const selectProjectName = async (parentDir) => {
-    const validateName = (text) => {
-        const name = text.trim();
-
-        if (!name) {
-            return l10n.t('Enter a name.');
-        }
-
-        if (INVALID_NAME_CHARACTERS.test(name)) {
-            return l10n.t('A folder name cannot contain < > : " / \\ | ? *');
-        }
-
-        if (fs.existsSync(path.join(parentDir, name))) {
-            return l10n.t('{0} already exists.', path.join(parentDir, name));
-        }
-
-        return undefined;
-    };
-
-    const answer = await vscode.window.showInputBox({
-        title: l10n.t('New sketch'),
-        prompt: l10n.t('Project name (becomes the folder name in {0})', parentDir),
-        ignoreFocusOut: true,
-        validateInput: validateName,
-    });
-
-    return requireAnswer(answer).trim();
+    return projectDir;
 };
 
 // arduino-cli needs the main file named like its folder: <project>\<project>.ino or <project>\code\code.ino

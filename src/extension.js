@@ -129,11 +129,16 @@ const withProject = (commandFunction, { needsBoard = false, changesProject = fal
 
         const isBoardMissing = needsBoard && !project.config.board;
 
-        if (isBoardMissing) {
-            return boardSelection.selectBoard(await requireProject(CHANGES_PROJECT));
+        if (!isBoardMissing) {
+            return commandFunction(project, ...args);
         }
 
-        return commandFunction(project, ...args);
+        // The board is chosen for the project to change, then the command goes on with it
+        const boardProject = await requireProject(CHANGES_PROJECT);
+
+        await boardSelection.selectBoard(boardProject);
+
+        return commandFunction(boardProject, ...args);
     };
 };
 

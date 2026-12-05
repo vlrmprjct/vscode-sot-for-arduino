@@ -33,61 +33,46 @@ const WATCH_OUTPUT = [
 ].join('\r\n');
 
 
-const createOutput = () => {
-    const readings = [];
-    const { WatchOutput } = src('board/watchOutput.js');
-    const output = new WatchOutput({
-        onEvent: (event) => readings.push(`${event.eventType} ${event.port.address}`),
-        onDiscoveriesRunning: () => readings.push('discoveries running'),
-    });
+const splitIntoPieces = (text, pieceLength) => {
+    const pieces = [];
 
-    return {
-        output,
-        readings,
-    };
-};
-
-const readsLogAndReports = () => {
-    const { output, readings } = createOutput();
-
-    output.readText(WATCH_OUTPUT);
-
-    const expectedReadings = [
-        'discoveries running',
-        'add COM15',
-    ];
-
-    check(
-        'debug log and report: running only after the last of three discoveries, then the port',
-        readings.join() === expectedReadings.join(),
-        readings.join(),
-    );
-};
-
-const readsPiecesOfAnyLength = () => {
-    const { output, readings } = createOutput();
-    const pieceLength = 7;
-
-    for (let start = 0; start < WATCH_OUTPUT.length; start += pieceLength) {
-        output.readText(WATCH_OUTPUT.slice(start, start + pieceLength));
+    for (let start = 0; start < text.length; start += pieceLength) {
+        pieces.push(text.slice(start, start + pieceLength));
     }
 
-    const isSameReading = readings.join() === 'discoveries running,add COM15';
-
-    check('output in pieces of 7 characters: same readings', isSameReading, readings.join());
+    return pieces;
 };
 
-const ignoresOtherText = () => {
-    const { output, readings } = createOutput();
+// A log line and a report that are no valid JSON
+const BROKEN_OUTPUT = [
+    '{"level":"debug",}',
+    '{',
+    '  "eventType": "add",,',
+    '}',
+    '',
+].join('\r\n');
 
-    output.readText('Downloading index: package_index.tar.bz2 downloaded\r\n');
-    output.readText(WATCH_OUTPUT);
-
-    check('a plain text line before: no error, same readings', readings.join() === 'discoveries running,add COM15');
-};
-
-module.exports = [
-    ['watcher output: debug log and port reports', readsLogAndReports],
-    ['watcher output in pieces', readsPiecesOfAnyLength],
-    ['watcher output with plain text', ignoresOtherText],
+// [case, pieces the output arrives in]
+const FEED_CASES = [
+    ['whole output: running only after the last of three discoveries, then the port', [WATCH_OUTPUT]],
+    ['output in pieces of 7 characters: same readings', splitIntoPieces(WATCH_OUTPUT, 7)],
+    ['a plain text line before: no error, same readings', ['Downloading index: done\r\n', WATCH_OUTPUT]],
+    ['broken JSON before: skipped, same readings', [BROKEN_OUTPUT, WATCH_OUTPUT]],
 ];
+
+const readsLogAndReports = () => {
+    const { WatchOutput } = src('board/watchOutput.js');
+
+    for (const [caseName, pieces] of FEED_CASES) {
+        const readings = [];
+        const output = new WatchOutput({
+            onEvent: (event) => readings.push(`${event.eventType} ${event.port.address}`),
+            onDiscoveriesRunning: () => readings.push('discoveries running'),
+        });
+
+        pieces.forEach((piece) => output.readText(piece));
+        check(caseName, readings.join() === 'discoveries running,add COM15', readings.join());
+    }
+};
+
+module.exports = [['watcher output: debug log and port reports', readsLogAndReports]];

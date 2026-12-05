@@ -3,6 +3,7 @@
 const vscode = require('vscode');
 const childProcess = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { promisify } = require('util');
 const { getSetting } = require('../common/settings');
@@ -29,8 +30,18 @@ const timedOutQueries = new WeakSet();
 let queryDelay = Promise.resolve();
 
 
+// Typed by hand the setting may start with "~" or be relative, arduino-cli needs an absolute folder
 const getRoot = () => {
-    return getSetting('root') || '';
+    const root = getSetting('root') || '';
+
+    if (!root) {
+        return '';
+    }
+
+    const homeDir = os.homedir();
+    const expandedRoot = root.replace(/^~(?=$|[\\/])/, homeDir);
+
+    return path.isAbsolute(expandedRoot) ? expandedRoot : path.join(homeDir, expandedRoot);
 };
 
 const getDirs = () => {

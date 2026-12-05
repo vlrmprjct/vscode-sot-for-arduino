@@ -4,14 +4,20 @@ const vscode = require('vscode');
 const fs = require('fs');
 const path = require('path');
 const cli = require('../cli/cli');
-const cliLock = require('../cli/cliLock');
-const portWatcher = require('../board/portWatcher');
+const { runInstallation } = require('../cli/installation');
 const { saveUserSetting } = require('../common/settings');
 const cliInstaller = require('./cliInstaller');
 const { writeDefaultCliConfig } = require('./cliConfig');
+const { boardSource } = require('../packages/boardSource');
+const { librarySource } = require('../packages/librarySource');
 const { cancelCommand, requireAnswer, requireSuccess, showErrorUnlessCancelled } = require('../common/commandFlow');
 
 const { l10n } = vscode;
+
+const BASIC_PACKAGE_IDS = {
+    core: 'arduino:avr',
+    lib: 'Arduino_BuiltIn',
+};
 
 let runningSetup = null;
 const setupDone = new vscode.EventEmitter();
@@ -128,17 +134,8 @@ const hasCatalogs = () => {
 
 // Without catalogs arduino-cli downloads them silently on its first call (~30 s without any sign).
 const loadCatalogs = async () => {
-    const updateBoardIndex = [
-        'core',
-        'update-index',
-    ];
-    const updateLibraryIndex = [
-        'lib',
-        'update-index',
-    ];
-
-    await runCliOrFail(updateBoardIndex, l10n.t('Loading board catalog (once)'));
-    await runCliOrFail(updateLibraryIndex, l10n.t('Loading library catalog (once)'));
+    await runCliOrFail(boardSource.updateIndexArgs, l10n.t('Loading board catalog (once)'));
+    await runCliOrFail(librarySource.updateIndexArgs, l10n.t('Loading library catalog (once)'));
 };
 
 const showBasicSetupQuestion = async () => {
@@ -154,17 +151,20 @@ const showBasicSetupQuestion = async () => {
     setupDone.fire();
 };
 
+// Without --no-overwrite arduino-cli would also replace an older installed version with the latest one
 const installBasicPackages = async () => {
     const installBoards = [
         'core',
         'install',
-        'arduino:avr',
+        BASIC_PACKAGE_IDS.core,
+        '--no-overwrite',
     ];
     const installLibraries = [
         'lib',
         'install',
-        'Arduino_BuiltIn',
+        BASIC_PACKAGE_IDS.lib,
         '--install-in-builtin-dir',
+        '--no-overwrite',
     ];
 
     try {
@@ -178,13 +178,13 @@ const installBasicPackages = async () => {
 };
 
 const runCliOrFail = async (args, title) => {
-    const runInstallation = () => cli.runWithProgress(args, { title });
-    const isSuccessful = await cliLock.runExclusively(title, () => portWatcher.runPaused(runInstallation));
+    const isSuccessful = await runInstallation(title, () => cli.runWithProgress(args, { title }));
 
     requireSuccess(isSuccessful, title);
 };
 
 module.exports = {
+    BASIC_PACKAGE_IDS,
     onDidSetup: setupDone.event,
     ensureSetup,
     trySetup,

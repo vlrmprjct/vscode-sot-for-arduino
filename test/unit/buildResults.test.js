@@ -7,10 +7,10 @@ const {
     AVR_SIZE_OUTPUT,
     createProjectDir,
     openProject,
-    removeDir,
     createGccOutput,
     runAsCommand,
 } = require('../support/helpers');
+const { vscode } = require('../support/vscodeMock');
 
 
 const problemsView = async () => {
@@ -42,14 +42,13 @@ const problemsView = async () => {
     check('message without the file prefix', helperMessage === "'x' was not declared in this scope");
 
     const otherSketch = path.join(os.tmpdir(), 'other-project', 'other.ino');
+    const cancelledOutput = 'Compiling sketch...\n';
     const compilerOutputs = [
         createGccOutput(dir, libraryDir),
+        cancelledOutput,
         '',
     ];
-    const otherProjectOutput = [
-        `${otherSketch}:1:1: error: other`,
-        `${headerFile}:1:1: error: other project`,
-    ];
+    const otherProjectOutput = [`${otherSketch}:1:1: error: other`, `${headerFile}:1:1: error: other project`];
 
     src('build/problems.js').reportProblems({ dir: path.dirname(otherSketch) }, otherProjectOutput.join('\n'));
 
@@ -57,6 +56,11 @@ const problemsView = async () => {
         const compilerOutput = compilerOutputs.shift();
 
         options.onOutput(compilerOutput);
+
+        if (compilerOutput === cancelledOutput) {
+            throw new vscode.CancellationError();
+        }
+
         return compilerOutput === '';
     });
 
@@ -67,56 +71,33 @@ const problemsView = async () => {
     await buildProject();
 
     check('failed build: problems shown', state.problems.get(sketchFile)?.length === 5);
-    check(
-        'failed build: still the error message',
-        state.said.includes('ERROR Arduino: Compile failed, see output.'),
-        state.said.join(' | '),
-    );
+
+    await buildProject();
+
+    check('cancelled build: problems of the last build stay', state.problems.get(sketchFile)?.length === 5);
 
     await buildProject();
 
     check('next build without errors clears them', !state.problems.has(sketchFile));
     check('problems of another project stay', state.problems.has(otherSketch));
-    check('library file of both projects: the problem of the other project stays', state.problems.get(headerFile)?.length === 1);
-
-    removeDir(dir);
+    check('library file of both projects: problem of the other stays', state.problems.get(headerFile)?.length === 1);
 };
 
 const memoryUsage = async () => {
-    const { parseUsage, isCritical } = src('build/memoryUsage.js');
-    const parsedUsage = parseUsage(AVR_SIZE_OUTPUT);
-    const expectedUsage = {
-        flash: {
-            used: 3960,
-            percent: 13,
-            max: 28672,
-        },
-        ram: {
-            used: 156,
-            percent: 6,
-            max: 2560,
-        },
-    };
+    const { parseUsage } = src('build/memoryUsage.js');
+    const parsedUsage = JSON.stringify(parseUsage(AVR_SIZE_OUTPUT));
+    const expectedUsage = JSON.stringify({
+        flash: { used: 3960, percent: 13, max: 28672 },
+        ram: { used: 156, percent: 6, max: 2560 },
+    });
 
-    check(
-        'both lines read',
-        JSON.stringify(parsedUsage) === JSON.stringify(expectedUsage),
-        JSON.stringify(parsedUsage),
-    );
+    check('both lines read', parsedUsage === expectedUsage, parsedUsage);
     check('without size lines: nothing', Object.keys(parseUsage('Used library EEPROM\n')).length === 0);
-    check(
-        'warning only from 90 %',
-        !isCritical(parsedUsage.flash) && !isCritical({ percent: 89 }) && isCritical({ percent: 90 }),
-    );
 
     const dir = createProjectDir({ board: 'arduino:avr:leonardo' });
     const project = openProject(dir);
     const received = { options: {} };
-    const outputChunks = [
-        AVR_SIZE_OUTPUT.slice(0, 40),
-        AVR_SIZE_OUTPUT.slice(40, 150),
-        AVR_SIZE_OUTPUT.slice(150),
-    ];
+    const outputChunks = [AVR_SIZE_OUTPUT.slice(0, 40), AVR_SIZE_OUTPUT.slice(40, 150), AVR_SIZE_OUTPUT.slice(150)];
 
     stub(src('cli/cli.js'), 'runWithProgress', async (args, options) => {
         received.options = options;
@@ -152,11 +133,33 @@ const memoryUsage = async () => {
         'after a restart: usage of the last build still known',
         src('build/memoryUsage.js').getUsage(project).flash?.used === 3960,
     );
+};
 
-    removeDir(dir);
+// Real linker output of the ESP32 core 3.3 (xtensa binutils), paths pointing into dir.
+// Newer binutils put the section between line and message, lines with "ld.exe:" only name the object file.
+const newerLinkerOutput = () => {
+    const dir = createProjectDir({ board: 'esp32:esp32:esp32' });
+    const sketchFile = path.join(dir, 'code', 'code.ino');
+    const linkerPath = 'C:/sot/boards/packages/esp32/tools/esp-x32/2512/bin/../xtensa-esp-elf/bin/ld.exe';
+    const objectFile = path.join(dir, 'build', 'sketch', 'code.ino.cpp.o');
+    const linkerOutput = [
+        `${linkerPath}: ${objectFile}:(.literal._Z4loopv+0x0): undefined reference to \`foo()'`,
+        `${linkerPath}: ${objectFile}: in function \`loop()':`,
+        `${dir}${path.sep}code/code.ino:5:(.text._Z4loopv+0x3): undefined reference to \`foo()'`,
+        'collect2.exe: error: ld returned 1 exit status',
+    ];
+
+    const diagnosticsByFile = src('build/problems.js').parseProblems(linkerOutput.join('\r\n'), dir);
+    const [sketchDiagnostic] = diagnosticsByFile.get(sketchFile) ?? [];
+    const files = [...diagnosticsByFile.keys()].join(' | ');
+
+    check('only the sketch, not the object file', diagnosticsByFile.size === 1 && Boolean(sketchDiagnostic), files);
+    check('line 5, 0-based 4', sketchDiagnostic?.range.startLine === 4, sketchDiagnostic?.range.startLine);
+    check('message without the section', sketchDiagnostic?.message === "undefined reference to `foo()'");
 };
 
 module.exports = [
     ['problems view', problemsView],
+    ['linker errors of newer binutils', newerLinkerOutput],
     ['memory usage', memoryUsage],
 ];

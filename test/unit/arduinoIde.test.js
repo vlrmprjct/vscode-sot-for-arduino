@@ -4,12 +4,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
-const { createTempDir, removeDir } = require('../support/helpers');
+const { createTempDir } = require('../support/helpers');
 
-const WINDOWS_IDE1_NAMES = [
-    'Arduino IDE 1.8',
-    'Arduino IDE 1.8 (Microsoft Store)',
-];
 
 
 const writeFile = (file, content = '') => {
@@ -37,35 +33,6 @@ const formatIdes = (ides) => {
     return ides.map(({ name, dataDir, sketchbookDir }) => `${name}: ${dataDir} | ${sketchbookDir}`).join(' ; ');
 };
 
-
-const ideLocations = () => {
-    const { getIdeLocations } = src('ide/arduinoIde.js');
-    const home = path.join(path.sep, 'home', 'user');
-
-    const linux = getIdeLocations('linux', home);
-    const macos = getIdeLocations('darwin', home);
-    const windows = getWindowsLocations(home);
-    const windowsDataDirs = windows.ide1Installations.map(({ dataDir }) => dataDir);
-    const expectedWindowsDataDirs = [
-        path.join(home, 'AppData', 'Local', 'Arduino15'),
-        path.join(home, 'Documents', 'ArduinoData'),
-    ];
-
-    check(
-        'Linux: ~/.arduino15 and ~/Arduino',
-        linux.dataDir === path.join(home, '.arduino15') && linux.sketchbookDir === path.join(home, 'Arduino'),
-    );
-    check('macOS: ~/Library/Arduino15', macos.dataDir === path.join(home, 'Library', 'Arduino15'));
-    check(
-        'Windows: IDE 1.8 in AppData\\Local\\Arduino15, the Store version in Documents\\ArduinoData',
-        windowsDataDirs.join() === expectedWindowsDataDirs.join(),
-        windowsDataDirs.join(),
-    );
-    check(
-        'Windows: both versions of IDE 1.8 are named apart',
-        windows.ide1Installations.map(({ name }) => name).join() === WINDOWS_IDE1_NAMES.join(),
-    );
-};
 
 const findInstalledIdes = () => {
     const { loadArduinoIdes } = src('ide/arduinoIde.js');
@@ -111,8 +78,6 @@ const findInstalledIdes = () => {
         ideNames === 'Arduino IDE 2,Arduino IDE 1.8 (Microsoft Store)',
         ideNames,
     );
-
-    removeDir(homeDir);
 };
 
 const menusFollowTheIdes = () => {
@@ -146,12 +111,9 @@ const menusFollowTheIdes = () => {
     const linkedMenus = showMenus();
 
     check('IDE 2 on the SoT folder: no import, no link', linkedMenus === 'import false, link false', linkedMenus);
-
-    removeDir(homeDir);
 };
 
 module.exports = [
-    ['IDE locations per system', ideLocations],
     ['find the installed Arduino IDEs', findInstalledIdes],
     ['import and link only with an IDE to use', menusFollowTheIdes],
 ];

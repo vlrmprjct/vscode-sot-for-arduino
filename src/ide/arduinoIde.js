@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const cli = require('../cli/cli');
 const { parseIndentedYamlValue } = require('../common/yamlText');
+const { isSameFolder } = require('../common/folders');
 
 const IDE2_SETTINGS_FILE = path.join('.arduinoIDE', 'arduino-cli.yaml');
 const IDE1_SETTINGS_FILE = 'preferences.txt';
@@ -64,14 +65,7 @@ const getIdeLocations = (
 };
 
 const isUsingSotFolder = (ide) => {
-    return toComparablePath(ide.dataDir) === toComparablePath(cli.getDirs().data);
-};
-
-// Windows ignores the case of paths, "c:\Users" and "C:\users" are the same folder
-const toComparablePath = (dir) => {
-    const resolvedDir = path.resolve(dir);
-
-    return process.platform === 'win32' ? resolvedDir.toLowerCase() : resolvedDir;
+    return isSameFolder(ide.dataDir, cli.getDirs().data);
 };
 
 const updateIdeMenus = () => {

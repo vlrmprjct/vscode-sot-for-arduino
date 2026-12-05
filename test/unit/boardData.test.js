@@ -3,23 +3,17 @@
 const { state, stub, check, src, createContext } = require('../support/toolkit');
 const { createTempDir } = require('../support/helpers');
 
-const UNO_LIST = {
-    boards: [
-        {
-            fqbn: 'arduino:avr:uno',
-            name: 'Arduino Uno',
-        },
-    ],
-};
+const UNO_LIST = { boards: [{ fqbn: 'arduino:avr:uno', name: 'Arduino Uno' }] };
 
 
 const folderChangeWhileReadingNames = async () => {
     const boardData = src('board/boardData.js');
     const context = createContext();
+    const secondRoot = createTempDir('sot-second-');
 
-    state.root = 'C:\\first-sot';
+    state.root = createTempDir('sot-first-');
     stub(src('cli/cli.js'), 'runJson', async () => {
-        state.root = 'C:\\second-sot';
+        state.root = secondRoot;
         return UNO_LIST;
     });
 
@@ -29,17 +23,14 @@ const folderChangeWhileReadingNames = async () => {
     const savedNames = context.globalState.get('cache.boardNames');
 
     check('folder changed while reading: the names are not saved for the new folder', savedNames === undefined);
-    check('folder changed while reading: the names of the old folder are not shown', boardData.getBoardName('arduino:avr:uno') === 'arduino:avr:uno');
+    check('folder changed: old names not shown', boardData.getBoardName('arduino:avr:uno') === 'arduino:avr:uno');
 };
 
 const queriesWaitForCatalogUpdate = async () => {
     const cli = src('cli/cli.js');
     const events = [];
     const catalogSignals = [];
-    const detailsArgs = [
-        'board',
-        'details',
-    ];
+    const detailsArgs = ['board', 'details'];
 
     state.root = createTempDir('sot-root-');
 
@@ -52,13 +43,10 @@ const queriesWaitForCatalogUpdate = async () => {
         events.push('query done');
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => setImmediate(resolve));
     events.push('catalog done');
     catalogSignals.shift()();
-    await Promise.all([
-        catalogUpdate,
-        query,
-    ]);
+    await Promise.all([catalogUpdate, query]);
 
     check(
         'arduino-cli queries wait until the catalog update is done',
@@ -72,12 +60,10 @@ const failedDetailsAreReadAgain = async () => {
     const project = { config: { board: 'arduino:avr:mega' } };
     const context = createContext();
 
-    state.root = 'C:\sot';
+    state.root = createTempDir('sot-root-');
     await context.globalState.update('cache.boardNames', {
         root: state.root,
-        names: [
-            ['arduino:avr:mega', 'Arduino Mega'],
-        ],
+        names: [['arduino:avr:mega', 'Arduino Mega']],
     });
     boardData.initBoardData(context.globalState);
     const cliAnswers = [
