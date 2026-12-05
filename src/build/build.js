@@ -27,10 +27,11 @@ const build = async (project, { upload = false, programmer = false } = {}) => {
     await vscode.workspace.saveAll(false);
     await ensureSketchName(project);
 
-    const port = upload ? await selectPortIfMissing(project) : '';
     const usesProgrammer = programmer || (upload && await uploadMethod.needsProgrammerForUpload(project));
+    const port = upload ? await selectPortIfMissing(project, { allowNoPort: usesProgrammer }) : '';
     const programmerId = usesProgrammer ? await boardSelection.selectProgrammerIdIfMissing(project) : '';
     const args = createCompileArgs(project, {
+        upload,
         port,
         programmerId,
     });
@@ -48,14 +49,17 @@ const build = async (project, { upload = false, programmer = false } = {}) => {
 };
 
 const burnBootloader = async (project) => {
-    const port = await selectPortIfMissing(project);
+    const port = await selectPortIfMissing(project, { allowNoPort: true });
     const programmer = await boardSelection.selectProgrammerIdIfMissing(project);
     const boardName = boardData.getBoardName(project.config.board);
     const action = l10n.t('Burn Bootloader');
+    const programmerText = port
+        ? l10n.t('Programmer {0} on {1}.', programmer, port)
+        : l10n.t('Programmer {0}.', programmer);
 
     await confirmOrCancel(
         l10n.t('Burn the bootloader to {0}?', boardName),
-        l10n.t('Programmer {0} on {1}. Writes the fuses from the board options and erases the chip.', programmer, port),
+        `${programmerText} ${l10n.t('Writes the fuses from the board options and erases the chip.')}`,
         action,
     );
 
@@ -63,8 +67,7 @@ const burnBootloader = async (project) => {
         'burn-bootloader',
         '-b',
         project.fqbn,
-        '-p',
-        port,
+        ...createPortArgs(port),
         '-P',
         programmer,
         '--verbose',
@@ -115,7 +118,7 @@ const ensureSketchName = async (project) => {
     project.setSketchFile(requiredFile);
 };
 
-const createCompileArgs = (project, { port, programmerId }) => {
+const createCompileArgs = (project, { upload, port, programmerId }) => {
     const args = [
         'compile',
         '-b',
@@ -125,8 +128,8 @@ const createCompileArgs = (project, { port, programmerId }) => {
         ...project.buildProperties,
     ];
 
-    if (port) {
-        args.push('-u', '-p', port);
+    if (upload) {
+        args.push('-u', ...createPortArgs(port));
     }
 
     if (programmerId) {
@@ -139,7 +142,11 @@ const createCompileArgs = (project, { port, programmerId }) => {
     return args;
 };
 
-const selectPortIfMissing = async (project) => {
+const createPortArgs = (port) => {
+    return port ? ['-p', port] : [];
+};
+
+const selectPortIfMissing = async (project, { allowNoPort }) => {
     const { port: savedPort } = project.config;
     const isConnected = Boolean(savedPort) && !portWatcher.isPortMissing(savedPort);
 
@@ -147,7 +154,7 @@ const selectPortIfMissing = async (project) => {
         return savedPort;
     }
 
-    return portSelection.selectPort(project);
+    return portSelection.selectPort(project, { allowNoPort });
 };
 
 const runHook = async (project, hookCommand) => {

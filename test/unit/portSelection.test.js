@@ -34,4 +34,28 @@ const portWithoutWatcher = async () => {
     check('port selection: port saved', openProject(dir).config.port === 'COM23');
 };
 
-module.exports = [['port selection without the watcher', portWithoutWatcher]];
+const withoutPortForProgrammer = async () => {
+    const dir = createProjectDir({ board: 'ATTinyCore:avr:attinyx5', port: 'COM8' });
+    const { selectPort } = src('board/portSelection.js');
+
+    stub(src('cli/cli.js'), 'runJson', async () => ({ detected_ports: [] }));
+
+    state.answers.push('Without port');
+    await runAsCommand(() => selectPort(openProject(dir)));
+
+    const hasNoPortItem = state.quickPicks.at(-1).items.some((item) => item.label === 'Without port');
+
+    check('normal port selection: no "Without port"', !hasNoPortItem);
+
+    state.answers.push('Without port');
+
+    const port = await runAsCommand(() => selectPort(openProject(dir), { allowNoPort: true }));
+
+    check('for a programmer: "Without port" gives no port', port === '', port);
+    check('"Without port" is not saved', openProject(dir).config.port === 'COM8', openProject(dir).config.port);
+};
+
+module.exports = [
+    ['port selection without the watcher', portWithoutWatcher],
+    ['"Without port" for a USB programmer', withoutPortForProgrammer],
+];

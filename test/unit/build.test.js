@@ -157,8 +157,38 @@ const burnBootloader = async () => {
     check('monitor resumed, also after the failure', resumedMonitors.join() === 'monitor,monitor', resumedMonitors);
 };
 
+// A USBasp has no serial port, avrdude gets "-Pusb" from programmers.txt
+const usbProgrammerWithoutPort = async () => {
+    const dir = createProjectDir({ board: 'ATTinyCore:avr:attinyx5', configuration: 'chip=85', programmer: 'USBasp' });
+    const cliCalls = [];
+    const { build, burnBootloader: burn } = src('build/build.js');
+    const usbaspList = {
+        programmers: [{ id: 'usbasp', name: 'USBasp' }],
+        detected_ports: [],
+    };
+
+    stub(src('cli/cli.js'), 'runJson', async () => usbaspList);
+    stub(src('cli/cli.js'), 'runWithProgress', async (args) => {
+        cliCalls.push(args.join(' '));
+        return true;
+    });
+
+    state.answers.push('Without port');
+    await runAsCommand(() => build(openProject(dir), { upload: true, programmer: true }));
+    state.answers.push('Without port');
+    await runAsCommand(() => burn(openProject(dir)));
+
+    const [uploadCall, burnCall] = cliCalls;
+    const isUploadWithoutPort = uploadCall?.includes(' -u -P usbasp ') && !uploadCall.includes(' -p ');
+    const expectedBurnCall = 'burn-bootloader -b ATTinyCore:avr:attinyx5:chip=85 -P usbasp --verbose';
+
+    check('upload using programmer: -u without -p', isUploadWithoutPort, uploadCall);
+    check('burn bootloader: without -p', burnCall === expectedBurnCall, burnCall);
+};
+
 module.exports = [
     ['build arguments', buildArguments],
+    ['USB programmer without port', usbProgrammerWithoutPort],
     ['sketch rename', sketchRename],
     ['build output modes', buildOutputModes],
     ['output filter across chunks', outputFilterAcrossChunks],
