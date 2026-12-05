@@ -69,8 +69,9 @@ const createStatusBarItem = (id, alignment, priority) => {
     return item;
 };
 
-const createTreeView = (id) => {
+const createTreeView = (id, options = {}) => {
     const visibilityListeners = [];
+    const { treeDataProvider } = options;
     const treeView = {
         onDidChangeVisibility: (listener) => {
             visibilityListeners.push(listener);
@@ -89,7 +90,52 @@ const createTreeView = (id) => {
 
     state.treeViews[id] = treeView;
 
+    treeDataProvider?.onDidChangeTreeData?.(() => {
+        const isShown = treeView.visible && !treeView.isDisposed;
+
+        if (isShown) {
+            renderTree(id, treeDataProvider);
+        }
+    });
+
     return treeView;
+};
+
+// Like VS Code: every change renders the shown tree, an id used twice breaks the view.
+// Only synchronous trees are rendered, an async one (project view) would start arduino-cli queries.
+const renderTree = (viewId, treeDataProvider) => {
+    const renderedIds = new Set();
+
+    const renderChildren = (parentItem) => {
+        const items = treeDataProvider.getChildren(parentItem);
+
+        if (!Array.isArray(items)) {
+            return;
+        }
+
+        for (const item of items) {
+            const isRenderedTwice = renderedIds.has(item.id);
+
+            if (isRenderedTwice) {
+                state.treeErrors.push(`${viewId}: Element with id ${item.id} is already registered`);
+            }
+
+            renderedIds.add(item.id);
+            renderChildrenIfExpandable(item);
+        }
+    };
+
+    const renderChildrenIfExpandable = (item) => {
+        if (item.collapsibleState) {
+            renderChildren(item);
+        }
+    };
+
+    try {
+        renderChildren(undefined);
+    } catch (error) {
+        state.treeErrors.push(`${viewId}: ${error.message}`);
+    }
 };
 
 const createTerminal = (options) => {

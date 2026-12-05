@@ -5,7 +5,16 @@ require('./support/vscodeMock');
 
 const fs = require('fs');
 const path = require('path');
-const { check, stub, src, resetState, restoreStubs, restartExtension, getFailureCount } = require('./support/toolkit');
+const {
+    state,
+    check,
+    stub,
+    src,
+    resetState,
+    restoreStubs,
+    restartExtension,
+    getFailureCount,
+} = require('./support/toolkit');
 const { removeTempDirs } = require('./support/helpers');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
@@ -76,12 +85,20 @@ const runTestFile = async (testFile) => {
 
         try {
             await runWithTimeLimit(test);
+            checkTreeViews();
         } catch (error) {
             check('runs without an exception', false, error.stack);
         } finally {
             restoreStubs();
             removeTempDirsOfTest();
         }
+    }
+};
+
+// Every test that changes a tree view also checks that VS Code could show it
+const checkTreeViews = () => {
+    if (state.treeErrors.length > 0) {
+        check('tree views render without errors', false, state.treeErrors.join(' | '));
     }
 };
 
