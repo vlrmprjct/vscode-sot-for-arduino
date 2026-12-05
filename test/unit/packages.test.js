@@ -1,6 +1,7 @@
 'use strict';
 
-const { state, stub, check, src, createContext } = require('../support/toolkit');
+const childProcess = require('child_process');
+const { state, stub, check, src, createContext, restartExtension } = require('../support/toolkit');
 const { runAsCommand } = require('../support/helpers');
 
 const VERSION_CASES = [
@@ -90,15 +91,22 @@ const catalogDateAfterUpdate = async () => {
     check('finished catalog update: date saved', getCatalogDate() > 0);
 };
 
+// Every arduino-cli query waits for the background task: reading the list inside the catalog update would wait
+// for itself. So the list is read through the real cli.js, only execFile is replaced.
 const catalogUpdateDoesNotWaitForItself = async () => {
+    stub(childProcess, 'execFile', (file, args, options, callback) => {
+        const isJsonQuery = args.includes('json');
+
+        callback(null, { stdout: isJsonQuery ? '{}' : '' });
+    });
+    // cli.js keeps the execFile it found when loaded, the test runner loads it before the test
+    restartExtension();
+
     const views = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
     const { core: boardView } = views;
-    const cli = src('cli/cli.js');
 
     await Promise.all(Object.values(views).map((view) => view.runningLoad));
-
-    stub(boardView.source, 'loadInstalledGroups', async () => []);
-    stub(cli, 'runCommand', async () => '');
+    state.root = 'C:\\sot';
 
     const timeLimit = new Promise((resolve) => setTimeout(() => resolve('timeout'), 1000));
     const result = await Promise.race([
