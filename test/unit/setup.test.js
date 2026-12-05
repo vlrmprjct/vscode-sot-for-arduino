@@ -13,6 +13,10 @@ const ARCHIVE_CASES = [
     ['1.4.1', 'win32', 'arm64', 'arduino-cli_1.4.1_Windows_64bit.zip'],
     ['1.4.1', 'darwin', 'arm64', 'arduino-cli_1.4.1_macOS_ARM64.tar.gz'],
     ['1.4.1', 'linux', 'x64', 'arduino-cli_1.4.1_Linux_64bit.tar.gz'],
+    ['1.6.0', 'linux', 'arm64', 'arduino-cli_1.6.0_Linux_ARM64.tar.gz'],
+    ['1.6.0', 'linux', 'arm', 'arduino-cli_1.6.0_Linux_ARMv7.tar.gz'],
+    ['1.6.0', 'linux', 'ia32', 'arduino-cli_1.6.0_Linux_32bit.tar.gz'],
+    ['1.6.0', 'win32', 'ia32', 'arduino-cli_1.6.0_Windows_32bit.zip'],
 ];
 
 
@@ -109,6 +113,21 @@ const cliArchiveNames = () => {
         const archiveName = getArchiveName(version, system, architecture);
 
         check(`download name for ${system} ${architecture}`, archiveName === expectedName, archiveName);
+    }
+
+    const unknownArchitecture = () => getArchiveName('1.6.0', 'linux', 's390x');
+    const error = runAndCatch(unknownArchitecture);
+    const namesProcessor = Boolean(error?.message.includes('s390x'));
+
+    check('unknown processor: clear error instead of the 64-bit archive', namesProcessor, error?.message);
+};
+
+const runAndCatch = (run) => {
+    try {
+        run();
+        return null;
+    } catch (error) {
+        return error;
     }
 };
 

@@ -74,6 +74,7 @@
     "Downloading {0} …": "Lade {0} …",
     "{0} does not match its published checksum and is not used.": "{0} passt nicht zur veröffentlichten Prüfsumme und wird nicht verwendet.",
     "arduino-cli {0} installed.": "arduino-cli {0} installiert.",
+    "arduino-cli is not available for {0} {1}.": "arduino-cli gibt es nicht für {0} {1}.",
     "Installing Arduino AVR Boards": "Arduino AVR Boards installieren",
     "Installing standard libraries": "Standardbibliotheken installieren",
     "Basic setup installed.": "Grundausstattung installiert.",
