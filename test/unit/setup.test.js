@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
-const { createTempDir, runAsCommand } = require('../support/helpers');
+const { catchError, createTempDir, runAsCommand } = require('../support/helpers');
 
 const BOARD_URL = 'https://example.com/boards/package_example_index.json';
 // [version, system, architecture, expected archive name]
@@ -116,19 +116,10 @@ const cliArchiveNames = () => {
     }
 
     const unknownArchitecture = () => getArchiveName('1.6.0', 'linux', 's390x');
-    const error = runAndCatch(unknownArchitecture);
+    const error = catchError(unknownArchitecture);
     const namesProcessor = Boolean(error?.message.includes('s390x'));
 
     check('unknown processor: clear error instead of the 64-bit archive', namesProcessor, error?.message);
-};
-
-const runAndCatch = (run) => {
-    try {
-        run();
-        return null;
-    } catch (error) {
-        return error;
-    }
 };
 
 const cliDownloadChecksum = async () => {

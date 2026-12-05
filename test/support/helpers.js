@@ -137,6 +137,16 @@ const runAsCommand = (commandFunction, runAfterwards) => {
     return commandHandler();
 };
 
+// The error of a synchronous call, null if it does not throw
+const catchError = (run) => {
+    try {
+        run();
+        return null;
+    } catch (error) {
+        return error;
+    }
+};
+
 module.exports = {
     AVR_SIZE_OUTPUT,
     VERBOSE_UPLOAD_OUTPUT,
@@ -150,4 +160,5 @@ module.exports = {
     openProject,
     createGccOutput,
     runAsCommand,
+    catchError,
 };
