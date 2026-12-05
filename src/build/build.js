@@ -171,8 +171,15 @@ const runHook = async (project, hookCommand) => {
     requireSuccess(isSuccessful, hookCommand);
 };
 
+// A cancelled build compiled only a part of the sketch, the problems and usage of the last build stay
 const runCompiler = async (project, args, action, upload) => {
     const outputChunks = [];
+    const saveBuildResults = () => {
+        const compilerOutput = outputChunks.join('');
+
+        problems.reportProblems(project, compilerOutput);
+        memoryUsage.saveUsageFromOutput(project, compilerOutput);
+    };
 
     try {
         await runCli(project, args, action, {
@@ -183,12 +190,17 @@ const runCompiler = async (project, args, action, upload) => {
                 outputChunks.push(text);
             },
         });
-    } finally {
-        const compilerOutput = outputChunks.join('');
+    } catch (error) {
+        const isCancelled = error instanceof vscode.CancellationError;
 
-        problems.reportProblems(project, compilerOutput);
-        memoryUsage.saveUsageFromOutput(project, compilerOutput);
+        if (!isCancelled) {
+            saveBuildResults();
+        }
+
+        throw error;
     }
+
+    saveBuildResults();
 };
 
 const runCli = async (project, args, action, { usesPort, ...options }) => {

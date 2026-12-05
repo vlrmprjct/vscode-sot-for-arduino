@@ -10,6 +10,7 @@ const {
     createGccOutput,
     runAsCommand,
 } = require('../support/helpers');
+const { vscode } = require('../support/vscodeMock');
 
 
 const problemsView = async () => {
@@ -41,7 +42,12 @@ const problemsView = async () => {
     check('message without the file prefix', helperMessage === "'x' was not declared in this scope");
 
     const otherSketch = path.join(os.tmpdir(), 'other-project', 'other.ino');
-    const compilerOutputs = [createGccOutput(dir, libraryDir), ''];
+    const cancelledOutput = 'Compiling sketch...\n';
+    const compilerOutputs = [
+        createGccOutput(dir, libraryDir),
+        cancelledOutput,
+        '',
+    ];
     const otherProjectOutput = [`${otherSketch}:1:1: error: other`, `${headerFile}:1:1: error: other project`];
 
     src('build/problems.js').reportProblems({ dir: path.dirname(otherSketch) }, otherProjectOutput.join('\n'));
@@ -50,6 +56,11 @@ const problemsView = async () => {
         const compilerOutput = compilerOutputs.shift();
 
         options.onOutput(compilerOutput);
+
+        if (compilerOutput === cancelledOutput) {
+            throw new vscode.CancellationError();
+        }
+
         return compilerOutput === '';
     });
 
@@ -60,6 +71,10 @@ const problemsView = async () => {
     await buildProject();
 
     check('failed build: problems shown', state.problems.get(sketchFile)?.length === 5);
+
+    await buildProject();
+
+    check('cancelled build: problems of the last build stay', state.problems.get(sketchFile)?.length === 5);
 
     await buildProject();
 
