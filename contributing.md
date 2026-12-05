@@ -91,8 +91,17 @@ Uploading to a real board is not part of CI, test it by hand before the pull req
 
 ## Icon
 
-`tools/icon.svg` is the source of `media/icon.png`. After a change run
-`powershell -ExecutionPolicy Bypass -File tools/icon.ps1`, it renders the PNG with headless Edge.
+`media/icon.svg` is the source of `media/icon.png` (256 × 256, transparent). After a change render the PNG with
+headless Edge, in PowerShell in the repository folder:
+
+```powershell
+Start-Process "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" -Wait -ArgumentList `
+    '--headless=new', "--user-data-dir=`"$env:TEMP\sot-icon`"", '--disable-gpu', '--hide-scrollbars',
+    '--default-background-color=00000000', '--window-size=256,256',
+    "--screenshot=`"$PWD\media\icon.png`"", "`"$PWD\media\icon.svg`""
+```
+
+The own `--user-data-dir` matters: without it a running Edge takes over the call and ignores `--screenshot`.
 
 ## Translations
 

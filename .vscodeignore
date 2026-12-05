@@ -1,6 +1,6 @@
 .vscode/**
 test/**
-tools/**
+media/icon.svg
 *.vsix
 .editorconfig
 .gitignore
