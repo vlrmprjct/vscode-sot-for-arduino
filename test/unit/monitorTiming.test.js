@@ -130,7 +130,17 @@ const restartWhileUploadStarts = async () => {
     await restart;
 
     check('restart while an upload starts: the monitor stays off', events.join() === 'start,end', events);
+
+    const runTimers = holdTimers();
+
     monitor.resumeMonitor(projectToReopen);
+    runTimers();
+
+    check(
+        'restart while an upload starts: the monitor is back after the upload',
+        events.join() === 'start,end,start',
+        events,
+    );
     monitor.closeMonitor();
 };
 

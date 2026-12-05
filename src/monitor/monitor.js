@@ -33,6 +33,7 @@ const REOPEN_DELAY_AFTER_UPLOAD_MILLISECONDS = 1500;
 let workspaceStorage = null;
 let currentSession = null;
 let isPortNeededElsewhere = false;
+let projectWaitingForPort = null;
 const monitorChanged = new vscode.EventEmitter();
 
 
@@ -108,13 +109,20 @@ const selectBaudrate = async (project) => {
     }
 };
 
+// An upload that starts while the monitor stops finds it already off, so it is reopened after the upload
 const restartMonitor = async () => {
     const project = await pauseMonitor();
-    const canReopen = Boolean(project) && !isPortNeededElsewhere;
 
-    if (canReopen) {
-        reopenMonitor(project);
+    if (!project) {
+        return;
     }
+
+    if (isPortNeededElsewhere) {
+        projectWaitingForPort = project;
+        return;
+    }
+
+    reopenMonitor(project);
 };
 
 const suspendMonitor = () => {
@@ -137,9 +145,12 @@ const pauseMonitor = async () => {
 };
 
 const resumeMonitor = (projectToReopen) => {
-    isPortNeededElsewhere = false;
+    const project = projectToReopen ?? projectWaitingForPort;
 
-    if (!projectToReopen) {
+    isPortNeededElsewhere = false;
+    projectWaitingForPort = null;
+
+    if (!project) {
         return;
     }
 
@@ -148,7 +159,7 @@ const resumeMonitor = (projectToReopen) => {
         const isStillWanted = !isPortNeededElsewhere && !isClosedMeanwhile && !isRunning();
 
         if (isStillWanted) {
-            reopenMonitor(projectToReopen);
+            reopenMonitor(project);
         }
     }, REOPEN_DELAY_AFTER_UPLOAD_MILLISECONDS).unref();
 };
