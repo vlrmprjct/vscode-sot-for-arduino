@@ -1,6 +1,7 @@
 'use strict';
 
 const { state, stub, check, src, createContext } = require('../support/toolkit');
+const { runAsCommand } = require('../support/helpers');
 
 const VERSION_CASES = [
     ['2.71.0', '2.71', false],
@@ -279,7 +280,54 @@ const searchOvertaken = async () => {
     check('search cleared while running: stays cleared', getShownHits() === '', getShownHits());
 };
 
+// "Update All" can come from the command palette before the view was ever shown
+const updateAllBeforeTheListLoaded = async () => {
+    state.root = 'C:\\sot';
+
+    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const esp32 = { id: 'esp32:esp32', label: 'esp32', version: '3.3.12', update: '4.0.0' };
+    const installedGroup = { key: 'installed', label: 'Installed', items: [esp32] };
+
+    stub(src('setup/sotSetup.js'), 'trySetup', async () => true);
+    stub(boardView, 'isCatalogUpToDate', () => true);
+    stub(boardView.source, 'loadInstalledGroups', async () => [installedGroup]);
+    state.answers.push('Cancel');
+
+    await runAsCommand(() => src('packages/packageActions.js').updateAllPackages(boardView));
+
+    const said = state.said.join(' | ');
+
+    check('list not loaded yet: loaded first, the update is offered', said.includes('Update 1'), said);
+    check('list not loaded yet: not "up to date"', !said.includes('up to date'), said);
+};
+
+// Without a list VS Code shows the welcome text, "Loading …" must not stay after a failed load
+const failedLoadIsShown = async () => {
+    state.root = 'C:\\sot';
+
+    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const contextKey = 'arduinoSot.core.isNotLoaded';
+    const answers = [
+        () => Promise.reject(new Error('arduino-cli is busy')),
+        () => Promise.resolve([{ key: 'installed', label: 'Installed', items: [] }]),
+    ];
+
+    stub(src('setup/sotSetup.js'), 'trySetup', async () => true);
+    stub(boardView, 'isCatalogUpToDate', () => true);
+    stub(boardView.source, 'loadInstalledGroups', () => answers.shift()());
+
+    await boardView.loadPackages();
+
+    check('failed load: "could not be loaded" instead of "Loading"', state.contextKeys[contextKey] === true);
+
+    await boardView.loadPackages();
+
+    check('loaded: the list again', state.contextKeys[contextKey] === false);
+};
+
 module.exports = [
+    ['"Update All" before the list loaded', updateAllBeforeTheListLoaded],
+    ['failed load is shown', failedLoadIsShown],
     ['search overtaken by a newer one', searchOvertaken],
     ['SoT folder changed while the packages load', folderChangeWhileLoading],
     ['search board packages', searchPackages],

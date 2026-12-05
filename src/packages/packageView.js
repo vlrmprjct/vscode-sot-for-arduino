@@ -83,12 +83,19 @@ class PackageView {
 
         if (!this.runningLoad) {
             this.runningLoadRoot = cli.getRoot();
+            this.showNotLoaded(false);
             this.runningLoad = this.runLoad().finally(() => {
                 this.runningLoad = null;
+                this.showNotLoaded(!this.groups);
             });
         }
 
         return this.runningLoad;
+    }
+
+    // Without a list VS Code shows the welcome text (package.json, viewsWelcome): "Loading …" or "not loaded"
+    showNotLoaded(isNotLoaded) {
+        vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.isNotLoaded`, isNotLoaded);
     }
 
     async loadInstalledPackages() {

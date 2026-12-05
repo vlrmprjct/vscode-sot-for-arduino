@@ -72,7 +72,12 @@ const selectPackageVersion = async (view, pkg) => {
     });
 };
 
+// From the command palette the list may not have been loaded yet
 const updateAllPackages = async (view) => {
+    if (!view.groups) {
+        await view.loadPackages();
+    }
+
     const updatablePackages = view.getUpdatablePackages();
 
     if (updatablePackages.length === 0) {
