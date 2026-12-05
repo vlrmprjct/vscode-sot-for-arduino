@@ -21,11 +21,9 @@ const { createTempDir, removeTempDirs } = require('./support/helpers');
 const { guardWrites } = require('./support/writeGuard');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
-// Besides the temp folder: build folders and IntelliSense of the test projects,
-// and the SoT folder the integration tests were given on purpose (ARDUINO_SOT)
+// Besides the temp folder only the SoT folder the integration tests were given on purpose (ARDUINO_SOT)
 const WRITABLE_DIRS = [
     os.tmpdir(),
-    path.join(__dirname, 'projects'),
     ...(process.env.ARDUINO_SOT ? [process.env.ARDUINO_SOT] : []),
 ];
 const TEST_TIME_LIMIT_MILLISECONDS = 3 * 60 * 1000;

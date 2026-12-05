@@ -5,8 +5,11 @@ Plain JavaScript, no dependencies, no build step. VS Code 1.90 or newer, Node 20
 
 ## Run and debug
 
-Open this folder in VS Code and press **Ctrl+F5** to start an Extension Development Host. Set
-`arduinoSot.root` to an SoT folder in your user settings, or let the extension set one up on first start.
+Open this folder in VS Code and start an Extension Development Host without debugger (**Ctrl+F5**, "VS Code
+Extension Development"; with the debugger the host crashed with code 134), then open a sketch folder of your own
+in it. Set `arduinoSot.root` to an SoT folder in your user
+settings, or let the extension set one up on first start. `.vscode/` is not part of the repository, a
+`launch.json` with your own sketch folders stays on your computer.
 
 ## Tests
 
@@ -19,7 +22,7 @@ still run.
 npm test                      unit + cli
 npm run test:unit             without arduino-cli (~4 s)
 npm run test:cli              with the arduino-cli of the SoT folder in ARDUINO_SOT
-npm run test:projects         compiles the projects in test/projects (~1 min)
+npm run test:projects         compiles a sketch for Uno and ATtiny85 in a temp folder (~30 s)
 npm run test:firststart       first start in an empty temp folder, downloads catalogs (~40 s)
 npm run test:all              everything
 ```
@@ -32,15 +35,11 @@ write into it. Without it, `cli`, `projects` and `firststart` are skipped, in CI
 fail instead.
 
 Tests do not depend on the computer they run on. Every test gets an empty home folder (no Arduino IDE, no VS Code
-settings of the computer) and may write only into the temp folder, `test/projects` and `ARDUINO_SOT`. Unit tests
-must not use the network. A test that breaks one of these rules fails, so does one that ends without a single
-check or whose tree view VS Code could not show.
+settings of the computer) and may write only into the temp folder and `ARDUINO_SOT`. Unit tests must not use the
+network. A test that breaks one of these rules fails, so does one that ends without a single check or whose tree
+view VS Code could not show.
 
-`test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
-serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.
-`attiny85-blink` only blinks the debug LED on PB0, for a first test after burning the bootloader. `projects` needs
-Arduino AVR Boards and ATTinyCore in the SoT folder. Open one of the folders in the Extension Development Host to
-try the extension by hand.
+`projects` writes its sketches itself and needs Arduino AVR Boards and ATTinyCore in the SoT folder.
 
 Besides behavior, the tests check:
 
