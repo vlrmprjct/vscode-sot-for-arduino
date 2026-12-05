@@ -41,16 +41,17 @@ Besides behavior, the tests check:
 ## Package
 
 ```
-node tools/package.js
+npm run package
 code --install-extension sot-for-arduino-<version>.vsix
 ```
 
-In VS Code the launch configuration **Build: VSIX** does the same. `tools/package.js` starts
-`tools/package.ps1`, which writes the VSIX without npm or vsce.
+`npm run package` runs [vsce](https://github.com/microsoft/vscode-vsce) through `npx`, nothing is installed in the
+project. Needs Node 20 or newer, CI uses Node 26. Files listed in `.vscodeignore` stay out of the VSIX, `vsce ls`
+shows what goes in. In VS Code the launch configuration **Build: VSIX** does the same.
 
 Links and images in `readme.md` use relative paths (`docs/images/overview.png`), so they work on every branch on
-GitHub. The packaged readme gets absolute links to `main` (`tools/readmeLinks.js`), because VS Code shows it without
-the repository files.
+GitHub. vsce makes them absolute to `main` in the package (`--githubBranch main`), because VS Code shows the readme
+without the repository files.
 
 ## Branches and releases
 
@@ -77,7 +78,7 @@ main ─────────────────────────
 
 | Workflow | Runs on | Does |
 |---|---|---|
-| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests; for `main` also: only `release/*`, version raised |
+| `ci.yml` | pull requests to `develop` and `main` (not `main` → `develop`) | unit tests, VSIX build; for `main` also: only `release/*`, version not released yet (no tag `v<version>`) |
 | `integration.yml` | pull requests to `main`, by hand | sets up an SoT folder with the tested arduino-cli, AVR Boards and ATTinyCore, runs `cli`, `projects` and `firststart` |
 | `release.yml` | push to `main` | builds the VSIX, tag and GitHub release |
 | `publish.yml` | after a successful `release.yml`, by hand with a tag | after approval in the environment `marketplace`: uploads the VSIX of the GitHub release to the Marketplace (trusted publishing, no token) |
@@ -90,8 +91,17 @@ Uploading to a real board is not part of CI, test it by hand before the pull req
 
 ## Icon
 
-`tools/icon.svg` is the source of `media/icon.png`. After a change run
-`powershell -ExecutionPolicy Bypass -File tools/icon.ps1`, it renders the PNG with headless Edge.
+`media/icon.svg` is the source of `media/icon.png` (256 × 256, transparent). After a change render the PNG with
+headless Edge, in PowerShell in the repository folder:
+
+```powershell
+Start-Process "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" -Wait -ArgumentList `
+    '--headless=new', "--user-data-dir=`"$env:TEMP\sot-icon`"", '--disable-gpu', '--hide-scrollbars',
+    '--default-background-color=00000000', '--window-size=256,256',
+    "--screenshot=`"$PWD\media\icon.png`"", "`"$PWD\media\icon.svg`""
+```
+
+The own `--user-data-dir` matters: without it a running Edge takes over the call and ignores `--screenshot`.
 
 ## Translations
 

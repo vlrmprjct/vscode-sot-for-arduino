@@ -55,7 +55,11 @@
             "name": "Build: VSIX",
             "type": "node",
             "request": "launch",
-            "program": "${workspaceFolder}/tools/package.js",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run",
+                "package"
+            ],
             "console": "integratedTerminal"
         },
         {
@@ -65,16 +69,6 @@
             "program": "${workspaceFolder}/test/run.js",
             "args": [
                 "all"
-            ],
-            "console": "integratedTerminal"
-        },
-        {
-            "name": "Tests: code style",
-            "type": "node",
-            "request": "launch",
-            "program": "${workspaceFolder}/test/run.js",
-            "args": [
-                "style"
             ],
             "console": "integratedTerminal"
         },

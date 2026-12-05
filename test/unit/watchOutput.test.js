@@ -43,11 +43,21 @@ const splitIntoPieces = (text, pieceLength) => {
     return pieces;
 };
 
+// A log line and a report that are no valid JSON
+const BROKEN_OUTPUT = [
+    '{"level":"debug",}',
+    '{',
+    '  "eventType": "add",,',
+    '}',
+    '',
+].join('\r\n');
+
 // [case, pieces the output arrives in]
 const FEED_CASES = [
     ['whole output: running only after the last of three discoveries, then the port', [WATCH_OUTPUT]],
     ['output in pieces of 7 characters: same readings', splitIntoPieces(WATCH_OUTPUT, 7)],
     ['a plain text line before: no error, same readings', ['Downloading index: done\r\n', WATCH_OUTPUT]],
+    ['broken JSON before: skipped, same readings', [BROKEN_OUTPUT, WATCH_OUTPUT]],
 ];
 
 const readsLogAndReports = () => {

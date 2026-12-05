@@ -18,6 +18,8 @@ const BOARDS = {
     'test:avr:attinyx5': ['upload.tool=avrdude'],
     'test:avr:esp32': ['upload.tool=esptool_py'],
     'test:avr:foreign': ['upload.tool=arduino:avrdude'],
+    // Package in the hardware folder of the sketchbook, no platform.txt in the SoT folder
+    'sketchbook:esp32:esp32': ['upload.tool=esptool_py'],
 };
 
 // Shortened answer of "arduino-cli board listall --format json" with ATTinyCore installed
@@ -60,6 +62,7 @@ const programmerOnlyForBoardsWithoutBootloader = async () => {
     check('no protocol anywhere (ATtiny85 no bootloader): programmer', await needsProgrammer('test:avr:attinyx5'));
     check('protocol from the tool in platform.txt (ESP32): normal upload', !await needsProgrammer('test:avr:esp32'));
     check('tool of another package: normal upload', !await needsProgrammer('test:avr:foreign'));
+    check('platform.txt not found: normal upload', !await needsProgrammer('sketchbook:esp32:esp32'));
 };
 
 const uploadUsesProgrammerWhenNeeded = async () => {

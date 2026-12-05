@@ -53,6 +53,11 @@ const readUploadMethod = (project, details) => {
 
     const platformProperties = readPlatformProperties(project.config.board, details.version);
 
+    // Not found (e.g. a package in the hardware folder of the sketchbook): unknown, so the normal upload
+    if (!platformProperties) {
+        return false;
+    }
+
     return !platformProperties.has(`tools.${uploadTool}.upload.protocol`);
 };
 
@@ -65,7 +70,7 @@ const readPlatformProperties = (fqbn, version) => {
 
         return parseProperties(platformText.split(/\r?\n/));
     } catch {
-        return new Map();
+        return null;
     }
 };
 

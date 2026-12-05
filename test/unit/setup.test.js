@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src } = require('../support/toolkit');
-const { createTempDir, removeDir, runAsCommand } = require('../support/helpers');
+const { createTempDir, runAsCommand } = require('../support/helpers');
 
 const BOARD_URL = 'https://example.com/boards/package_example_index.json';
 // [version, system, architecture, expected archive name]
@@ -50,7 +50,7 @@ const addBoardUrl = async () => {
 
     check('reachable: URL added, index loaded', addedCalls === expectedCalls, addedCalls);
 
-    removeDir(state.root);
+    // The index file of the first try stays, it must not count as loaded
     cliCalls.length = 0;
     server.isReachable = false;
     state.answers.push(BOARD_URL);
@@ -58,7 +58,7 @@ const addBoardUrl = async () => {
 
     const isRemoved = cliCalls.at(-1) === `config remove board_manager.additional_urls ${BOARD_URL}`;
 
-    check('unreachable: URL removed again', isRemoved, cliCalls);
+    check('unreachable, old index file of the same name: URL removed again', isRemoved, cliCalls);
 };
 
 const cliArchiveNames = () => {

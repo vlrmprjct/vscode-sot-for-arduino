@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/vlrmprjct/vscode-sot-for-arduino?label=release&color=00878F)](https://github.com/vlrmprjct/vscode-sot-for-arduino/releases/latest)
 [![CI](https://github.com/vlrmprjct/vscode-sot-for-arduino/actions/workflows/ci.yml/badge.svg)](https://github.com/vlrmprjct/vscode-sot-for-arduino/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/vlrmprjct/vscode-sot-for-arduino)](https://github.com/vlrmprjct/vscode-sot-for-arduino/blob/main/license.txt)
+[![License](https://img.shields.io/github/license/vlrmprjct/vscode-sot-for-arduino)](https://github.com/vlrmprjct/vscode-sot-for-arduino/blob/main/license)
 
 **Arduino in VS Code, without the Arduino IDE.** Compile, upload, serial monitor, board packages and libraries,
 built on the official [arduino-cli](https://arduino.github.io/arduino-cli/).

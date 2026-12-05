@@ -86,8 +86,9 @@ const knownProjectIsNotAsked = async () => {
 
 const missingBoardAsksForTheProject = async () => {
     const dirWithoutBoard = createProjectDir({});
-    const otherDir = createProjectDir({ board: 'arduino:avr:uno' });
+    const otherDir = createProjectDir({});
     const boardSelectedFor = [];
+    const compiledDirs = [];
 
     src('extension.js').activate(createContext());
     state.arduinoFiles.push(createConfigUri(dirWithoutBoard), createConfigUri(otherDir));
@@ -97,7 +98,9 @@ const missingBoardAsksForTheProject = async () => {
     stub(src('setup/sotSetup.js'), 'ensureSetup', async () => { });
     stub(src('board/boardSelection.js'), 'selectBoard', async (project) => {
         boardSelectedFor.push(project.dir);
+        project.setBoard('arduino:avr:uno');
     });
+    stub(src('cli/cli.js'), 'runWithProgress', async (args, options) => compiledDirs.push(options.cwd));
 
     await state.registered.get('arduinoSot.compile')();
 
@@ -106,6 +109,7 @@ const missingBoardAsksForTheProject = async () => {
         boardSelectedFor.join() === otherDir,
         `${boardSelectedFor.join()} | ${state.said.join(' | ')}`,
     );
+    check('board chosen: the compile goes on for that project', compiledDirs.join() === otherDir, compiledDirs);
 };
 
 const useCachedBoards = async (root) => {

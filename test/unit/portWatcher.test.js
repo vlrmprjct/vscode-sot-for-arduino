@@ -161,12 +161,17 @@ const readyWithoutPortsOnceDiscoveriesRun = async () => {
 const isDone = (promise) => Promise.race([promise.then(() => true), letPromisesRun().then(() => false)]);
 
 const queriesWaitForFirstReport = async () => {
-    const { cli, report } = createWatcherTest();
+    const { cli, portWatcher, spawnedProcesses, report } = createWatcherTest();
     const queries = cli.waitForQueries();
 
     check('watcher starting: queries wait', !(await isDone(queries)));
     report(PLUGGED_IN_EVENT);
     check('port reported: queries continue', await isDone(queries));
+
+    await portWatcher.runPaused(async () => { });
+
+    check('installation done: watcher runs again', spawnedProcesses.length === 2, spawnedProcesses.length);
+    check('installation done: queries do not wait for the port again', await isDone(cli.waitForQueries()));
 };
 
 const queriesWaitAtMostTheLimit = async () => {
