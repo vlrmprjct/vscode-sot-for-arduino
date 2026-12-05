@@ -30,6 +30,7 @@ const installReplacesTheCli = async () => {
     const cliDownload = src('setup/cliDownload.js');
     const dirs = cli.getDirs();
     const cliTextsBeforeWait = [];
+    const downloadsDuringInstall = [];
 
     fs.mkdirSync(path.dirname(dirs.cli), { recursive: true });
     fs.mkdirSync(dirs.downloads, { recursive: true });
@@ -40,6 +41,7 @@ const installReplacesTheCli = async () => {
     });
     stub(cli, 'waitForQueries', async () => {
         cliTextsBeforeWait.push(fs.readFileSync(dirs.cli, 'utf8'));
+        downloadsDuringInstall.push(...fs.readdirSync(dirs.downloads));
     });
     stub(cliDownload, 'downloadArchive', async (version) => {
         return {
@@ -57,6 +59,11 @@ const installReplacesTheCli = async () => {
     check('running queries end before the exe is replaced', cliTextsBeforeWait.join() === 'old cli');
     check('new arduino-cli from the archive in place', fs.readFileSync(dirs.cli, 'utf8') === 'new cli');
     check('archive and extracted files removed', leftovers.length === 0, leftovers.join());
+
+    // A second download at the same time would use the same archive file and delete it under the first one
+    const isOwnFolderOnly = downloadsDuringInstall.length === 1 && downloadsDuringInstall[0].startsWith('cli-');
+
+    check('archive in a folder of its own download', isOwnFolderOnly, downloadsDuringInstall.join());
 
     stub(fs, 'copyFileSync', (sourceFile, targetFile) => {
         fs.writeFileSync(targetFile, 'ne');

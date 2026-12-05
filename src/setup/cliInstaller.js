@@ -163,25 +163,22 @@ const readInstalledCliVersion = async () => {
     }
 };
 
+// Every download gets a folder of its own: two at the same time would delete each other's archive
 const downloadCli = async (progress, version, installedVersion) => {
     const dirs = cli.getDirs();
 
     progress.report({ message: l10n.t('Downloading {0} …', version) });
 
     const { archiveName, content } = await cliDownload.downloadArchive(version);
-    const archiveFile = path.join(dirs.downloads, archiveName);
-
-    fs.writeFileSync(archiveFile, content);
-
-    const extractDir = fs.mkdtempSync(path.join(dirs.downloads, 'cli-'));
-
-    const newCliFile = path.join(extractDir, cli.CLI_EXE_NAME);
+    const downloadDir = fs.mkdtempSync(path.join(dirs.downloads, 'cli-'));
+    const archiveFile = path.join(downloadDir, archiveName);
+    const newCliFile = path.join(downloadDir, cli.CLI_EXE_NAME);
 
     const extractArgs = [
         '-xf',
         archiveFile,
         '-C',
-        extractDir,
+        downloadDir,
     ];
 
     try {
@@ -190,15 +187,15 @@ const downloadCli = async (progress, version, installedVersion) => {
             timeout: EXTRACT_TIMEOUT_MILLISECONDS,
         };
 
+        fs.writeFileSync(archiveFile, content);
         await execFile(TAR_PATH, extractArgs, extractOptions);
 
         await runInstallation(l10n.t('Update arduino-cli'), () => replaceCli(newCliFile));
     } finally {
-        fs.rmSync(extractDir, {
+        fs.rmSync(downloadDir, {
             recursive: true,
             force: true,
         });
-        fs.rmSync(archiveFile, { force: true });
     }
 
     const versionText = installedVersion ? `${installedVersion} → ${version}` : version;
