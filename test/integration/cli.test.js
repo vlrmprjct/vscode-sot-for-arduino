@@ -201,4 +201,4 @@ module.exports = isCliAvailable()
         ['cache', cache],
         ['update all', updateAll],
     ]
-    : createSkippedTests('no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)');
+    : createSkippedTests('no SoT folder given in ARDUINO_SOT');

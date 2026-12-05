@@ -4,6 +4,7 @@
 require('./support/vscodeMock');
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const {
     state,
@@ -16,9 +17,17 @@ const {
     getFailureCount,
     getCheckCount,
 } = require('./support/toolkit');
-const { removeTempDirs } = require('./support/helpers');
+const { createTempDir, removeTempDirs } = require('./support/helpers');
+const { guardWrites } = require('./support/writeGuard');
 
 const UNIT_DIR = path.join(__dirname, 'unit');
+// Besides the temp folder: build folders and IntelliSense of the test projects,
+// and the SoT folder the integration tests were given on purpose (ARDUINO_SOT)
+const WRITABLE_DIRS = [
+    os.tmpdir(),
+    path.join(__dirname, 'projects'),
+    ...(process.env.ARDUINO_SOT ? [process.env.ARDUINO_SOT] : []),
+];
 const TEST_TIME_LIMIT_MILLISECONDS = 3 * 60 * 1000;
 
 const SUITES = {
@@ -84,6 +93,8 @@ const runTestFile = async (testFile, suiteName) => {
         restartExtension();
         ignorePortWatcher();
         blockNetworkInUnitTests(suiteName);
+        useEmptyHome();
+        guardWrites(WRITABLE_DIRS);
 
         const checkCountBefore = getCheckCount();
 
@@ -110,6 +121,22 @@ const blockNetworkInUnitTests = (suiteName) => {
     stub(global, 'fetch', async (url) => {
         throw new Error(`A unit test must not use the network: ${url}`);
     });
+};
+
+// Every test gets an empty home folder: no Arduino IDE, no VS Code settings of the computer it runs on.
+// os.homedir() reads USERPROFILE on Windows and HOME elsewhere.
+const useEmptyHome = () => {
+    const homeDir = createTempDir('sot-home-');
+    const homeVariables = {
+        HOME: homeDir,
+        USERPROFILE: homeDir,
+        APPDATA: path.join(homeDir, 'AppData', 'Roaming'),
+        LOCALAPPDATA: path.join(homeDir, 'AppData', 'Local'),
+    };
+
+    for (const [name, dir] of Object.entries(homeVariables)) {
+        stub(process.env, name, dir);
+    }
 };
 
 // Every test that changes a tree view also checks that VS Code could show it

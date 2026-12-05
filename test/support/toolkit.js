@@ -1,7 +1,5 @@
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const EXTENSION_DIR = path.resolve(__dirname, '..', '..');
@@ -148,22 +146,9 @@ const createContext = () => {
     };
 };
 
+// Only a SoT folder given on purpose: the integration tests write into it (installs, catalogs)
 const findSotFolder = () => {
-    if (process.env.ARDUINO_SOT) {
-        return process.env.ARDUINO_SOT;
-    }
-
-    const userDataDir = process.env.APPDATA || path.join(os.homedir(), '.config');
-    const settingsFile = path.join(userDataDir, 'Code', 'User', 'settings.json');
-
-    if (!fs.existsSync(settingsFile)) {
-        return '';
-    }
-
-    const settings = fs.readFileSync(settingsFile, 'utf8');
-    const rootMatch = settings.match(/"arduinoSot\.root"\s*:\s*"(?<root>(?:\\.|[^"\\])*)"/);
-
-    return rootMatch ? JSON.parse(`"${rootMatch.groups.root}"`) : '';
+    return process.env.ARDUINO_SOT ?? '';
 };
 
 resetState();

@@ -10,13 +10,14 @@ Open this folder in VS Code and press **Ctrl+F5** to start an Extension Developm
 ## Tests
 
 Plain Node, no framework, not part of the package. The tests load the real modules, `test/support/vscodeMock.js`
-stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`). A test that
-throws fails alone, the others still run.
+stands in for the VS Code API (dialogs, terminals and quick picks in `test/support/vscodeWindowMock.js`),
+`test/support/writeGuard.js` stops writes outside the allowed folders. A test that throws fails alone, the others
+still run.
 
 ```
 node test/run.js              unit + cli
 node test/run.js unit         without arduino-cli (~4 s)
-node test/run.js cli          with the arduino-cli of the SoT folder, read-only
+node test/run.js cli          with the arduino-cli of the SoT folder in ARDUINO_SOT
 node test/run.js projects     compiles the projects in test/projects (~1 min)
 node test/run.js firststart   first start in an empty temp folder, downloads catalogs (~40 s)
 node test/run.js all          everything
@@ -24,9 +25,15 @@ node test/run.js all          everything
 
 Suites can be combined: `node test/run.js unit cli`.
 
-The SoT folder comes from the VS Code setting `arduinoSot.root` or the environment variable `ARDUINO_SOT`.
-Without it, `cli`, `projects` and `firststart` are skipped, in CI (environment variable `CI`) they fail instead.
-A test that ends without a single check fails, so does one whose tree view VS Code could not show.
+The integration suites need a SoT folder in the environment variable `ARDUINO_SOT`, set up like
+`.github/workflows/integration.yml` does it. Take a folder only for the tests, not the one you work with: the tests
+write into it. Without it, `cli`, `projects` and `firststart` are skipped, in CI (environment variable `CI`) they
+fail instead.
+
+Tests do not depend on the computer they run on. Every test gets an empty home folder (no Arduino IDE, no VS Code
+settings of the computer) and may write only into the temp folder, `test/projects` and `ARDUINO_SOT`. Unit tests
+must not use the network. A test that breaks one of these rules fails, so does one that ends without a single
+check or whose tree view VS Code could not show.
 
 `test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
 serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.

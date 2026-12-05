@@ -34,4 +34,4 @@ module.exports = isCliAvailable()
         ['ATtiny85 (ATTinyCore)', compileProject('attiny85')],
         ['ATtiny85 blink (ATTinyCore)', compileProject('attiny85-blink')],
     ]
-    : createSkippedTests('no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)');
+    : createSkippedTests('no SoT folder given in ARDUINO_SOT');

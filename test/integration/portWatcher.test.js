@@ -108,7 +108,7 @@ const getWatcherTests = () => {
 
     return isCliAvailable()
         ? [['real watcher starts and ends with the project', realWatcherStartsAndEnds]]
-        : createSkippedTests('no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)');
+        : createSkippedTests('no SoT folder given in ARDUINO_SOT');
 };
 
 module.exports = getWatcherTests();
