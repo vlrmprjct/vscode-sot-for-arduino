@@ -59,7 +59,10 @@ class PackageView {
         this.searchResults = null;
         this.updatedVersionByKey.clear();
         this.globalStorage.update(this.catalogDateKey, isCatalogFresh ? Date.now() : 0);
-        this.treeView.badge = undefined;
+        this.showListState({
+            updateCount: 0,
+            hasBasicPackage: false,
+        });
         this.treeChanged.fire();
 
         if (this.treeView.visible) {
@@ -324,11 +327,18 @@ class PackageView {
 
         this.groups = groups;
 
-        const updateCount = this.getUpdatablePackages().length;
-        const hasUpdates = updateCount > 0;
         const basicPackageId = sotSetup.BASIC_PACKAGE_IDS[this.source.key];
-        const hasBasicPackage = Boolean(this.findInstalledPackage(basicPackageId));
 
+        this.showListState({
+            updateCount: this.getUpdatablePackages().length,
+            hasBasicPackage: Boolean(this.findInstalledPackage(basicPackageId)),
+        });
+        this.treeChanged.fire();
+    }
+
+    // Badge and context keys (package.json, menus) of the shown list
+    showListState({ updateCount, hasBasicPackage }) {
+        const hasUpdates = updateCount > 0;
         const updateBadge = {
             value: updateCount,
             tooltip: packageItems.formatUpdateCount(updateCount),
@@ -337,7 +347,6 @@ class PackageView {
         this.treeView.badge = hasUpdates ? updateBadge : undefined;
         vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasUpdates`, hasUpdates);
         vscode.commands.executeCommand('setContext', `arduinoSot.${this.source.key}.hasBasicPackage`, hasBasicPackage);
-        this.treeChanged.fire();
     }
 }
 

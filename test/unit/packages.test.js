@@ -333,7 +333,35 @@ const failedLoadIsShown = async () => {
     check('loaded: the list again', state.contextKeys[contextKey] === false);
 };
 
+// The menus follow the context keys: after a folder change they must not show the state of the old folder
+const contextKeysOnFolderChange = async () => {
+    state.root = 'C:\\first-sot';
+
+    const { core: boardView } = src('packages/packageViews.js').registerPackageViews(createContext(), () => { });
+    const avrWithUpdate = { id: 'arduino:avr', label: 'Arduino AVR Boards', version: '1.8.6', update: '1.8.7' };
+    const installedGroup = { key: 'installed', label: 'Installed', items: [avrWithUpdate] };
+
+    stub(boardView.source, 'loadInstalledGroups', async () => [installedGroup]);
+    stub(boardView, 'loadPackages', async () => { });
+    await boardView.loadInstalledPackages();
+
+    const formatMenuKeys = () => {
+        const { contextKeys } = state;
+
+        return `${contextKeys['arduinoSot.core.hasUpdates']},${contextKeys['arduinoSot.core.hasBasicPackage']}`;
+    };
+    const keysBefore = formatMenuKeys();
+
+    boardView.resetView();
+
+    const keysAfter = formatMenuKeys();
+
+    check('old folder: update and basic package known', keysBefore === 'true,true', keysBefore);
+    check('folder changed: no state of the old folder', keysAfter === 'false,false', keysAfter);
+};
+
 module.exports = [
+    ['context keys on a folder change', contextKeysOnFolderChange],
     ['"Update All" before the list loaded', updateAllBeforeTheListLoaded],
     ['failed load is shown', failedLoadIsShown],
     ['search overtaken by a newer one', searchOvertaken],
