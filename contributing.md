@@ -134,6 +134,7 @@ The cli test fails as long as the installed and the tested version differ.
 | `src/common/quickPick.js` | quick picks: cancel with Esc, list that updates while loading |
 | `src/common/yamlText.js` | parse single values and lists of `arduino-cli.yaml` |
 | `src/common/versions.js` | version comparison |
+| `src/common/folders.js` | compare folders, without case on Windows |
 | `src/cli/cli.js` | run arduino-cli: paths, environment, JSON with time limit, progress, shell commands |
 | `src/cli/cliProcess.js` | child processes: text output, cancel, stop together with their tools |
 | `src/cli/cliLog.js` | every arduino-cli call with its duration in the log channel, shown with log level Debug |

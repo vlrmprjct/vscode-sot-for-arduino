@@ -207,8 +207,29 @@ const createSwitchTest = ([importAnswer, expectedResult]) => {
     return [`switch the IDE, answer ${importAnswer}`, switchTest];
 };
 
+// The sketchbook of the IDE chosen as SoT folder: its libraries are already there, a copy onto itself fails
+const sotFolderIsTheSketchbook = async () => {
+    const sotDir = createIde2Home('sot-ide-home-');
+    const sketchbookDir = path.join(path.dirname(sotDir), 'Arduino');
+    const arduinoImport = src('ide/arduinoImport.js');
+
+    state.root = sketchbookDir;
+
+    const ide2 = src('ide/arduinoIde.js').loadArduinoIdes().find((ide) => ide.settingsFile);
+    const importKinds = arduinoImport.findImportsOfIde(ide2).map((importKind) => importKind.viewKey);
+
+    check('libraries in the SoT folder already: not offered for import', importKinds.join() === 'core', importKinds);
+
+    await runAsCommand(() => arduinoImport.importEverythingFromIde(ide2));
+
+    const hasBoardPackages = fs.existsSync(path.join(sketchbookDir, 'boards', PLATFORM_FILE));
+
+    check('board packages still imported, no error', hasBoardPackages && state.said.length === 0, state.said);
+};
+
 module.exports = [
     ...SWITCH_CASES.map(createSwitchTest),
+    ['SoT folder is the sketchbook of the IDE', sotFolderIsTheSketchbook],
     ['import only libraries', importOnlyLibraries],
     ['import from the IDE the user picks', userPicksTheIde],
     ['copy without overwriting', copyFolders],

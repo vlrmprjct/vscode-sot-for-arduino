@@ -8,6 +8,7 @@ const { runInstallation } = require('../cli/installation');
 const arduinoIde = require('./arduinoIde');
 const { confirmOrCancel, requireAnswer, showNotificationProgress } = require('../common/commandFlow');
 const { showQuickPickOrCancel } = require('../common/quickPick');
+const { isSameFolder } = require('../common/folders');
 const { createBoardsFilter, createLibrariesFilter, listSubfolders } = require('./importFilter');
 
 const { l10n } = vscode;
@@ -42,9 +43,14 @@ const findImportsOfIde = (ide) => {
         return [];
     }
 
-    const hasSourceFolder = (importKind) => importKind.isValidFolder(importKind.getSourceDir(ide));
+    const hasSourceFolder = (importKind) => canImportFrom(importKind, importKind.getSourceDir(ide));
 
     return Object.values(getImportKinds()).filter(hasSourceFolder);
+};
+
+// The sketchbook of the IDE can be the SoT folder itself, its libraries are then already in place
+const canImportFrom = (importKind, sourceDir) => {
+    return importKind.isValidFolder(sourceDir) && !isSameFolder(sourceDir, importKind.getTargetDir());
 };
 
 const importEverythingFromIde = async (ide) => {
@@ -96,7 +102,7 @@ const selectSourceDir = async (importKind) => {
     for (const ide of otherIdes) {
         const sourceDir = importKind.getSourceDir(ide);
 
-        if (importKind.isValidFolder(sourceDir)) {
+        if (canImportFrom(importKind, sourceDir)) {
             sources.push({
                 label: ide.name,
                 description: sourceDir,
@@ -132,7 +138,7 @@ const selectMissingFolder = async (importKind) => {
     });
     const [selectedFolder] = requireAnswer(folders);
 
-    if (!importKind.isValidFolder(selectedFolder.fsPath)) {
+    if (!canImportFrom(importKind, selectedFolder.fsPath)) {
         throw new Error(importKind.hint);
     }
 
