@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src, createMemento, findSotFolder } = require('../support/toolkit');
-const { createTempDir } = require('../support/helpers');
+const { createTempDir, createSkippedTests } = require('../support/helpers');
 
 const SOT_FOLDER = findSotFolder();
 const CLI_DIR = SOT_FOLDER ? path.join(SOT_FOLDER, 'cli') : '';
@@ -65,12 +65,8 @@ const firstStart = async () => {
     await cli.waitForQueries();
 };
 
-const skipped = () => { };
-
 module.exports = CLI_EXE
     ? [
         ['first start', firstStart],
     ]
-    : [
-        ['skipped: no arduino-cli in the SoT folder to copy', skipped],
-    ];
+    : createSkippedTests('no arduino-cli in the SoT folder to copy');

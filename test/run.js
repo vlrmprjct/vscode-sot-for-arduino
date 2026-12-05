@@ -14,6 +14,7 @@ const {
     restoreStubs,
     restartExtension,
     getFailureCount,
+    getCheckCount,
 } = require('./support/toolkit');
 const { removeTempDirs } = require('./support/helpers');
 
@@ -83,9 +84,12 @@ const runTestFile = async (testFile) => {
         restartExtension();
         ignorePortWatcher();
 
+        const checkCountBefore = getCheckCount();
+
         try {
             await runWithTimeLimit(test);
             checkTreeViews();
+            requireChecks(checkCountBefore);
         } catch (error) {
             check('runs without an exception', false, error.stack);
         } finally {
@@ -99,6 +103,13 @@ const runTestFile = async (testFile) => {
 const checkTreeViews = () => {
     if (state.treeErrors.length > 0) {
         check('tree views render without errors', false, state.treeErrors.join(' | '));
+    }
+};
+
+// A test that returns before its first check would count as passed without testing anything
+const requireChecks = (checkCountBefore) => {
+    if (getCheckCount() === checkCountBefore) {
+        check('checks something', false, 'the test ended without a single check');
     }
 };
 

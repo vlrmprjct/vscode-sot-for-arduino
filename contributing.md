@@ -25,7 +25,8 @@ node test/run.js all          everything
 Suites can be combined: `node test/run.js unit cli`.
 
 The SoT folder comes from the VS Code setting `arduinoSot.root` or the environment variable `ARDUINO_SOT`.
-Without it, `cli`, `projects` and `firststart` are skipped.
+Without it, `cli`, `projects` and `firststart` are skipped, in CI (environment variable `CI`) they fail instead.
+A test that ends without a single check fails, so does one whose tree view VS Code could not show.
 
 `test/projects` holds four blink sketches. `uno`, `leonardo` and `attiny85` report every LED switch on the
 serial monitor and take a new interval in ms as input, so one sketch covers output, input and timestamps.

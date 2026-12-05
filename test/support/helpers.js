@@ -3,7 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { EXTENSION_DIR, state, src } = require('./toolkit');
+const { EXTENSION_DIR, state, src, check } = require('./toolkit');
 
 // Real output of arduino-cli 1.6 (Leonardo) with ARDUINO_LOCALE=en
 const AVR_SIZE_OUTPUT = [
@@ -137,6 +137,15 @@ const runAsCommand = (commandFunction, runAfterwards) => {
     return commandHandler();
 };
 
+// A local run without SoT folder skips the integration tests, in CI a skip would hide a broken setup step
+const createSkippedTests = (reason) => {
+    const skip = () => {
+        check('integration tests run in CI', !process.env.CI, reason);
+    };
+
+    return [[`skipped: ${reason}`, skip]];
+};
+
 // The error of a synchronous call, null if it does not throw
 const catchError = (run) => {
     try {
@@ -160,5 +169,6 @@ module.exports = {
     openProject,
     createGccOutput,
     runAsCommand,
+    createSkippedTests,
     catchError,
 };

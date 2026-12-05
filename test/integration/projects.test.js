@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, check, src, findSotFolder } = require('../support/toolkit');
-const { openProject } = require('../support/helpers');
+const { openProject, createSkippedTests } = require('../support/helpers');
 
 const SOT_FOLDER = findSotFolder();
 const PROJECTS_DIR = path.join(__dirname, '..', 'projects');
@@ -27,8 +27,6 @@ const compileProject = (projectName) => {
     };
 };
 
-const skipped = () => { };
-
 module.exports = isCliAvailable()
     ? [
         ['Uno', compileProject('uno')],
@@ -36,6 +34,4 @@ module.exports = isCliAvailable()
         ['ATtiny85 (ATTinyCore)', compileProject('attiny85')],
         ['ATtiny85 blink (ATTinyCore)', compileProject('attiny85-blink')],
     ]
-    : [
-        ['skipped: no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)', skipped],
-    ];
+    : createSkippedTests('no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)');

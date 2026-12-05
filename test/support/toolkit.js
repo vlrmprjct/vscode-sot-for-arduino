@@ -10,6 +10,7 @@ const SOURCE_DIR = path.join(EXTENSION_DIR, 'src');
 const state = {};
 const stubs = [];
 let failureCount = 0;
+let checkCount = 0;
 
 
 const resetState = () => {
@@ -67,6 +68,8 @@ const restoreStubs = () => {
 };
 
 const check = (name, isOk, detail = '') => {
+    checkCount += 1;
+
     if (!isOk) {
         failureCount += 1;
     }
@@ -93,6 +96,10 @@ const changeSettings = (changedSettings) => {
 
 const getFailureCount = () => {
     return failureCount;
+};
+
+const getCheckCount = () => {
+    return checkCount;
 };
 
 const src = (file) => {
@@ -157,6 +164,7 @@ module.exports = {
     check,
     changeSettings,
     getFailureCount,
+    getCheckCount,
     src,
     restartExtension,
     createMemento,

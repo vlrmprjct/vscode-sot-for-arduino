@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { state, stub, check, src, restartExtension, createMemento, findSotFolder } = require('../support/toolkit');
+const { createSkippedTests } = require('../support/helpers');
 
 const SOT_FOLDER = findSotFolder();
 
@@ -193,8 +194,6 @@ const updateAll = async () => {
     check('afterwards hidden, no spinner left', isFinished);
 };
 
-const skipped = () => { };
-
 module.exports = isCliAvailable()
     ? [
         ['real data', realData],
@@ -202,6 +201,4 @@ module.exports = isCliAvailable()
         ['cache', cache],
         ['update all', updateAll],
     ]
-    : [
-        ['skipped: no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)', skipped],
-    ];
+    : createSkippedTests('no SoT folder set up (VS Code setting arduinoSot.root or ARDUINO_SOT)');
