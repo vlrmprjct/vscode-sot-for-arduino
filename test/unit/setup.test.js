@@ -156,7 +156,12 @@ const cliDownloadChecksum = async () => {
 
 const legacyBoardUrls = () => {
     const homeDir = createTempDir('sot-home-');
-    const legacyConfigFile = path.join(homeDir, 'Arduino15', 'arduino-cli.yaml');
+
+    ['LOCALAPPDATA', 'USERPROFILE', 'HOME'].forEach((name) => stub(process.env, name, homeDir));
+
+    // Where IDE 1.8 keeps its data differs between the systems (Arduino15, ~/.arduino15, ~/Library/Arduino15)
+    const [{ dataDir: ide1DataDir }] = src('ide/arduinoIde.js').getIdeLocations().ide1Installations;
+    const legacyConfigFile = path.join(ide1DataDir, 'arduino-cli.yaml');
     const legacyYaml = [
         'board_manager:',
         '  additional_urls:',
@@ -179,7 +184,6 @@ const legacyBoardUrls = () => {
 
     state.root = homeDir;
     state.oldExtensionUrls = 'https://example.com/package_two_index.json, https://example.com/package_three_index.json';
-    ['LOCALAPPDATA', 'USERPROFILE', 'HOME'].forEach((name) => stub(process.env, name, homeDir));
     fs.mkdirSync(path.dirname(legacyConfigFile), { recursive: true });
     fs.writeFileSync(legacyConfigFile, legacyYaml.join('\n'));
     fs.writeFileSync(path.join(path.dirname(legacyConfigFile), 'preferences.txt'), ide1Preferences.join('\n'));

@@ -148,10 +148,15 @@ const importOnlyLibraries = async () => {
 const userPicksTheIde = async () => {
     const homeDir = createTempDir('sot-ide-two-');
     const sotDir = path.join(homeDir, 'ArduinoSoT');
-    const ide1DataDir = path.join(homeDir, 'AppData', 'Local', 'Arduino15');
     const ide2DataDir = path.join(homeDir, 'ide2data');
     const ide2Settings = ['directories:', `    data: ${ide2DataDir}`];
     const boardFile = path.join('packages', 'arduino', 'hardware', 'avr', 'platform.txt');
+
+    stub(os, 'homedir', () => homeDir);
+    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
+
+    // Where IDE 1.8 keeps its data differs between the systems (Arduino15, ~/.arduino15, ~/Library/Arduino15)
+    const [{ dataDir: ide1DataDir }] = src('ide/arduinoIde.js').getIdeLocations().ide1Installations;
 
     writeFile(path.join(ide1DataDir, 'preferences.txt'));
     writeFile(path.join(ide1DataDir, boardFile), 'from IDE 1.8');
@@ -160,8 +165,6 @@ const userPicksTheIde = async () => {
 
     state.root = sotDir;
     state.answers.push('Arduino IDE 1.8');
-    stub(os, 'homedir', () => homeDir);
-    stub(process.env, 'LOCALAPPDATA', path.join(homeDir, 'AppData', 'Local'));
 
     await runAsCommand(() => src('ide/arduinoImport.js').importBoardPackages());
 

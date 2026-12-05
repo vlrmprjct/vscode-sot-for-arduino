@@ -145,7 +145,7 @@ const newerLinkerOutput = () => {
     const linkerOutput = [
         `${linkerPath}: ${objectFile}:(.literal._Z4loopv+0x0): undefined reference to \`foo()'`,
         `${linkerPath}: ${objectFile}: in function \`loop()':`,
-        `${dir}\\code/code.ino:5:(.text._Z4loopv+0x3): undefined reference to \`foo()'`,
+        `${dir}${path.sep}code/code.ino:5:(.text._Z4loopv+0x3): undefined reference to \`foo()'`,
         'collect2.exe: error: ld returned 1 exit status',
     ];
 

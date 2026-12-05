@@ -110,22 +110,25 @@ const openProject = (dir, sketchName = 'code.ino') => {
     return src('project/projects.js').loadActiveProject();
 };
 
-// Real gcc and linker output of arduino-cli 1.6 (Leonardo), paths pointing into dir.
-// CRLF and mixed slashes as in the original.
+// Real gcc and linker output of arduino-cli 1.6 (Leonardo) on Windows, paths pointing into dir.
+// CRLF and mixed slashes as in the original. With path.sep the same lines are those of Linux and macOS,
+// where arduino-cli writes "/" only.
 const createGccOutput = (dir, libraryDir) => {
+    const sep = path.sep;
+
     return [
-        `${dir}\\code\\helper.cpp: In function 'int helper()':`,
-        `${dir}\\code\\helper.cpp:2:10: error: 'x' was not declared in this scope`,
+        `${dir}${sep}code${sep}helper.cpp: In function 'int helper()':`,
+        `${dir}${sep}code${sep}helper.cpp:2:10: error: 'x' was not declared in this scope`,
         '   return x;',
         '          ^',
-        `${dir}\\code\\code.ino:5:3: error: 'undefinedThing' was not declared in this scope`,
-        `${dir}\\code\\code.ino:4:7: warning: unused variable 'unused' [-Wunused-variable]`,
-        `${dir}\\code\\code.ino:9:3: error: 'missing' was not declared in this scope`,
-        `${dir}\\code\\code.ino:9:3: note: suggested alternative: 'isinf'`,
-        `${dir}\\code\\code.ino:9:3: error: 'missing' was not declared in this scope`,
-        `In file included from ${dir}\\code\\code.ino:1:0:`,
-        `${libraryDir}\\EEPROM\\src/EEPROM.h:145:20: warning: 'EEPROM' defined but not used [-Wunused-variable]`,
-        `${dir}\\code/code.ino:7: undefined reference to \`foo()'`,
+        `${dir}${sep}code${sep}code.ino:5:3: error: 'undefinedThing' was not declared in this scope`,
+        `${dir}${sep}code${sep}code.ino:4:7: warning: unused variable 'unused' [-Wunused-variable]`,
+        `${dir}${sep}code${sep}code.ino:9:3: error: 'missing' was not declared in this scope`,
+        `${dir}${sep}code${sep}code.ino:9:3: note: suggested alternative: 'isinf'`,
+        `${dir}${sep}code${sep}code.ino:9:3: error: 'missing' was not declared in this scope`,
+        `In file included from ${dir}${sep}code${sep}code.ino:1:0:`,
+        `${libraryDir}${sep}EEPROM${sep}src/EEPROM.h:145:20: warning: 'EEPROM' defined but not used [-Wunused-variable]`,
+        `${dir}${sep}code/code.ino:7: undefined reference to \`foo()'`,
         'collect2.exe: error: ld returned 1 exit status',
         'Error during build: exit status 1',
     ].join('\r\n');
