@@ -80,6 +80,33 @@ const updateWorkspaceFolders = (start, deleteCount, ...addedFolders) => {
     return true;
 };
 
+// A test reports a file change with fileChanged() (toolkit.js), like VS Code for a file changed outside
+const createFileSystemWatcher = (pattern) => {
+    const listeners = {
+        change: [],
+        create: [],
+        delete: [],
+    };
+    const subscribeTo = (kind) => {
+        return (listener) => {
+            listeners[kind].push(listener);
+            return createDisposable();
+        };
+    };
+    const watcher = {
+        pattern,
+        listeners,
+        onDidChange: subscribeTo('change'),
+        onDidCreate: subscribeTo('create'),
+        onDidDelete: subscribeTo('delete'),
+        dispose: () => { },
+    };
+
+    state.fileWatchers.push(watcher);
+
+    return watcher;
+};
+
 const registerCommand = (name, handler) => {
     state.registered.set(name, handler);
 
@@ -260,14 +287,7 @@ const vscode = {
             return createDisposable();
         },
         getWorkspaceFolder,
-        createFileSystemWatcher: () => {
-            return {
-                onDidChange: subscribeNowhere,
-                onDidCreate: subscribeNowhere,
-                onDidDelete: subscribeNowhere,
-                dispose: () => { },
-            };
-        },
+        createFileSystemWatcher,
         saveAll: async () => true,
         findFiles: async () => state.arduinoFiles,
         onDidChangeWorkspaceFolders: subscribeNowhere,

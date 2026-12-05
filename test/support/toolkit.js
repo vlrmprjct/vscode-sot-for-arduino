@@ -45,6 +45,7 @@ const resetState = () => {
         arduinoFiles: [],
         enabledExtensions: [],
         editorListeners: [],
+        fileWatchers: [],
         logWarnings: [],
     });
 };
@@ -78,6 +79,18 @@ const check = (name, isOk, detail = '') => {
     const detailText = detail ? `  (${detail})` : '';
 
     console.log(`    ${status} ${name}${detailText}`);
+};
+
+// kind: change, create or delete, reported to every file watcher like VS Code does for a change outside
+const fileChanged = (kind, file) => {
+    const uri = {
+        fsPath: file,
+        scheme: 'file',
+    };
+
+    for (const watcher of state.fileWatchers) {
+        watcher.listeners[kind].forEach((listener) => listener(uri));
+    }
 };
 
 const changeSettings = (changedSettings) => {
@@ -163,6 +176,7 @@ module.exports = {
     restoreStubs,
     check,
     changeSettings,
+    fileChanged,
     getFailureCount,
     getCheckCount,
     src,
