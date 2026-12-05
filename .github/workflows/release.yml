@@ -16,10 +16,10 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Build VSIX
-        run: node tools/package.js
+        run: npm run package
 
       - name: Tag and GitHub release with the VSIX
         shell: bash

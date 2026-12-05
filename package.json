@@ -42,6 +42,9 @@
         "serial monitor",
         "iot"
     ],
+    "scripts": {
+        "package": "npx --yes @vscode/vsce@4.1.1 package --githubBranch main --no-dependencies"
+    },
     "main": "./src/extension.js",
     "l10n": "./l10n",
     "extensionKind": [

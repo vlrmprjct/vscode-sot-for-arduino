@@ -41,16 +41,17 @@ Besides behavior, the tests check:
 ## Package
 
 ```
-node tools/package.js
+npm run package
 code --install-extension sot-for-arduino-<version>.vsix
 ```
 
-In VS Code the launch configuration **Build: VSIX** does the same. `tools/package.js` starts
-`tools/package.ps1`, which writes the VSIX without npm or vsce.
+`npm run package` runs [vsce](https://github.com/microsoft/vscode-vsce) through `npx`, nothing is installed in the
+project. Needs Node 20 or newer, CI uses Node 26. Files listed in `.vscodeignore` stay out of the VSIX, `vsce ls`
+shows what goes in. In VS Code the launch configuration **Build: VSIX** does the same.
 
 Links and images in `readme.md` use relative paths (`docs/images/overview.png`), so they work on every branch on
-GitHub. The packaged readme gets absolute links to `main` (`tools/readmeLinks.js`), because VS Code shows it without
-the repository files.
+GitHub. vsce makes them absolute to `main` in the package (`--githubBranch main`), because VS Code shows the readme
+without the repository files.
 
 ## Branches and releases
 

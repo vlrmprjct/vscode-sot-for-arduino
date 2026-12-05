@@ -6,3 +6,5 @@ tools/**
 .gitignore
 contributing.md
 docs/**
+.github/**
+.gitattributes

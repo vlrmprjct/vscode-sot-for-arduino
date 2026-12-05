@@ -18,7 +18,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
 
       - name: Only release branches and a raised version for main
         if: github.base_ref == 'main'
@@ -34,3 +34,6 @@ jobs:
 
       - name: Unit tests
         run: node test/run.js unit
+
+      - name: Package
+        run: npm run package
