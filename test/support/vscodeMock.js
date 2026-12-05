@@ -2,7 +2,7 @@
 
 const Module = require('module');
 const path = require('path');
-const { state } = require('./toolkit');
+const { state, changeSettings } = require('./toolkit');
 const {
     createDisposable,
     subscribeNowhere,
@@ -105,7 +105,7 @@ const getConfiguration = () => {
             return settings[key];
         },
         update: async (key, value) => {
-            state[key] = value;
+            changeSettings({ [key]: value });
         },
     };
 };

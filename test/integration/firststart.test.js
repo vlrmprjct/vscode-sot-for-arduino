@@ -47,11 +47,6 @@ const firstStart = async () => {
     const startTime = Date.now();
 
     await src('setup/sotSetup.js').selectRoot();
-
-    for (const view of Object.values(views)) {
-        view.resetView();
-    }
-
     await Promise.all(Object.values(views).map((view) => view.runningLoad));
 
     const expectedTitles = [
