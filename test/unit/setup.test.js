@@ -221,18 +221,23 @@ const testedCliVersion = () => {
 };
 
 const cliTerminal = () => {
-    const systemPath = ['C:\\Windows', 'C:\\Tools'].join(path.delimiter);
+    const toolDirs = [
+        createTempDir('sot-system-'),
+        createTempDir('sot-tools-'),
+    ];
+    const systemPath = toolDirs.join(path.delimiter);
+    const projectDir = createTempDir('sot-project-');
 
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
     stub(src('cli/cli.js'), 'getCliEnv', () => ({ Path: systemPath }));
-    src('setup/sotTools.js').openCliTerminal('C:\\project');
+    src('setup/sotTools.js').openCliTerminal(projectDir);
 
     const { env, cwd } = state.terminals[0].options;
     const cliDir = path.dirname(src('cli/cli.js').getDirs().cli);
     const isCliFirstInPath = env.Path === `${cliDir}${path.delimiter}${systemPath}` && !('PATH' in env);
 
     check('CLI terminal: arduino-cli first in the existing Path, no second PATH', isCliFirstInPath, env);
-    check('CLI terminal: opens in the project folder', cwd === 'C:\\project');
+    check('CLI terminal: opens in the project folder', cwd === projectDir);
 
     // A path in the command would break on ", $ or ` depending on the shell, the variable needs no quoting
     const [sentCommand] = state.terminals[0].sentTexts;

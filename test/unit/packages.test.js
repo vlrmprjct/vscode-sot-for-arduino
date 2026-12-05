@@ -46,8 +46,10 @@ const folderChangeWhileLoading = async () => {
     const firstLoadReleased = new Promise((resolve) => {
         releaseSignals.push(resolve);
     });
+    const firstRoot = createTempDir('sot-first-');
+    const secondRoot = createTempDir('sot-second-');
 
-    state.root = 'C:\\first-sot';
+    state.root = firstRoot;
     stub(src('setup/sotSetup.js'), 'trySetup', async () => true);
     stub(boardView, 'isCatalogUpToDate', () => true);
     stub(boardView.source, 'loadInstalledGroups', async () => {
@@ -55,7 +57,7 @@ const folderChangeWhileLoading = async () => {
         const installedGroup = { key: 'installed', label: rootAtStart, items: [] };
 
         loadedRoots.push(rootAtStart);
-        state.root = 'C:\\second-sot';
+        state.root = secondRoot;
         startSignals.shift()?.();
         await firstLoadReleased;
 
@@ -75,8 +77,8 @@ const folderChangeWhileLoading = async () => {
     const shownLabel = shownGroup?.label;
     const loadedText = loadedRoots.join();
 
-    check('folder changed while loading: only the new folder is shown', shownLabel === 'C:\\second-sot', shownLabel);
-    check('folder changed: new folder loads next', loadedText === 'C:\\first-sot,C:\\second-sot', loadedText);
+    check('folder changed while loading: only the new folder is shown', shownLabel === secondRoot, shownLabel);
+    check('folder changed: new folder loads next', loadedText === `${firstRoot},${secondRoot}`, loadedText);
 };
 
 const catalogDateAfterUpdate = async () => {
@@ -116,7 +118,7 @@ const catalogUpdateDoesNotWaitForItself = async () => {
     const { core: boardView } = views;
 
     await Promise.all(Object.values(views).map((view) => view.runningLoad));
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
 
     const timeLimit = new Promise((resolve) => setTimeout(() => resolve('timeout'), 1000));
     const result = await Promise.race([

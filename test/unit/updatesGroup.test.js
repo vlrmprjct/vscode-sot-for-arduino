@@ -1,7 +1,7 @@
 'use strict';
 
 const { state, stub, check, src, createContext } = require('../support/toolkit');
-const { runAsCommand } = require('../support/helpers');
+const { createTempDir, runAsCommand } = require('../support/helpers');
 
 const INSTALLED_PACKAGES = [
     { id: 'arduino:avr', label: 'Arduino AVR Boards', version: '1.8.8', update: '' },
@@ -16,7 +16,7 @@ const startBoardView = async ({ failingVersions = [] } = {}) => {
     const installed = { packages: INSTALLED_PACKAGES.map((pkg) => ({ ...pkg })) };
     const calls = { installs: [], listReads: 0 };
 
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
 
     stub(boardView.source, 'loadInstalledGroups', async () => {
         calls.listReads += 1;
@@ -98,7 +98,7 @@ const sameLibraryInstalledAndBuiltin = async () => {
     const userServo = { id: 'Servo', label: 'Servo', version: '1.3.0', update: '1.3.1', location: 'user' };
     const builtinServo = { ...userServo, builtin: true, location: 'ide' };
 
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
 
     stub(libraryView.source, 'loadInstalledGroups', async () => {
         return [

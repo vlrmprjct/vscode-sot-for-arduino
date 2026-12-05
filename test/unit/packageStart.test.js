@@ -1,6 +1,7 @@
 'use strict';
 
 const { state, stub, check, src, createContext } = require('../support/toolkit');
+const { createTempDir } = require('../support/helpers');
 
 const HOUR_MILLISECONDS = 60 * 60 * 1000;
 const BOARDS_VIEW_ID = 'arduinoSot.boards';
@@ -34,7 +35,7 @@ const startBoardView = ({ hasCache = false, catalogAgeHours, isHidden = false })
     const cliCalls = [];
     const updateChecks = [];
 
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
     state.hiddenTreeViews = ['arduinoSot.libraries'];
 
     if (isHidden) {

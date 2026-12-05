@@ -9,10 +9,11 @@ const UNO_LIST = { boards: [{ fqbn: 'arduino:avr:uno', name: 'Arduino Uno' }] };
 const folderChangeWhileReadingNames = async () => {
     const boardData = src('board/boardData.js');
     const context = createContext();
+    const secondRoot = createTempDir('sot-second-');
 
-    state.root = 'C:\\first-sot';
+    state.root = createTempDir('sot-first-');
     stub(src('cli/cli.js'), 'runJson', async () => {
-        state.root = 'C:\\second-sot';
+        state.root = secondRoot;
         return UNO_LIST;
     });
 
@@ -59,7 +60,7 @@ const failedDetailsAreReadAgain = async () => {
     const project = { config: { board: 'arduino:avr:mega' } };
     const context = createContext();
 
-    state.root = 'C:\\sot';
+    state.root = createTempDir('sot-root-');
     await context.globalState.update('cache.boardNames', {
         root: state.root,
         names: [['arduino:avr:mega', 'Arduino Mega']],
