@@ -214,9 +214,21 @@ const replaceCli = async (newCliFile) => {
     try {
         await cli.waitForQueries();
         fs.mkdirSync(path.dirname(cliFile), { recursive: true });
-        fs.copyFileSync(newCliFile, cliFile);
+        replaceCliFile(newCliFile, cliFile);
     } finally {
         monitor.resumeMonitor(monitorToReopen);
+    }
+};
+
+// Copied beside it and renamed: a copy that breaks off (disk full, file locked) leaves the old arduino-cli whole
+const replaceCliFile = (newCliFile, cliFile) => {
+    const copiedFile = `${cliFile}.new`;
+
+    try {
+        fs.copyFileSync(newCliFile, copiedFile);
+        fs.renameSync(copiedFile, cliFile);
+    } finally {
+        fs.rmSync(copiedFile, { force: true });
     }
 };
 

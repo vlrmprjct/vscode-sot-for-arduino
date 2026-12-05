@@ -57,6 +57,18 @@ const installReplacesTheCli = async () => {
     check('running queries end before the exe is replaced', cliTextsBeforeWait.join() === 'old cli');
     check('new arduino-cli from the archive in place', fs.readFileSync(dirs.cli, 'utf8') === 'new cli');
     check('archive and extracted files removed', leftovers.length === 0, leftovers.join());
+
+    stub(fs, 'copyFileSync', (sourceFile, targetFile) => {
+        fs.writeFileSync(targetFile, 'ne');
+        throw Object.assign(new Error('ENOSPC: no space left on device, copyfile'), { code: 'ENOSPC' });
+    });
+    await cliInstaller.installTestedCli().catch(() => { });
+
+    const cliDirFiles = fs.readdirSync(path.dirname(dirs.cli));
+    const cliText = fs.readFileSync(dirs.cli, 'utf8');
+
+    check('copy breaks off: the old arduino-cli stays whole', cliText === 'new cli', cliText);
+    check('copy breaks off: no copy left beside it', cliDirFiles.join() === cli.CLI_EXE_NAME, cliDirFiles.join());
 };
 
 const queriesAreTracked = async () => {

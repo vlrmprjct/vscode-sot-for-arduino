@@ -52,7 +52,10 @@ const createWatcherTest = () => {
     stub(global, 'setTimeout', (callback, milliseconds) => {
         return milliseconds === 0 ? runLater(callback, 0) : timers.push({ callback, milliseconds });
     });
-    stub(cli, 'stopProcess', (stoppedProcess) => stoppedProcesses.push(stoppedProcess));
+    stub(cli, 'stopProcess', (stoppedProcess) => {
+        stoppedProcesses.push(stoppedProcess);
+        runLater(() => stoppedProcess.emit('close', null), 0);
+    });
     stub(cli, 'spawnCli', () => {
         const fakeProcess = Object.assign(new EventEmitter(), {
             stdout: new EventEmitter(),
@@ -136,6 +139,28 @@ const pausesDuringInstallation = async () => {
     check('installation: a project switch does not start it meanwhile', paused.spawned === 1, paused);
     check('installation: no port reported missing meanwhile', paused.isMissing === false);
     check('installation done: watcher runs again', spawnedProcesses.length === 2, spawnedProcesses.length);
+};
+
+// An arduino-cli update replaces the file the watcher runs from, Windows refuses that until it has ended
+const installationWaitsForWatcherEnd = async () => {
+    const { cli, portWatcher, spawnedProcesses } = createWatcherTest();
+    const events = [];
+
+    stub(cli, 'stopProcess', () => events.push('stop requested'));
+
+    const installation = portWatcher.runPaused(async () => {
+        events.push('installation');
+    });
+
+    await Promise.resolve();
+    events.push('watcher ended');
+    spawnedProcesses[0].emit('close', null);
+    await installation;
+
+    const order = events.join(', ');
+    const isAfterWatcherEnd = order === 'stop requested, watcher ended, installation';
+
+    check('installation starts after the watcher has ended', isAfterWatcherEnd, order);
 };
 
 const runsOnlyWithProject = () => {
@@ -268,6 +293,7 @@ module.exports = [
     ['watcher reads its error output', errorOutputIsRead],
     ['ended watcher reports nothing', endedWatcherReportsNothing],
     ['watcher pauses during installations', pausesDuringInstallation],
+    ['installation waits for the watcher to end', installationWaitsForWatcherEnd],
     ['watcher runs only with an active project', runsOnlyWithProject],
     ['watcher ready without ports once the discoveries run', readyWithoutPortsOnceDiscoveriesRun],
     ['queries during the watcher start', queriesWaitForFirstReport],
