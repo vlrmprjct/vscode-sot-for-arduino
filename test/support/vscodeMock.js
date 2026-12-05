@@ -16,20 +16,30 @@ const {
     createDiagnosticCollection,
 } = require('./vscodeWindowMock');
 
+// Like the real one: a subscription can be ended on its own, dispose() ends all of them
 class EventEmitter {
     constructor() {
         this.listeners = [];
 
         this.event = (listener) => {
             this.listeners.push(listener);
-            return createDisposable();
+
+            return {
+                dispose: () => {
+                    this.listeners = this.listeners.filter((subscribed) => subscribed !== listener);
+                },
+            };
         };
     }
 
     fire(value) {
-        for (const listener of this.listeners) {
+        for (const listener of [...this.listeners]) {
             listener(value);
         }
+    }
+
+    dispose() {
+        this.listeners = [];
     }
 }
 

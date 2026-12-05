@@ -40,7 +40,9 @@ class PackageView {
 
     dispose() {
         clearInterval(this.updateCheckTimer);
+        this.visibilitySubscription.dispose();
         this.treeView.dispose();
+        this.treeChanged.dispose();
     }
 
     get cacheKey() {
@@ -217,7 +219,7 @@ class PackageView {
             }
         };
 
-        this.treeView.onDidChangeVisibility(loadIfShownEmpty);
+        this.visibilitySubscription = this.treeView.onDidChangeVisibility(loadIfShownEmpty);
         loadIfShownEmpty();
     }
 
