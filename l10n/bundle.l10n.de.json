@@ -98,6 +98,7 @@
     "Search": "Suchen",
     "Board source added. Search for its board package now?": "Board-Quelle hinzugefügt. Jetzt nach ihrem Board-Paket suchen?",
     "Enter a URL starting with https:// or http://": "Eine URL eingeben, die mit https:// oder http:// beginnt",
+    "Enter the URL of the index file, e.g. {0}": "Die URL der Indexdatei eingeben, z. B. {0}",
     "No package index was found at this URL.": "Unter dieser URL wurde kein Paket-Index gefunden.",
     "Board options": "Board-Optionen",
     "Select board": "Board wählen",

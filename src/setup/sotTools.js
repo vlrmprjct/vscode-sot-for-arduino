@@ -101,10 +101,18 @@ const findPathKey = (env) => {
     return Object.keys(env).find((key) => key.toUpperCase() === 'PATH') ?? 'PATH';
 };
 
+// arduino-cli names the downloaded index after the file of the URL, without one loadBoardIndex could not check it
 const validateBoardUrl = (text) => {
-    const isUrl = /^https?:\/\/\S+$/.test(text.trim());
+    const url = text.trim();
+    const isUrl = /^https?:\/\/\S+$/.test(url) && URL.canParse(url);
 
-    return isUrl ? undefined : l10n.t('Enter a URL starting with https:// or http://');
+    if (!isUrl) {
+        return l10n.t('Enter a URL starting with https:// or http://');
+    }
+
+    const hasIndexFile = path.basename(new URL(url).pathname) !== '';
+
+    return hasIndexFile ? undefined : l10n.t('Enter the URL of the index file, e.g. {0}', EXAMPLE_BOARD_URL);
 };
 
 // update-index also fails for other unreachable sources, so only the downloaded index file

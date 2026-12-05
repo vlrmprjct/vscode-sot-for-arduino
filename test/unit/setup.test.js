@@ -91,6 +91,13 @@ const addBoardUrl = async () => {
 
     check('reachable: URL added, index loaded', addedCalls === expectedCalls, addedCalls);
 
+    // arduino-cli names the index after the file of the URL, without one there is nothing to check
+    const { validateInput } = state.inputBoxOptions;
+
+    check('input: URL of an index file accepted', validateInput(BOARD_URL) === undefined);
+    check('input: URL without file name refused', Boolean(validateInput('https://example.com/')));
+    check('input: no URL refused', Boolean(validateInput('package_example_index.json')));
+
     fake.isReachable = false;
     await addSource(otherUrl);
 
