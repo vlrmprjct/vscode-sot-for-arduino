@@ -79,12 +79,15 @@ const changeBoardUrls = (action, url) => {
     ]);
 };
 
+// ARDUINO_CONFIG_FILE: every command typed in the terminal uses the SoT configuration,
+// and no path has to be quoted for a shell that is not known here
 const openCliTerminal = (cwd) => {
     const dirs = cli.getDirs();
     const env = cli.getCliEnv();
     const pathKey = findPathKey(env);
 
     env[pathKey] = path.dirname(dirs.cli) + path.delimiter + (env[pathKey] ?? '');
+    env.ARDUINO_CONFIG_FILE = dirs.config;
 
     const terminal = vscode.window.createTerminal({
         name: 'arduino-cli',
@@ -93,7 +96,7 @@ const openCliTerminal = (cwd) => {
     });
 
     terminal.show();
-    terminal.sendText(`arduino-cli config dump --config-file "${dirs.config}"`);
+    terminal.sendText('arduino-cli config dump');
 };
 
 // Windows names the variable "Path", a second one named "PATH" would compete with it

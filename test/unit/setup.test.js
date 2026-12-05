@@ -233,6 +233,13 @@ const cliTerminal = () => {
 
     check('CLI terminal: arduino-cli first in the existing Path, no second PATH', isCliFirstInPath, env);
     check('CLI terminal: opens in the project folder', cwd === 'C:\\project');
+
+    // A path in the command would break on ", $ or ` depending on the shell, the variable needs no quoting
+    const [sentCommand] = state.terminals[0].sentTexts;
+    const configFile = src('cli/cli.js').getDirs().config;
+
+    check('CLI terminal: every command uses the SoT configuration', env.ARDUINO_CONFIG_FILE === configFile, env);
+    check('CLI terminal: no path in the command', sentCommand === 'arduino-cli config dump', sentCommand);
 };
 
 // The setting can be typed by hand, arduino-cli needs an absolute folder
