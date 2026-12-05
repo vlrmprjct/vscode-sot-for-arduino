@@ -33,6 +33,7 @@ const loadLegacyBoardUrls = () => {
     const urlsFromFiles = configTexts.flatMap((configText) => parseYamlList(configText, 'additional_urls'));
     const allUrls = [
         ...urlsFromFiles,
+        ...readIde1Urls(),
         ...readOldExtensionUrls(),
     ];
     const httpsUrls = allUrls.map((url) => url.replace(/^http:/, 'https:'));
@@ -40,12 +41,30 @@ const loadLegacyBoardUrls = () => {
     return [...new Set(httpsUrls)];
 };
 
+// Arduino IDE 1.8 keeps them in preferences.txt as one line, separated by commas
+const readIde1Urls = () => {
+    const { ide1Installations } = getIdeLocations();
+    const preferencesFiles = ide1Installations.map(({ dataDir }) => path.join(dataDir, 'preferences.txt'));
+    const existingFiles = preferencesFiles.filter((file) => fs.existsSync(file));
+
+    return existingFiles.flatMap((file) => {
+        const preferences = fs.readFileSync(file, 'utf8');
+        const urlsMatch = preferences.match(/^boardsmanager\.additional\.urls=(?<urls>.*)$/m);
+
+        return splitUrlText(urlsMatch?.groups.urls ?? '');
+    });
+};
+
 // The old extension accepted a list or one text with URLs separated by commas
 const readOldExtensionUrls = () => {
     const setting = vscode.workspace.getConfiguration('arduino').get('additionalUrls') ?? [];
     const settingTexts = [setting].flat();
-    const urlTexts = settingTexts.flatMap((text) => text.split(','));
-    const urls = urlTexts.map((url) => url.trim());
+
+    return settingTexts.flatMap(splitUrlText);
+};
+
+const splitUrlText = (urlText) => {
+    const urls = urlText.split(',').map((url) => url.trim());
 
     return urls.filter(Boolean);
 };

@@ -149,19 +149,37 @@ const legacyBoardUrls = () => {
         '  port: "50051"',
     ];
 
+    // Arduino IDE 1.8 keeps its board sources in preferences.txt, separated by commas
+    const ide1Urls = [
+        'https://example.com/package_four_index.json',
+        'http://example.com/package_one_index.json',
+    ];
+    const ide1Preferences = [
+        'board=uno',
+        `boardsmanager.additional.urls=${ide1Urls.join(',')}`,
+        'sketchbook.path=C:\\Users\\me\\Documents\\Arduino',
+    ];
+
     state.root = homeDir;
     state.oldExtensionUrls = 'https://example.com/package_two_index.json, https://example.com/package_three_index.json';
     ['LOCALAPPDATA', 'USERPROFILE', 'HOME'].forEach((name) => stub(process.env, name, homeDir));
     fs.mkdirSync(path.dirname(legacyConfigFile), { recursive: true });
     fs.writeFileSync(legacyConfigFile, legacyYaml.join('\n'));
+    fs.writeFileSync(path.join(path.dirname(legacyConfigFile), 'preferences.txt'), ide1Preferences.join('\n'));
 
     src('setup/cliConfig.js').writeDefaultCliConfig();
 
     const writtenYaml = fs.readFileSync(path.join(homeDir, 'arduino-cli.yaml'), 'utf8');
     const writtenUrls = writtenYaml.match(/https?:\S+/g) ?? [];
-    const expectedUrls = ['one', 'two', 'three'].map((name) => `https://example.com/package_${name}_index.json`);
+    const expectedNames = [
+        'one',
+        'two',
+        'four',
+        'three',
+    ];
+    const expectedUrls = expectedNames.map((name) => `https://example.com/package_${name}_index.json`);
 
-    // http becomes https, duplicates once, old setting given as text
+    // http becomes https, duplicates once, IDE 1.8 and old setting given as text
     check('old sources taken over', writtenUrls.join() === expectedUrls.join(), writtenUrls);
     check('no folder paths in the new configuration', !writtenYaml.includes(homeDir));
 };
