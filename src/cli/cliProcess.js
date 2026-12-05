@@ -37,9 +37,15 @@ const runProcess = ({ command, args, options, onText, cancellationToken }) => {
     });
 };
 
-// Decoded as a stream, a character split between two chunks (ä, °) stays whole
-const spawnTextProcess = (command, args, options) => {
-    const textProcess = childProcess.spawn(command, args, options);
+// Decoded as a stream, a character split between two chunks (ä, °) stays whole.
+// On Linux and macOS the process leads its own process group, so stopProcess can end its tools as well.
+// On Windows "detached" would open a console window.
+const spawnTextProcess = (command, args, options, platform = process.platform) => {
+    const groupOptions = {
+        ...options,
+        detached: platform !== 'win32',
+    };
+    const textProcess = childProcess.spawn(command, args, groupOptions);
 
     textProcess.stdout.setEncoding('utf8');
     textProcess.stderr.setEncoding('utf8');
@@ -47,15 +53,28 @@ const spawnTextProcess = (command, args, options) => {
     return textProcess;
 };
 
-// On Windows kill() ends only the process itself, its tools (avrdude, board discoveries) would keep running
-const stopProcess = (runningProcess) => {
-    const isWindowsProcess = process.platform === 'win32' && runningProcess.pid;
-
-    if (!isWindowsProcess) {
+// kill() ends only the process itself, its tools (avrdude, board discoveries, make of a hook) would keep running
+const stopProcess = (runningProcess, platform = process.platform) => {
+    if (!runningProcess.pid) {
         runningProcess.kill();
         return;
     }
 
+    const stopProcessTree = platform === 'win32' ? stopWindowsProcessTree : stopProcessGroup;
+
+    stopProcessTree(runningProcess);
+};
+
+// Only a process of spawnTextProcess leads a group, a query of execFile ends by itself
+const stopProcessGroup = (runningProcess) => {
+    try {
+        process.kill(-runningProcess.pid);
+    } catch {
+        runningProcess.kill();
+    }
+};
+
+const stopWindowsProcessTree = (runningProcess) => {
     const taskkillArgs = [
         '/PID',
         String(runningProcess.pid),
