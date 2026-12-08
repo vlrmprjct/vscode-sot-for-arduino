@@ -15,7 +15,12 @@ const intellisense = require('./intellisense');
 const memoryUsage = require('./memoryUsage');
 const problems = require('./problems');
 const buildOutput = require('./buildOutput');
-const { confirmOrCancel, requireSuccess, showNotificationProgress } = require('../common/commandFlow');
+const {
+    ShownInOutputError,
+    confirmOrCancel,
+    requireSuccess,
+    showNotificationProgress,
+} = require('../common/commandFlow');
 
 const { l10n } = vscode;
 
@@ -213,10 +218,22 @@ const runCli = async (project, args, action, { usesPort, ...options }) => {
             ...options,
         });
 
-        requireSuccess(isSuccessful, action);
+        requireBuildSuccess(project, isSuccessful, action);
     } finally {
         monitor.resumeMonitor(monitorToReopen);
     }
+};
+
+// The output is open and shows why it failed, the status bar says it like a success
+const requireBuildSuccess = (project, isSuccessful, action) => {
+    if (isSuccessful) {
+        return;
+    }
+
+    const failedText = l10n.t('{0} failed', action);
+
+    showStatus(`$(error) ${project.name}: ${failedText}`);
+    throw new ShownInOutputError(failedText);
 };
 
 const updateIntelliSense = (project) => {
@@ -228,7 +245,11 @@ const updateIntelliSense = (project) => {
 };
 
 const showDone = (project, text) => {
-    vscode.window.setStatusBarMessage(`$(check) ${project.name}: ${text}`, STATUS_MESSAGE_MILLISECONDS);
+    showStatus(`$(check) ${project.name}: ${text}`);
+};
+
+const showStatus = (statusText) => {
+    vscode.window.setStatusBarMessage(statusText, STATUS_MESSAGE_MILLISECONDS);
 };
 
 module.exports = {
