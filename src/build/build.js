@@ -153,13 +153,26 @@ const createPortArgs = (port) => {
 
 const selectPortIfMissing = async (project, { allowNoPort }) => {
     const { port: savedPort } = project.config;
-    const isConnected = Boolean(savedPort) && !portWatcher.isPortMissing(savedPort);
+    const connectedPorts = savedPort ? await loadConnectedPorts() : [];
+    const isConnected = connectedPorts.some((detectedPort) => detectedPort.port.address === savedPort);
 
     if (isConnected) {
         return savedPort;
     }
 
     return portSelection.selectPort(project, { allowNoPort });
+};
+
+// Right after the start the watcher does not know the ports yet, the status bar then counts a saved port as there.
+// An upload must not rely on that, it waits until the ports are known.
+const loadConnectedPorts = () => {
+    const knownPorts = portWatcher.getPorts();
+
+    if (knownPorts) {
+        return knownPorts;
+    }
+
+    return showNotificationProgress(l10n.t('Searching for ports…'), () => portWatcher.detectPorts());
 };
 
 const runHook = async (project, hookCommand) => {
