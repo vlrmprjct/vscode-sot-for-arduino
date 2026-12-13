@@ -31,6 +31,11 @@ const everyCommandIsRegistered = async () => {
     const undeclaredCommands = registeredCommands.filter((name) => !declaredCommands.includes(name));
 
     check('every command of package.json is registered', missingCommands.length === 0, missingCommands.join(', '));
+
+    const declaredViews = Object.values(readExtensionJson('package.json').contributes.views).flat();
+    const missingViews = declaredViews.map((view) => view.id).filter((viewId) => !state.treeViews[viewId]);
+
+    check('every view of package.json gets its tree', missingViews.length === 0, missingViews.join(', '));
     check(
         'every registered command is declared in package.json',
         undeclaredCommands.length === 0,

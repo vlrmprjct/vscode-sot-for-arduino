@@ -59,6 +59,8 @@
     "welcome.libraries.notLoaded": "Libraries could not be loaded.\n[Reload](command:arduinoSot.lib.refresh)",
     "cmd.boardOption": "Change Board Option",
     "view.project": "Project",
+    "view.projectInExplorer": "Arduino Project",
+    "config.projectViewInExplorer": "Show the Project view also in the Explorer, below the files.",
     "welcome.project": "The open file does not belong to an Arduino project.\n[Set Up Project](command:arduinoSot.initProject)\n[New Sketch](command:arduinoSot.newSketch)",
     "welcome.setup": "SoT for Arduino is not set up yet. It needs one folder for arduino-cli, board packages and libraries.\n[Set Up SoT for Arduino](command:arduinoSot.setRoot)",
     "cmd.projectMenu": "Project Menu",
