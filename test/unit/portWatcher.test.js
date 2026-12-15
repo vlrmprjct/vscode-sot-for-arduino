@@ -254,11 +254,49 @@ const uploadAsksForMissingPort = async () => {
     const dir = createProjectDir({ board: 'arduino:avr:nano', port: 'COM3' });
     const uploadCalls = [];
 
-    stub(src('board/portWatcher.js'), 'isPortMissing', (port) => port === 'COM3');
+    stub(src('board/portWatcher.js'), 'getPorts', () => []);
     stub(src('board/portSelection.js'), 'selectPort', async () => 'COM14');
     stub(src('cli/cli.js'), 'runWithProgress', async (args) => uploadCalls.push(args.join(' ')));
     await runAsCommand(() => src('build/build.js').build(openProject(dir), { upload: true }));
     check('missing port before the upload: selection, then upload', uploadCalls[0]?.includes('-p COM14'), uploadCalls);
+};
+
+// Right after the start the watcher does not know the ports yet, a saved port that is not connected
+// must not be uploaded to: the upload waits for the ports
+const uploadRightAfterTheStart = async () => {
+    const { report } = createWatcherTest();
+    const uploadCalls = [];
+    const selections = [];
+    const upload = (port) => {
+        const dir = createProjectDir({ board: 'arduino:avr:nano', port });
+
+        return runAsCommand(() => src('build/build.js').build(openProject(dir), { upload: true }));
+    };
+
+    stub(src('board/portSelection.js'), 'selectPort', async () => {
+        selections.push('asked');
+        return 'COM14';
+    });
+    stub(src('cli/cli.js'), 'runWithProgress', async (args) => uploadCalls.push(args.join(' ')));
+    // The upload method of the board saved from the last session: no arduino-cli query that would wait for the ports
+    stub(src('board/uploadMethod.js'), 'needsProgrammerForUpload', async () => false);
+
+    const uploadToMissingPort = upload('COM7');
+
+    await new Promise((resolve) => setImmediate(resolve));
+
+    check('watcher still starting: no upload yet', uploadCalls.length === 0, uploadCalls);
+
+    report(PLUGGED_IN_EVENT);
+    await uploadToMissingPort;
+
+    check('saved port not connected: port asked', selections.length === 1, selections);
+    check('then uploaded to the chosen port', uploadCalls.at(-1)?.includes('-p COM14'), uploadCalls);
+
+    await upload('COM14');
+
+    check('saved port connected: no question', selections.length === 1, selections);
+    check('uploaded to the saved port', uploadCalls.at(-1)?.includes('-p COM14'), uploadCalls);
 };
 
 const portSelectionUsesWatchedPorts = async () => {
@@ -301,5 +339,6 @@ module.exports = [
     ['watcher follows the active project', followsActiveProject],
     ['watcher follows the SoT folder and the extension', followsSotFolderAndExtension],
     ['upload asks for a missing port', uploadAsksForMissingPort],
+    ['upload right after the start waits for the ports', uploadRightAfterTheStart],
     ['port selection uses the watched ports', portSelectionUsesWatchedPorts],
 ];
