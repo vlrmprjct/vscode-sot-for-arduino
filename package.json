@@ -3,7 +3,7 @@
     "displayName": "%displayName%",
     "description": "%description%",
     "icon": "media/icon.png",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "publisher": "vlrmprjct",
     "author": {
         "name": "Thomas",
