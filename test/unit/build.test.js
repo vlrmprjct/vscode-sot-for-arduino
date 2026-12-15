@@ -157,6 +157,20 @@ const burnBootloader = async () => {
     check('monitor resumed, also after the failure', resumedMonitors.join() === 'monitor,monitor', resumedMonitors);
 };
 
+// The open output shows why (avrdude: can't open device), a message saying "see output" stayed until closed
+const failedUploadInTheStatusBar = async () => {
+    const dir = createProjectDir({ board: 'arduino:avr:uno', port: 'COM10' });
+
+    stub(src('cli/cli.js'), 'runWithProgress', async () => false);
+    await runAsCommand(() => src('build/build.js').build(openProject(dir), { upload: true }));
+
+    const statusText = state.statusMessages.join(' | ');
+    const expectedText = `$(error) ${path.basename(dir)}: Upload failed`;
+
+    check('failed upload: no message to close', state.said.length === 0, state.said);
+    check('failed upload: said in the status bar', statusText === expectedText, statusText);
+};
+
 // A USBasp has no serial port, avrdude gets "-Pusb" from programmers.txt
 const usbProgrammerWithoutPort = async () => {
     const dir = createProjectDir({ board: 'ATTinyCore:avr:attinyx5', configuration: 'chip=85', programmer: 'USBasp' });
@@ -193,4 +207,5 @@ module.exports = [
     ['build output modes', buildOutputModes],
     ['output filter across chunks', outputFilterAcrossChunks],
     ['burn bootloader', burnBootloader],
+    ['failed upload in the status bar', failedUploadInTheStatusBar],
 ];

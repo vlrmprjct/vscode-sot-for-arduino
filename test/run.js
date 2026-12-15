@@ -151,12 +151,18 @@ const requireChecks = (checkCountBefore) => {
     }
 };
 
-// The ports of the test machine would decide whether a test port like COM3 counts as connected
+// The ports of the test machine would decide whether a test port like COM3 counts as connected.
+// Instead the board of the test is connected: the port saved in the active project.
 const ignorePortWatcher = () => {
     const portWatcher = src('board/portWatcher.js');
 
     stub(portWatcher, 'setProjectActive', () => { });
     stub(portWatcher, 'runPaused', (task) => task());
+    stub(portWatcher, 'getPorts', () => {
+        const savedPort = src('project/projects.js').loadActiveProject()?.config.port;
+
+        return savedPort ? [{ port: { address: savedPort } }] : [];
+    });
 };
 
 const removeTempDirsOfTest = () => {

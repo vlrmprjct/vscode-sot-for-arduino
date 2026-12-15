@@ -270,7 +270,10 @@ const vscode = {
         showTextDocument: async (uri) => {
             state.openedFiles.push(uri.fsPath);
         },
-        setStatusBarMessage: subscribeNowhere,
+        setStatusBarMessage: (text) => {
+            state.statusMessages.push(text);
+            return createDisposable();
+        },
         onDidChangeActiveTextEditor: (listener) => {
             state.editorListeners.push(listener);
             return createDisposable();

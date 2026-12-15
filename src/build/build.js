@@ -15,7 +15,12 @@ const intellisense = require('./intellisense');
 const memoryUsage = require('./memoryUsage');
 const problems = require('./problems');
 const buildOutput = require('./buildOutput');
-const { confirmOrCancel, requireSuccess, showNotificationProgress } = require('../common/commandFlow');
+const {
+    ShownInOutputError,
+    confirmOrCancel,
+    requireSuccess,
+    showNotificationProgress,
+} = require('../common/commandFlow');
 
 const { l10n } = vscode;
 
@@ -148,13 +153,26 @@ const createPortArgs = (port) => {
 
 const selectPortIfMissing = async (project, { allowNoPort }) => {
     const { port: savedPort } = project.config;
-    const isConnected = Boolean(savedPort) && !portWatcher.isPortMissing(savedPort);
+    const connectedPorts = savedPort ? await loadConnectedPorts() : [];
+    const isConnected = connectedPorts.some((detectedPort) => detectedPort.port.address === savedPort);
 
     if (isConnected) {
         return savedPort;
     }
 
     return portSelection.selectPort(project, { allowNoPort });
+};
+
+// Right after the start the watcher does not know the ports yet, the status bar then counts a saved port as there.
+// An upload must not rely on that, it waits until the ports are known.
+const loadConnectedPorts = () => {
+    const knownPorts = portWatcher.getPorts();
+
+    if (knownPorts) {
+        return knownPorts;
+    }
+
+    return showNotificationProgress(l10n.t('Searching for ports…'), () => portWatcher.detectPorts());
 };
 
 const runHook = async (project, hookCommand) => {
@@ -213,10 +231,22 @@ const runCli = async (project, args, action, { usesPort, ...options }) => {
             ...options,
         });
 
-        requireSuccess(isSuccessful, action);
+        requireBuildSuccess(project, isSuccessful, action);
     } finally {
         monitor.resumeMonitor(monitorToReopen);
     }
+};
+
+// The output is open and shows why it failed, the status bar says it like a success
+const requireBuildSuccess = (project, isSuccessful, action) => {
+    if (isSuccessful) {
+        return;
+    }
+
+    const failedText = l10n.t('{0} failed', action);
+
+    showStatus(`$(error) ${project.name}: ${failedText}`);
+    throw new ShownInOutputError(failedText);
 };
 
 const updateIntelliSense = (project) => {
@@ -228,7 +258,11 @@ const updateIntelliSense = (project) => {
 };
 
 const showDone = (project, text) => {
-    vscode.window.setStatusBarMessage(`$(check) ${project.name}: ${text}`, STATUS_MESSAGE_MILLISECONDS);
+    showStatus(`$(check) ${project.name}: ${text}`);
+};
+
+const showStatus = (statusText) => {
+    vscode.window.setStatusBarMessage(statusText, STATUS_MESSAGE_MILLISECONDS);
 };
 
 module.exports = {

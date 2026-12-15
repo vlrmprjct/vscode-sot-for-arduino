@@ -11,7 +11,10 @@ const { formatBoardSelection, formatSelection, getMonitorIcon } = require('./pro
 const { l10n } = vscode;
 const { None, Collapsed } = vscode.TreeItemCollapsibleState;
 
-const VIEW_ID = 'arduinoSot.project';
+const VIEW_IDS = [
+    'arduinoSot.project',
+    'arduinoSot.projectInExplorer',
+];
 const WARNING_COLOR = new vscode.ThemeColor('list.warningForeground');
 
 const treeChanged = new vscode.EventEmitter();
@@ -20,15 +23,19 @@ let shownProject = null;
 
 
 const register = (context) => {
-    const view = vscode.window.createTreeView(VIEW_ID, { treeDataProvider });
+    const views = VIEW_IDS.map((viewId) => vscode.window.createTreeView(viewId, { treeDataProvider }));
 
     const refresh = (project = projects.loadActiveProject()) => {
         shownProject = project;
-        view.description = project ? project.name : '';
+
+        for (const view of views) {
+            view.description = project ? project.name : '';
+        }
+
         treeChanged.fire();
     };
 
-    context.subscriptions.push(view, treeChanged, projectChanges.onDidChange(refresh));
+    context.subscriptions.push(...views, treeChanged, projectChanges.onDidChange(refresh));
     refresh();
 
     return treeDataProvider;

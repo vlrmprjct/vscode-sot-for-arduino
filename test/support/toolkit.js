@@ -26,6 +26,7 @@ const resetState = () => {
         activeFile: '',
         answers: [],
         said: [],
+        statusMessages: [],
         registered: new Map(),
         contextKeys: {},
         statusItems: [],
