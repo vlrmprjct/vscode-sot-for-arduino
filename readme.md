@@ -50,7 +50,8 @@ Sync it, and every computer has the same setup.
 
 **Board and port**
 
-- Board, port, board options and programmer per project, in the status bar or the **Project** view.
+- Board, port, board options and programmer per project, in the status bar or the **Project** view, optionally
+  also in the Explorer.
 - Plug in a board and the port shows up. A port that is not connected is marked.
 
 **IntelliSense**
@@ -93,6 +94,7 @@ All commands are in the Command Palette under **Arduino:**.
 | `arduinoSot.statusBar` | `full` | `compact`: only board · port, compile and upload. |
 | `arduinoSot.statusBarAlignment` | `left` | `right` moves the entries to the right. |
 | `arduinoSot.statusBarColor` | `true` | Entries in Arduino teal (theme color `arduinoSot.statusBarForeground`). |
+| `arduinoSot.projectViewInExplorer` | `false` | The **Project** view also in the Explorer, below the files. |
 
 ## Project file
 

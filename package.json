@@ -103,6 +103,11 @@
                     "default": true,
                     "markdownDescription": "%config.statusBarColor%"
                 },
+                "arduinoSot.projectViewInExplorer": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "%config.projectViewInExplorer%"
+                },
                 "arduinoSot.newSketchFolder": {
                     "type": "string",
                     "default": "",
@@ -378,6 +383,14 @@
                     "icon": "$(library)",
                     "when": "config.arduinoSot.root && arduinoSot.isArduinoWorkspace"
                 }
+            ],
+            "explorer": [
+                {
+                    "id": "arduinoSot.projectInExplorer",
+                    "name": "%view.projectInExplorer%",
+                    "icon": "$(project)",
+                    "when": "config.arduinoSot.projectViewInExplorer && arduinoSot.isArduinoWorkspace"
+                }
             ]
         },
         "viewsWelcome": [
@@ -394,6 +407,16 @@
             {
                 "view": "arduinoSot.project",
                 "when": "arduinoSot.isArduinoWorkspace && config.arduinoSot.root",
+                "contents": "%welcome.project%"
+            },
+            {
+                "view": "arduinoSot.projectInExplorer",
+                "when": "!config.arduinoSot.root",
+                "contents": "%welcome.setup%"
+            },
+            {
+                "view": "arduinoSot.projectInExplorer",
+                "when": "config.arduinoSot.root",
                 "contents": "%welcome.project%"
             },
             {
@@ -457,17 +480,17 @@
             "view/title": [
                 {
                     "command": "arduinoSot.compile",
-                    "when": "view == arduinoSot.project && arduinoSot.hasProject",
+                    "when": "view =~ /^arduinoSot\\.project(InExplorer)?$/ && arduinoSot.hasProject",
                     "group": "navigation@1"
                 },
                 {
                     "command": "arduinoSot.upload",
-                    "when": "view == arduinoSot.project && arduinoSot.hasProject",
+                    "when": "view =~ /^arduinoSot\\.project(InExplorer)?$/ && arduinoSot.hasProject",
                     "group": "navigation@2"
                 },
                 {
                     "command": "arduinoSot.monitor",
-                    "when": "view == arduinoSot.project && arduinoSot.hasProject",
+                    "when": "view =~ /^arduinoSot\\.project(InExplorer)?$/ && arduinoSot.hasProject",
                     "group": "navigation@3"
                 },
                 {
@@ -544,7 +567,7 @@
                 },
                 {
                     "command": "arduinoSot.baudrate",
-                    "when": "view == arduinoSot.project && viewItem == monitor",
+                    "when": "view =~ /^arduinoSot\\.project(InExplorer)?$/ && viewItem == monitor",
                     "group": "inline"
                 },
                 {

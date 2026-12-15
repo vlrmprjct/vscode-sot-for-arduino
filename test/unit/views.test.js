@@ -114,8 +114,35 @@ const projectFileChangedOutside = () => {
     check('deleted: port watcher stopped', watcherStates.at(-1) === false, watcherStates);
 };
 
+const projectViewInExplorer = () => {
+    const firstDir = createProjectDir({ board: 'arduino:avr:nano' });
+    const secondDir = createProjectDir({ board: 'arduino:avr:uno' });
+    const viewIds = [
+        'arduinoSot.project',
+        'arduinoSot.projectInExplorer',
+    ];
+    const formatDescriptions = () => {
+        return viewIds.map((viewId) => state.treeViews[viewId]?.description).join();
+    };
+
+    openProject(firstDir);
+    src('views/projectView.js').register(createContext());
+
+    const firstName = path.basename(firstDir);
+
+    check('both views show the project', formatDescriptions() === `${firstName},${firstName}`, formatDescriptions());
+
+    openProject(secondDir);
+    src('views/projectChanges.js').notifyChange();
+
+    const secondName = path.basename(secondDir);
+
+    check('other project: both follow', formatDescriptions() === `${secondName},${secondName}`, formatDescriptions());
+};
+
 module.exports = [
     ['project view', projectView],
+    ['project view in the Explorer', projectViewInExplorer],
     ['project read once per change', projectReadOncePerChange],
     ['project file changed outside', projectFileChangedOutside],
 ];
